@@ -1,14 +1,18 @@
+import type { IRoomScriptDefinition } from '@sourceacademy/language-directory/dist/types';
+
 import { createConductor } from '../../../../conductor/createConductor';
 import { createRoomScriptLink } from './createRoomScriptLink';
 import { GameCommandApplier, type RoomScene } from './GameCommandApplier';
 import { GameHostPlugin } from './GameHostPlugin';
 import type { GameInitMessage, RoomScriptName } from './protocol';
 import { RoomScriptHost } from './RoomScriptHost';
-import { withRegistrations } from './withRegistrations';
+import { buildRoomScriptProgram } from './roomScriptProgram';
 
 export type RoomScriptSessionOptions<TObject> = {
-  /** Where to fetch the Source evaluator that runs the student's program in a worker. */
+  /** Where to fetch the evaluator that runs the student's program in a worker. */
   evaluatorPath: string;
+  /** How the language of the program registers its room script functions. */
+  roomScript: IRoomScriptDefinition;
   /** Url of `modules.json`, from which the `game` module is loaded. */
   modulesDirectoryUrl: string;
   studentCode: string;
@@ -72,7 +76,11 @@ export class RoomScriptSession {
     options: RoomScriptSessionOptions<TObject>,
     signal: AbortSignal,
   ) {
-    const files: Record<string, string> = { [ENTRY_POINT]: withRegistrations(options.studentCode) };
+    const program = buildRoomScriptProgram(options.studentCode, options.roomScript);
+    if (program.registered.length === 0) {
+      throw new Error('The room script defines none of preload, create and update.');
+    }
+    const files: Record<string, string> = { [ENTRY_POINT]: program.code };
     const evaluatorUrl = URL.createObjectURL(
       await (await fetch(options.evaluatorPath, { signal })).blob(),
     );
