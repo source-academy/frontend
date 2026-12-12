@@ -1,4 +1,5 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
+import * as Phaser from 'phaser';
 import { store } from 'src/commons/application/store';
 import { selectDirectoryModulesUrl } from 'src/features/directory/flagDirectoryModulesUrl';
 import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
