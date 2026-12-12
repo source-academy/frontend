@@ -1,0 +1,52 @@
+import { RunnerStatus } from '@sourceacademy/conductor/types';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { BrowserHostPlugin } from '../../../../../conductor/BrowserHostPlugin';
+import { createRoomScriptLink } from '../createRoomScriptLink';
+import type { GameHostPlugin } from '../GameHostPlugin';
+
+function setUp() {
+  const hostPlugin = {
+    startEvaluator: vi.fn(),
+  } as unknown as BrowserHostPlugin;
+  const onError = vi.fn();
+  const link = createRoomScriptLink(hostPlugin, {} as GameHostPlugin, { onError });
+  return { hostPlugin, link, onError };
+}
+
+describe(createRoomScriptLink, () => {
+  it('starts when the evaluator is ready', async () => {
+    const { hostPlugin, link } = setUp();
+
+    const started = link.start('/room.js');
+    hostPlugin.receiveStatusUpdate?.(RunnerStatus.EVAL_READY, true, 0);
+
+    await expect(started).resolves.toBeUndefined();
+  });
+
+  it('fails to start with the error that the program reported while it started', async () => {
+    const { hostPlugin, link, onError } = setUp();
+
+    const started = link.start('/room.js');
+    hostPlugin.receiveError?.({
+      message: 'SyntaxError at line 15, column 1: invalid syntax',
+    } as never);
+    hostPlugin.receiveStatusUpdate?.(RunnerStatus.EVAL_READY, true, 0);
+
+    await expect(started).rejects.toThrow('SyntaxError at line 15, column 1: invalid syntax');
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count an error after the start against the start', async () => {
+    const { hostPlugin, link } = setUp();
+
+    const started = link.start('/room.js');
+    hostPlugin.receiveStatusUpdate?.(RunnerStatus.EVAL_READY, true, 0);
+    await started;
+    hostPlugin.receiveError?.({ message: 'later' } as never);
+
+    const again = link.start('/room.js');
+    hostPlugin.receiveStatusUpdate?.(RunnerStatus.EVAL_READY, true, 0);
+    await expect(again).resolves.toBeUndefined();
+  });
+});
