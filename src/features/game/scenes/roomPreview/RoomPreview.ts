@@ -1,5 +1,7 @@
+import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import { store } from 'src/commons/application/store';
 import { selectDirectoryModulesUrl } from 'src/features/directory/flagDirectoryModulesUrl';
+import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
 
 import ImageAssets from '../../assets/ImageAssets';
 import { getAwardProp } from '../../awards/GameAwardsHelper';
@@ -16,7 +18,7 @@ import GameLayerManager from '../../layer/GameLayerManager';
 import { Layer } from '../../layer/GameLayerTypes';
 import GamePhaseManager from '../../phase/GamePhaseManager';
 import { GamePhaseType } from '../../phase/GamePhaseTypes';
-import SourceAcademyGame from '../../SourceAcademyGame';
+import SourceAcademyGame, { type RoomProgram } from '../../SourceAcademyGame';
 import GameToolbarManager from '../../toolbar/GameToolbarManager';
 import { createButton } from '../../utils/ButtonUtils';
 import { mandatory, toS3Path } from '../../utils/GameUtils';
@@ -24,20 +26,22 @@ import { loadImage, loadSound, loadSpritesheet } from '../../utils/LoaderUtils';
 import { resizeOverflow } from '../../utils/SpriteUtils';
 import { createPhaserRoomScene } from './conductor/createPhaserRoomScene';
 import { RoomScriptSession } from './conductor/RoomScriptSession';
-import { RoomConstants, roomDefaultCode } from './RoomPreviewConstants';
+import { RoomConstants } from './RoomPreviewConstants';
 import { createCMRGamePhases, createVerifiedHoverContainer } from './RoomPreviewHelper';
 
-const SOURCE_LANGUAGE_ID = 'javascript4';
-
-function getSourceEvaluatorPath(): string {
-  const language = store
-    .getState()
-    .languageDirectory.languages.find(l => l.id === SOURCE_LANGUAGE_ID);
-  const evaluator = language?.evaluators.find(e => e.id === `${SOURCE_LANGUAGE_ID}Default`);
-  if (evaluator?.path === undefined) {
-    throw new Error('The language directory has no evaluator for JavaScript §4.');
+/**
+ * The language that the room's program is in: the one that the room question's library names, or the
+ * selected one for the default room. It must have a `roomScript`, which says how its functions are
+ * registered; the program runs in the first evaluator of the language.
+ */
+function getRoomLanguage(room: RoomProgram): ILanguageDefinition {
+  const { languages, selectedLanguageId } = store.getState().languageDirectory;
+  const named = resolveLibraryLanguage(languages, room.library);
+  const language = languages.find(l => l.id === (named?.languageId ?? selectedLanguageId));
+  if (!language?.roomScript || !language.evaluators[0]) {
+    throw new Error(`${language?.name ?? 'The language of the room'} cannot run room scripts.`);
   }
-  return evaluator.path;
+  return language;
 }
 
 function reportRoomScriptError(error: unknown) {
@@ -69,7 +73,7 @@ export default class RoomPreview extends Phaser.Scene {
   private toolbarManager?: GameToolbarManager;
   private dashboardManager?: GameDashboardManager;
 
-  private studentCode: string;
+  private room: RoomProgram = {};
   private preloadImageMap: Map<string, string>;
   private preloadSoundMap: Map<string, string>;
   private preloadSpritesheetMap: Map<string, [string, object]>;
@@ -85,12 +89,11 @@ export default class RoomPreview extends Phaser.Scene {
     this.preloadImageMap = new Map<string, string>();
     this.preloadSoundMap = new Map<string, string>();
     this.preloadSpritesheetMap = new Map<string, [string, object]>();
-    this.studentCode = roomDefaultCode;
   }
 
   public init() {
     SourceAcademyGame.getInstance().setCurrentSceneRef(this);
-    this.studentCode = SourceAcademyGame.getInstance().getRoomCode();
+    this.room = SourceAcademyGame.getInstance().getRoom();
     this.shutDown = false;
     const onGone = () => {
       this.events.off(Phaser.Scenes.Events.SHUTDOWN, onGone);
@@ -153,7 +156,7 @@ export default class RoomPreview extends Phaser.Scene {
       assetKey: ImageAssets.chapterRepeatButton.key,
       onUp: async () => {
         await SourceAcademyGame.getInstance().loadRoomCode();
-        this.studentCode = SourceAcademyGame.getInstance().getRoomCode();
+        this.room = SourceAcademyGame.getInstance().getRoom();
         this.getLayerManager().clearAllLayers();
         this.disposeSession();
         this.sound.stopAll();
@@ -199,10 +202,13 @@ export default class RoomPreview extends Phaser.Scene {
   /** The student's program runs in a worker, so a failure of it leaves the rest of the room usable. */
   private async startRoomScript() {
     try {
+      const language = getRoomLanguage(this.room);
+      const roomScript = language.roomScript!;
       const session = await RoomScriptSession.start({
-        evaluatorPath: getSourceEvaluatorPath(),
+        evaluatorPath: language.evaluators[0].path,
+        roomScript,
         modulesDirectoryUrl: selectDirectoryModulesUrl(store.getState()),
-        studentCode: this.studentCode,
+        studentCode: this.room.code ?? roomScript.defaultProgram,
         scene: createPhaserRoomScene(
           this,
           {

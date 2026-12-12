@@ -4,11 +4,11 @@ import { getAssessment, getAssessmentOverviews } from 'src/commons/sagas/Request
 import ImageAssets from '../../assets/ImageAssets';
 import GameModeSequence from '../../mode/sequence/GameModeSequence';
 import { GamePhaseType } from '../../phase/GamePhaseTypes';
-import SourceAcademyGame from '../../SourceAcademyGame';
+import SourceAcademyGame, { type RoomProgram } from '../../SourceAcademyGame';
 import { HexColor } from '../../utils/StyleUtils';
 import { createBitmapText } from '../../utils/TextUtils';
 import type RoomPreview from './RoomPreview';
-import { RoomConstants, roomDefaultCode, verifiedStyle } from './RoomPreviewConstants';
+import { RoomConstants, verifiedStyle } from './RoomPreviewConstants';
 
 /**
  * Async function that obtains students code for Create-My-Room mission
@@ -16,18 +16,16 @@ import { RoomConstants, roomDefaultCode, verifiedStyle } from './RoomPreviewCons
  * @param {AccountInfo} accInfo - students' account information
  * @returns {Promise<string>} - promise of students code
  */
-export async function getRoomPreviewCode(): Promise<string> {
+export async function getRoomPreviewCode(): Promise<RoomProgram> {
   const roomAssessmentId = await getRoomAssessmentId();
   if (!roomAssessmentId) {
-    // Get default room code.
-    return getStudentRoomCode(null);
+    return {};
   }
   const mission = await getAssessment(
     roomAssessmentId,
     SourceAcademyGame.getInstance().getAccountInfo(),
   );
-  const studentCode = getStudentRoomCode(mission);
-  return studentCode;
+  return getStudentRoomProgram(mission);
 }
 
 /**
@@ -50,18 +48,21 @@ async function getRoomAssessmentId() {
  * If student has not attempted the mission; will return
  * the answer template instead.
  *
- * If the mission is invalid (e.g. invalid ID, typo), the
- * default code for the room will be returned instead.
+ * If the mission is invalid (e.g. invalid ID, typo), nothing is
+ * returned, and the default room is used instead.
  *
  * @param mission
  */
-function getStudentRoomCode(mission: Assessment | null) {
+function getStudentRoomProgram(mission: Assessment | null): RoomProgram {
   if (mission) {
     const progQn = mission.questions[0] as IProgrammingQuestion;
     const answer = progQn.answer;
-    return answer ? (answer as string) : progQn.solutionTemplate;
+    return {
+      code: answer ? (answer as string) : progQn.solutionTemplate,
+      library: progQn.library,
+    };
   }
-  return roomDefaultCode;
+  return {};
 }
 
 /**
