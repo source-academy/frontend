@@ -1,4 +1,4 @@
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 
 import type { AssetKey, AssetPath } from '../commons/CommonTypes';
 import { GameSoundType } from '../sound/GameSoundTypes';

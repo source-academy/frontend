@@ -1,4 +1,4 @@
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 
 import type GameInputManager from '../input/GameInputManager';
 import type GameLayerManager from '../layer/GameLayerManager';

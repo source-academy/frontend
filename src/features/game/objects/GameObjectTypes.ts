@@ -1,4 +1,4 @@
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 
 import type { IGameActionable } from '../action/GameActionTypes';
 import type { AssetKey, ItemId, TrackInteraction } from '../commons/CommonTypes';
