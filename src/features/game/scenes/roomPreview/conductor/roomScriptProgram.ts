@@ -5,26 +5,55 @@ import type { RoomScriptName } from './protocol';
 const ROOM_SCRIPT_NAMES: RoomScriptName[] = ['preload', 'create', 'update'];
 
 /**
+ * What is at the top level of the program, one statement or declaration to a segment. With
+ * `braces`, what is inside braces is dropped and a closing brace ends the segment, so that
+ * `function a() {} function create() {}` has two segments; with `indentation`, only a line that
+ * starts in the first column is kept. A semicolon or a line break ends a segment either way.
+ */
+function topLevelSegments(code: string, nesting: IRoomScriptDefinition['nesting']): string[] {
+  if (nesting === 'indentation') {
+    return code
+      .split('\n')
+      .flatMap(line =>
+        /^\s/.test(line)
+          ? []
+          : line.split(';').map((part, i) => (i === 0 ? part : part.trimStart())),
+      );
+  }
+  let depth = 0;
+  let top = '';
+  for (const char of code) {
+    if (char === '{') {
+      depth += 1;
+    } else if (char === '}') {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) {
+        top += ';';
+      }
+    } else if (depth === 0) {
+      top += char;
+    }
+  }
+  return top.split(/[;\n]/);
+}
+
+/**
  * The names that the program declares at its top level, as the language's `roomScript` says they
  * are found: what is not code (comments, strings) is blanked, keeping the line breaks, and the
- * patterns are matched against the lines that are top-level (no brace is open, or the first column).
+ * patterns are matched against each top-level segment.
  */
 function declaredNames(code: string, roomScript: IRoomScriptDefinition): Set<string> {
   const nonCode = new RegExp(roomScript.nonCode.join('|'), 'g');
   const blanked = code.replace(nonCode, match => match.replace(/[^\n]/g, ' '));
   const patterns = roomScript.declarations.map(pattern => new RegExp(pattern));
   const names = new Set<string>();
-  let depth = 0;
-  for (const line of blanked.split('\n')) {
-    if (roomScript.nesting === 'indentation' || depth === 0) {
-      for (const pattern of patterns) {
-        const name = line.match(pattern)?.[1];
-        if (name !== undefined) {
-          names.add(name);
-        }
+  for (const segment of topLevelSegments(blanked, roomScript.nesting)) {
+    for (const pattern of patterns) {
+      const name = segment.match(pattern)?.[1];
+      if (name !== undefined) {
+        names.add(name);
       }
     }
-    depth += (line.match(/{/g)?.length ?? 0) - (line.match(/}/g)?.length ?? 0);
   }
   return names;
 }

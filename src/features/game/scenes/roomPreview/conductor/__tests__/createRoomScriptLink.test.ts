@@ -37,6 +37,16 @@ describe(createRoomScriptLink, () => {
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
+  it('waits for the messages that the runner counted before it settles the start', async () => {
+    const { hostPlugin, link } = setUp();
+
+    const started = link.start('/room.js');
+    hostPlugin.receiveStatusUpdate?.(RunnerStatus.EVAL_READY, true, 1);
+    hostPlugin.receiveError?.({ message: 'late' } as never);
+
+    await expect(started).rejects.toThrow('late');
+  });
+
   it('does not count an error after the start against the start', async () => {
     const { hostPlugin, link } = setUp();
 

@@ -36,8 +36,15 @@ import { createCMRGamePhases, createVerifiedHoverContainer } from './RoomPreview
  */
 function getRoomLanguage(room: RoomProgram): ILanguageDefinition {
   const { languages, selectedLanguageId } = store.getState().languageDirectory;
-  const named = resolveLibraryLanguage(languages, room.library);
-  const language = languages.find(l => l.id === (named?.languageId ?? selectedLanguageId));
+  let languageId = selectedLanguageId;
+  if (room.library !== undefined) {
+    const named = resolveLibraryLanguage(languages, room.library);
+    if (named === undefined) {
+      throw new Error('The language of the room is not in the language directory.');
+    }
+    languageId = named.languageId;
+  }
+  const language = languages.find(l => l.id === languageId);
   if (!language?.roomScript || !language.evaluators[0]) {
     throw new Error(`${language?.name ?? 'The language of the room'} cannot run room scripts.`);
   }

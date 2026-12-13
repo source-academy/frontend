@@ -6,6 +6,9 @@ import type { RoomScriptLink } from './RoomScriptHost';
 
 type Settle = { resolve: () => void; reject: (error: Error) => void };
 
+/** How long to wait for output that the runner counted but that has not arrived. */
+const DRAIN_TIMEOUT_MS = 1000;
+
 /**
  * Connects a `RoomScriptHost` to a conductor: the program is started through the host plugin and
  * settled by the runner's status updates, and everything else goes through the `game` channel.
@@ -19,32 +22,66 @@ export function createRoomScriptLink(
   // The first error that the program reports while it starts, such as a syntax error: the
   // evaluator is ready afterwards, but the program is not there to be called.
   let startError: Error | undefined;
+  // Status updates and output travel on separate channels, so the status that ends the start can
+  // arrive before the error that explains it; `sentCount` says how many messages to wait for.
+  let received = 0;
+  let pending: { sentCount: number; timer: ReturnType<typeof setTimeout> } | undefined;
 
-  hostPlugin.receiveOutput = message => diagnostics.onOutput?.(message);
+  const settle = () => {
+    if (waiting === undefined) {
+      return;
+    }
+    const { resolve, reject } = waiting;
+    waiting = undefined;
+    if (pending !== undefined) {
+      clearTimeout(pending.timer);
+      pending = undefined;
+    }
+    if (startError === undefined) {
+      resolve();
+    } else {
+      reject(startError);
+    }
+  };
+  const countReceived = () => {
+    received += 1;
+    if (pending !== undefined && received >= pending.sentCount) {
+      settle();
+    }
+  };
+
+  hostPlugin.receiveOutput = message => {
+    countReceived();
+    diagnostics.onOutput?.(message);
+  };
+  hostPlugin.receiveResult = () => countReceived();
   hostPlugin.receiveError = error => {
     const reported = new Error(error.message);
     if (waiting !== undefined) {
       startError ??= reported;
     }
+    countReceived();
     diagnostics.onError?.(reported);
   };
 
-  hostPlugin.receiveStatusUpdate = (status, isActive) => {
+  hostPlugin.receiveStatusUpdate = (status, isActive, sentCount) => {
     if (!isActive || waiting === undefined) {
       return;
     }
     if (status === RunnerStatus.EVAL_READY) {
-      const { resolve, reject } = waiting;
-      waiting = undefined;
-      if (startError === undefined) {
-        resolve();
+      if (received >= sentCount) {
+        settle();
       } else {
-        reject(startError);
+        pending = { sentCount, timer: setTimeout(settle, DRAIN_TIMEOUT_MS) };
       }
     } else if (status === RunnerStatus.STOPPED || status === RunnerStatus.ERROR) {
       const { reject } = waiting;
       waiting = undefined;
-      reject(new Error('The room script stopped.'));
+      if (pending !== undefined) {
+        clearTimeout(pending.timer);
+        pending = undefined;
+      }
+      reject(startError ?? new Error('The room script stopped.'));
     }
   };
 
@@ -56,6 +93,7 @@ export function createRoomScriptLink(
   return {
     start(entryPoint) {
       startError = undefined;
+      received = 0;
       const done = settled();
       hostPlugin.startEvaluator(entryPoint);
       return done;

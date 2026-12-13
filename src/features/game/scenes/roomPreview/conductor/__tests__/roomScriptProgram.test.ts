@@ -90,6 +90,19 @@ describe('buildRoomScriptProgram', () => {
     expect(registeredBy(code, python)).toEqual(['create']);
   });
 
+  it('finds declarations that share a line with other statements or declarations', () => {
+    expect(registeredBy('function other() {\n} function create() {}')).toEqual(['create']);
+    expect(registeredBy('function preload() {} function create() { /* draw */ }')).toEqual([
+      'preload',
+      'create',
+    ]);
+    expect(registeredBy('const x = 1; function create() {}')).toEqual(['create']);
+    expect(registeredBy('const a = () => { const update = 1; }; const create = 2;')).toEqual([
+      'create',
+    ]);
+    expect(registeredBy('x = 1; create = 2', python)).toEqual(['create']);
+  });
+
   it('registers nothing for a program that declares none of the functions', () => {
     expect(registeredBy('const x = 1;')).toEqual([]);
   });
