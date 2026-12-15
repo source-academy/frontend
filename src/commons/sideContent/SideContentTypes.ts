@@ -1,14 +1,11 @@
 import type { IconName } from '@blueprintjs/core';
 
-import type { DebuggerContext, WorkspaceLocation } from '../workspace/WorkspaceTypes';
+import type { WorkspaceLocation } from '../workspace/WorkspaceTypes';
 
 export enum SideContentType {
   autograder = 'autograder',
   briefing = 'briefing',
   contestVoting = 'contest_voting',
-  cseMachine = 'cse_machine',
-  // Also the tab id registered by the conductor data visualizer web plugin.
-  dataVisualizer = 'data-visualizer',
   documentation = 'documentation',
   editorGrading = 'editor_grading',
   editorAutograder = 'editor_autograder',
@@ -23,7 +20,6 @@ export enum SideContentType {
   folder = 'folder',
   grading = 'grading',
   introduction = 'introduction',
-  module = 'module',
   popularVoteLeaderboard = 'popular_vote_leaderboard',
   questionOverview = 'question_overview',
   remoteExecution = 'remote_execution',
@@ -32,11 +28,7 @@ export enum SideContentType {
   missionMetadata = 'mission_metadata',
   mobileEditor = 'mobile_editor',
   mobileEditorRun = 'mobile_editor_run',
-  substVisualizer = 'subst_visualiser',
   testcases = 'testcases',
-  toneMatrix = 'tone_matrix',
-  htmlDisplay = 'html_display',
-  upload = 'upload',
 }
 
 /**
@@ -69,27 +61,6 @@ export type SideContentTab = {
   disabled?: boolean;
 };
 
-/**
- * Used for modules that dynamically spawn when imported
- *
- * @property label A string that will appear as the tooltip.
- *
- * @property iconName BlueprintJS IconName element, used to render the
- *   icon which will be displayed over the SideContent panel.
- *
- * @property body The element to be rendered in the SideContent panel
- *  when the tab is selected.
- *
- * @property toSpawn function that returns boolean to determine if
- * side content tab should appear
- */
-export type ModuleSideContent = {
-  label: string;
-  iconName: IconName;
-  body: (props: any) => React.ReactElement;
-  toSpawn?: (context: DebuggerContext) => boolean;
-};
-
 export type SideContentManagerState = Record<WorkspaceLocation, SideContentState>;
 
 /**
@@ -99,14 +70,13 @@ export type SideContentLocation = WorkspaceLocation;
 
 export type SideContentState = {
   height?: number;
-  dynamicTabs: SideContentTab[];
   alerts: string[];
   selectedTab?: SideContentTabId;
 };
 
 export type PredefinedTabs = {
-  beforeDynamicTabs: SideContentTab[];
-  afterDynamicTabs: SideContentTab[];
+  leadingTabs: SideContentTab[];
+  trailingTabs: SideContentTab[];
 };
 
 export type ChangeTabsCallback = (
@@ -114,10 +84,3 @@ export type ChangeTabsCallback = (
   oldId: SideContentTabId,
   event: React.MouseEvent<HTMLElement>,
 ) => void;
-
-export type SideContentDispatchProps = {
-  /**
-   * Call this function to cause the icon of the tab with the provided ID to flash
-   */
-  alertSideContent: (newId: SideContentTabId) => void;
-};

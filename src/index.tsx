@@ -1,16 +1,15 @@
-import 'src/i18n/i18n';
 import 'src/styles/global.css';
 import 'src/styles/index.scss';
 // Expose shared libs for dynamically-loaded Conductor web plugins (must run before any plugin loads).
 import 'src/bootstrap/conductorSharedDeps';
 
 import { Button, OverlaysProvider } from '@blueprintjs/core';
-import { setModulesStaticURL } from 'js-slang/dist/modules/loader';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript';
 import python from 'react-syntax-highlighter/dist/esm/languages/prism/python';
+import { store } from 'src/commons/application/store';
 import Constants, { Links } from 'src/commons/utils/Constants';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import {
@@ -18,30 +17,29 @@ import {
   unregister as unregisterServiceWorker,
 } from 'src/commons/utils/RegisterServiceWorker';
 import { triggerSyncLogs } from 'src/features/eventLogging/client';
-import { store } from 'src/pages/createStore';
 
 import App from './App';
 import { initializeAgGridModules } from './bootstrap/agGrid';
+import { createInBrowserFileSystem } from './bootstrap/fileSystem';
+import { startApplicationSagas } from './bootstrap/sagas';
 import { initializeSentryLogging } from './bootstrap/sentry';
-import { createInBrowserFileSystem } from './pages/fileSystem/createInBrowserFileSystem';
 
 SyntaxHighlighter.registerLanguage('javascript', javascript);
 SyntaxHighlighter.registerLanguage('python', python);
 
 initializeSentryLogging();
 initializeAgGridModules();
+startApplicationSagas();
 
 const rootContainer = document.getElementById('root') as HTMLElement;
 const root = createRoot(rootContainer);
-(window as any).__REDUX_STORE__ = store; // need this for slang's display
+// Exposed on `window` for code outside this bundle and for debugging; nothing in this repository reads it.
+(window as any).__REDUX_STORE__ = store;
 console.log(
   `%cSource Academy ${Constants.sourceAcademyEnvironment}-${Constants.sourceAcademyVersion}; ` +
     `Please visit ${Links.githubIssues} to report bugs or issues.`,
   'font-weight: bold;',
 );
-
-setModulesStaticURL(Constants.moduleBackendUrl);
-console.log(`Using module backend: ${Constants.moduleBackendUrl}`);
 
 // Initialise the browser file system before rendering to avoid race conditions on the file system.
 createInBrowserFileSystem(store)

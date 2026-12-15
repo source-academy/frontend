@@ -1,7 +1,7 @@
 import type { ITabService, Tab } from '@sourceacademy/common-tabs';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { store } from '../../pages/createStore';
+import { store } from '../application/store';
 import { visitSideContent } from './SideContentActions';
 import { type SideContentLocation, type SideContentTab, SideContentType } from './SideContentTypes';
 
@@ -90,6 +90,10 @@ export class TabService implements ITabService {
     return this.visibleTabs;
   }
 
+  getWorkspaceLocation(): SideContentLocation {
+    return this.workspaceLocation;
+  }
+
   setWorkspaceLocation(workspaceLocation: SideContentLocation): void {
     if (this.workspaceLocation === workspaceLocation) {
       return;
@@ -137,17 +141,6 @@ export function useTabOwnerPath(tabId: string | undefined): string | undefined {
   const getSnapshot = useCallback(
     () => (tabId === undefined ? undefined : sideContentManager.getTabOwnerPath(tabId)),
     [tabId],
-  );
-  return useSyncExternalStore(sideContentManager.subscribe, getSnapshot);
-}
-
-export function useIsServiceTabShown(
-  tabId: string,
-  workspaceLocation: SideContentLocation,
-): boolean {
-  const getSnapshot = useCallback(
-    () => sideContentManager.getTabs(workspaceLocation).some(tab => tab.id === tabId),
-    [tabId, workspaceLocation],
   );
   return useSyncExternalStore(sideContentManager.subscribe, getSnapshot);
 }

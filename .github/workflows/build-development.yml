@@ -2,13 +2,17 @@ name: Build sourceacademy.org
 on:
   push:
     branches:
-      - master
+      - main
   workflow_dispatch:
     inputs:
       ref:
         description: Branch/Tag/SHA to checkout
         required: true
-        default: master
+        default: main
+
+# This workflow does not write with the built-in token (see the pull request that added this); read is enough.
+permissions:
+  contents: read
 
 jobs:
   deploy:
@@ -26,7 +30,7 @@ jobs:
       - name: Setup node
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: yarn
       - name: Setup Sentry CLI
         run: |
@@ -47,15 +51,6 @@ jobs:
           REACT_APP_PLAYGROUND_ONLY: 'TRUE'
           REACT_APP_VERSION: ${{ format('{0}-{1}', github.sha, steps.get-time.outputs.time) }}
           REACT_APP_ENVIRONMENT: 'pages'
-          # Pins conductor.enable for every user of the production deployment — see
-          # flagConductorEnable.ts and Constants.ts's conductorConfig.enable: once this is set at
-          # build time, the flag is locked (setFlag/resetFlag become no-ops for it) and the
-          # /features page shows it as pinned rather than user-togglable. This is step one of
-          # deprecating the non-Conductor path (js-slang#2069/#2062): a non-Conductor frontend
-          # still exists, but only for someone who deliberately builds their own with this unset
-          # (or FALSE), not as a toggle any user of the official deployment can flip.
-          REACT_APP_CONDUCTOR_ENABLE: 'TRUE'
-          REACT_APP_MODULE_BACKEND_URL: https://source-academy.github.io/modules
           REACT_APP_SHAREDB_BACKEND_URL: ${{ secrets.REACT_APP_SHAREDB_BACKEND_URL }}
           PUBLIC_URL: 'https://sourceacademy.org'
           REACT_APP_GITHUB_OAUTH_PROXY_URL: ${{ secrets.REACT_APP_GITHUB_OAUTH_PROXY_URL }}
@@ -79,7 +74,7 @@ jobs:
         run: |
           find -name '*.map' -print -delete
       - name: Deploy
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@v4
         with:
           external_repository: source-academy/sourceacademy.org
           deploy_key: ${{ secrets.DEPLOY_PRIVATE_KEY }}

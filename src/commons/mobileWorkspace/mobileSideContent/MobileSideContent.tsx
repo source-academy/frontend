@@ -1,6 +1,6 @@
 import { Classes, Icon, Tab, Tabs, Tooltip } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { cloneElement, memo } from 'react';
+import { cloneElement } from 'react';
 import type { SideContentProps } from 'src/commons/sideContent/SideContent';
 import { generateIconId } from 'src/commons/sideContent/SideContentHelper';
 import SideContentProvider from 'src/commons/sideContent/SideContentProvider';
@@ -12,7 +12,6 @@ import {
   type SideContentTab,
   type SideContentTabId,
 } from '../../sideContent/SideContentTypes';
-import { propsAreEqual } from '../../utils/MemoizeHelper';
 import MobileControlBar from './MobileControlBar';
 
 export type MobileSideContentProps = Omit<SideContentProps, 'onChange'> & {
@@ -66,7 +65,7 @@ function MobileSideContent({
    * renderedPanels is not memoized since a change in selectedTabId (when changing tabs)
    * would force React.useMemo to recompute the nullary function anyway
    */
-  const renderedPanels = (dynamicTabs: SideContentTab[], selectedTabId?: SideContentTabId) => {
+  const renderedPanels = (tabs: SideContentTab[], selectedTabId?: SideContentTabId) => {
     // TODO: Fix the CSS of all the panels (e.g. subst_visualizer)
     const renderPanel = (tab: SideContentTab, workspaceLocation?: SideContentLocation) => {
       if (!tab.body) {
@@ -88,7 +87,7 @@ function MobileSideContent({
       );
     };
 
-    return dynamicTabs.map(tab => renderPanel(tab, props.workspaceLocation));
+    return tabs.map(tab => renderPanel(tab, props.workspaceLocation));
   };
 
   return (
@@ -118,4 +117,4 @@ function MobileSideContent({
   );
 }
 
-export default memo(MobileSideContent, propsAreEqual);
+export default MobileSideContent;

@@ -3,17 +3,17 @@ import { IconNames } from '@blueprintjs/icons';
 import { CollabEditingAccess, type SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
 import classNames from 'classnames';
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
   changeDefaultEditable,
   getPlaygroundSessionUrl,
 } from 'src/commons/collabEditing/CollabEditingHelper';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import CopyToClipboard from 'src/commons/utils/CopyToClipboard';
-import { useAppDispatch, useAppSelector } from 'src/commons/utils/Hooks';
 import { showSuccessMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import classes from 'src/styles/SideContentSessionManagement.module.scss';
 
-import { beginAlertSideContent } from '../SideContentActions';
+import { alertSideContent } from '../SideContentActions';
 import { type SideContentLocation, SideContentType } from '../SideContentTypes';
 
 interface AdminViewProps {
@@ -23,7 +23,6 @@ interface AdminViewProps {
 }
 
 function AdminView({ users, playgroundCode }: AdminViewProps) {
-  const { t } = useTranslation('sideContent', { keyPrefix: 'sessionManagement' });
   const [toggleAll, setToggleAll] = useState<boolean>(true);
   const [defaultRole, setDefaultRole] = useState<boolean>(true);
   const [toggling, setToggling] = useState<{ [key: string]: boolean }>(
@@ -93,8 +92,8 @@ function AdminView({ users, playgroundCode }: AdminViewProps) {
       <HTMLTable compact className={classes['table']}>
         <thead>
           <tr>
-            <th>{t($ => $.name)}</th>
-            <th>{t($ => $.role)}</th>
+            <th>Name</th>
+            <th>Role</th>
           </tr>
         </thead>
         <tbody>
@@ -138,11 +137,10 @@ function SideContentSessionManagement({
   readOnly,
   workspaceLocation,
 }: Props) {
-  const { t } = useTranslation('sideContent', { keyPrefix: 'sessionManagement' });
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    dispatch(beginAlertSideContent(SideContentType.sessionManagement, workspaceLocation));
+    dispatch(alertSideContent(SideContentType.sessionManagement, workspaceLocation));
   }, [dispatch, workspaceLocation, users]);
 
   if (Object.values(users).length === 0) {
@@ -182,8 +180,8 @@ function SideContentSessionManagement({
           <HTMLTable compact className={classes['table']}>
             <thead>
               <tr>
-                <th>{t($ => $.name)}</th>
-                <th>{t($ => $.role)}</th>
+                <th>Name</th>
+                <th>Role</th>
               </tr>
             </thead>
             <tbody>

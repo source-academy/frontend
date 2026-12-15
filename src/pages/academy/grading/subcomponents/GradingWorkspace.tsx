@@ -1,23 +1,21 @@
 import { Classes, NonIdealState, Spinner, SpinnerSize } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
-import { Chapter, Variant } from 'js-slang/dist/langs';
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import {
   changeSideContentHeight,
   resetSideContent,
 } from 'src/commons/sideContent/SideContentActions';
 import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
-import { useAppDispatch, useAppSelector } from 'src/commons/utils/Hooks';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 
-import { defaultWorkspaceManager } from '../../../../commons/application/ApplicationTypes';
 import type {
   AutogradingResult,
   IMCQQuestion,
-  Library,
   Question,
   Testcase,
 } from '../../../../commons/assessment/AssessmentTypes';
@@ -31,11 +29,8 @@ import ControlBarQuestionViewButton from '../../../../commons/controlBar/Control
 import ControlBarRunButton from '../../../../commons/controlBar/ControlBarRunButton';
 import ControlBarVersionHistoryButton from '../../../../commons/controlBar/ControlBarVersionHistoryButton';
 import VersionHistoryPanel from '../../../../commons/controlBar/VersionHistoryPanel';
-import { convertEditorTabStateToProps } from '../../../../commons/editor/EditorContainer';
-import type { Position } from '../../../../commons/editor/EditorTypes';
-import Markdown from '../../../../commons/Markdown';
+import { convertEditorTabStateToProps } from '../../../../commons/editor/editorTabs';
 import SideContentAutograder from '../../../../commons/sideContent/content/SideContentAutograder';
-import SideContentToneMatrix from '../../../../commons/sideContent/content/SideContentToneMatrix';
 import type { SideContentProps } from '../../../../commons/sideContent/SideContent';
 import { useSideContent } from '../../../../commons/sideContent/SideContentHelper';
 import {
@@ -43,6 +38,7 @@ import {
   type SideContentTabId,
   SideContentType,
 } from '../../../../commons/sideContent/SideContentTypes';
+import Markdown from '../../../../commons/ui/Markdown';
 import Workspace, { type WorkspaceProps } from '../../../../commons/workspace/Workspace';
 import type {
   CodeVersion,
@@ -50,6 +46,7 @@ import type {
   WorkspaceLocation,
   WorkspaceState,
 } from '../../../../commons/workspace/WorkspaceTypes';
+import { useSelectGradingLanguage } from '../../../../features/directory/gradingLanguage';
 import type { AnsweredQuestion } from '../../../../features/grading/GradingTypes';
 import GradingEditor from './GradingEditor';
 
@@ -92,6 +89,8 @@ function GradingWorkspace(props: Props) {
   );
 
   const grading = useAppSelector(state => state.session.gradings[props.submissionId]);
+  // The test cases run under the language of the submission shown (see gradingLanguage.ts).
+  useSelectGradingLanguage(grading);
   const courseId = useAppSelector(state => state.session.courseId);
   const llm_grading = useAppSelector(state => state.session.enableLlmGrading);
   const {
@@ -112,8 +111,6 @@ function GradingWorkspace(props: Props) {
   const {
     handleBrowseHistoryDown,
     handleBrowseHistoryUp,
-    handleClearContext,
-    handleDeclarationNavigate,
     handleEditorEval,
     handleSetActiveEditorTabIndex,
     handleRemoveEditorTabByIndex,
@@ -124,7 +121,6 @@ function GradingWorkspace(props: Props) {
     handleReplOutputClear,
     handleReplValueChange,
     handleResetWorkspace,
-    handleChangeExecTime,
     handleSideContentHeightChange,
     handleTestcaseEval,
     handleRunAllTestcases,
@@ -142,10 +138,6 @@ function GradingWorkspace(props: Props) {
         dispatch(WorkspaceActions.browseReplHistoryDown(workspaceLocation)),
       handleBrowseHistoryUp: () =>
         dispatch(WorkspaceActions.browseReplHistoryUp(workspaceLocation)),
-      handleClearContext: (library: Library, shouldInitLibrary: boolean) =>
-        dispatch(WorkspaceActions.beginClearContext(workspaceLocation, library, shouldInitLibrary)),
-      handleDeclarationNavigate: (cursorPosition: Position) =>
-        dispatch(WorkspaceActions.navigateToDeclaration(workspaceLocation, cursorPosition)),
       handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
       handleSetActiveEditorTabIndex: (activeEditorTabIndex: number | null) =>
         dispatch(
@@ -167,8 +159,6 @@ function GradingWorkspace(props: Props) {
         dispatch(WorkspaceActions.updateReplValue(newValue, workspaceLocation)),
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
         dispatch(WorkspaceActions.resetWorkspace(workspaceLocation, options)),
-      handleChangeExecTime: (execTimeMs: number) =>
-        dispatch(WorkspaceActions.changeExecTime(execTimeMs, workspaceLocation)),
       handleSideContentHeightChange: (heightChange: number) =>
         dispatch(changeSideContentHeight(heightChange, workspaceLocation)),
       handleTestcaseEval: (testcaseId: number) =>
@@ -240,32 +230,6 @@ function GradingWorkspace(props: Props) {
   }, []);
 
   /**
-   * Once there is an update (due to the grading being fetched), check
-   * if a workspace reset is needed.
-   */
-  useEffect(() => {
-    /* Don't reset workspace if grading not fetched yet. */
-    if (grading === undefined) {
-      return;
-    }
-    const questionId = props.questionId;
-
-    /**
-     * Check if questionId is out of bounds, if it is, redirect to the
-     * grading overview page
-     *
-     * This occurs if the grading is submitted on the last question,
-     * as the function to move to the next question does not check
-     * if that question exists
-     */
-    if (grading.answers[questionId] === undefined) {
-      navigate(`/courses/${courseId}/grading`);
-    } else {
-      checkWorkspaceReset(props);
-    }
-  });
-
-  /**
    * Checks if there is a need to reset the workspace, then executes
    * a dispatch (in the props) if needed.
    *
@@ -323,8 +287,6 @@ function GradingWorkspace(props: Props) {
       programPostpendValue,
       editorTestcases,
     });
-    handleChangeExecTime(question.library.execTimeMs ?? defaultWorkspaceManager.grading.execTime);
-    handleClearContext(question.library, true);
     // Clear out any module tabs left over from the previously viewed submission.
     dispatch(resetSideContent(workspaceLocation));
     handleUpdateHasUnsavedChanges(false);
@@ -333,6 +295,32 @@ function GradingWorkspace(props: Props) {
       handleEditorValueChange(0, editorValue);
     }
   };
+
+  /**
+   * Once there is an update (due to the grading being fetched), check
+   * if a workspace reset is needed.
+   */
+  useEffect(() => {
+    /* Don't reset workspace if grading not fetched yet. */
+    if (grading === undefined) {
+      return;
+    }
+    const questionId = props.questionId;
+
+    /**
+     * Check if questionId is out of bounds, if it is, redirect to the
+     * grading overview page
+     *
+     * This occurs if the grading is submitted on the last question,
+     * as the function to move to the next question does not check
+     * if that question exists
+     */
+    if (grading.answers[questionId] === undefined) {
+      navigate(`/courses/${courseId}/grading`);
+    } else {
+      checkWorkspaceReset(props);
+    }
+  });
 
   /** Pre-condition: Grading has been loaded */
   const sideContentProps: (p: Props, q: number) => SideContentProps = (
@@ -421,17 +409,6 @@ function GradingWorkspace(props: Props) {
         id: SideContentType.briefing,
       },
     ];
-    const externalLibrary = grading!.answers[questionId].question.library.external;
-    const functionsAttached = externalLibrary.symbols;
-    if (functionsAttached.includes('get_matrix')) {
-      tabs.push({
-        label: `Tone Matrix`,
-        iconName: IconNames.GRID_VIEW,
-        body: <SideContentToneMatrix />,
-        id: SideContentType.toneMatrix,
-      });
-    }
-
     const sideContentProps: SideContentProps = {
       onChange: (
         newTabId: SideContentTabId,
@@ -444,8 +421,8 @@ function GradingWorkspace(props: Props) {
         setSelectedTab(newTabId);
       },
       tabs: {
-        beforeDynamicTabs: tabs,
-        afterDynamicTabs: [],
+        leadingTabs: tabs,
+        trailingTabs: [],
       },
       workspaceLocation,
     };
@@ -559,14 +536,10 @@ function GradingWorkspace(props: Props) {
             editorTabs: editorTabs.map(convertEditorTabStateToProps),
             editorSessionId: '',
             sessionDetails: null,
-            handleDeclarationNavigate: handleDeclarationNavigate,
             handleEditorEval: handleEval,
             handleEditorValueChange: handleEditorValueChange,
             handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
             handlePromptAutocomplete: handlePromptAutocomplete,
-            sourceChapter: question?.library?.chapter || Chapter.SOURCE_4,
-            sourceVariant: question?.library?.variant ?? Variant.DEFAULT,
-            externalLibraryName: question?.library?.external?.name || 'NONE',
           }
         : undefined,
     handleSideContentHeightChange: handleSideContentHeightChange,
@@ -585,9 +558,6 @@ function GradingWorkspace(props: Props) {
       handleReplValueChange: handleReplValueChange,
       output: output,
       replValue: replValue,
-      sourceChapter: question?.library?.chapter || Chapter.SOURCE_4,
-      sourceVariant: question?.library?.variant ?? Variant.DEFAULT,
-      externalLibrary: question?.library?.external?.name || 'NONE',
       replButtons: replButtons(),
     },
   };

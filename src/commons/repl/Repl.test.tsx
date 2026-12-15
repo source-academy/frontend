@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
-import { Chapter, Variant } from 'js-slang/dist/langs';
-import { ExternalLibraryName } from 'src/commons/application/types/ExternalTypes';
+import { Provider } from 'react-redux';
+import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { expect, test } from 'vitest';
 
 import type {
@@ -10,8 +10,8 @@ import type {
   ResultOutput,
   RunningOutput,
 } from '../application/ApplicationTypes';
-import { mockTypeError } from '../mocks/ContextMocks';
-import Repl, { Output } from './Repl';
+import { ErrorSeverity, ErrorType, type InterpreterError } from '../errors/InterpreterError';
+import Repl, { Output, type ReplProps } from './Repl';
 
 const mockRunningOutput: RunningOutput = {
   type: 'running',
@@ -29,27 +29,35 @@ const mockResultOutput: ResultOutput = {
   consoleLogs: [],
 };
 
+const mockError: InterpreterError = {
+  type: ErrorType.RUNTIME,
+  severity: ErrorSeverity.ERROR,
+  location: { start: { line: -1, column: -1 }, end: { line: -1, column: -1 } },
+  explain: () => 'Expected , got .',
+  elaborate: () => '',
+};
+
 const mockErrorOutput: ErrorOutput = {
   type: 'errors',
-  errors: [mockTypeError()],
+  errors: [mockError],
   consoleLogs: [],
 };
 
 test('Repl renders correctly', async () => {
-  const props = {
+  const props: ReplProps = {
     handleBrowseHistoryDown: () => {},
     handleBrowseHistoryUp: () => {},
     handleReplValueChange: (newCode: string) => {},
     handleReplEval: () => {},
-    handleReplOutputClear: () => {},
     output: [mockResultOutput, mockCodeOutput, mockErrorOutput, mockRunningOutput],
     replValue: '',
-    sourceChapter: Chapter.SOURCE_1,
-    sourceVariant: Variant.DEFAULT,
-    externalLibrary: ExternalLibraryName.NONE,
     replButtons: [],
   };
-  const { asFragment } = render(<Repl {...props} />);
+  const { asFragment } = render(
+    <Provider store={mockInitialStore()}>
+      <Repl {...props} />
+    </Provider>,
+  );
   expect(asFragment()).toMatchSnapshot();
 });
 

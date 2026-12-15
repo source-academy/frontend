@@ -4,15 +4,15 @@ import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import type { OverallState } from 'src/commons/application/ApplicationTypes';
-import { useAppDispatch } from 'src/commons/utils/Hooks';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { beforeEach, describe, expect, type Mock, test, vi } from 'vitest';
 
 import { mockInitialStore } from '../../commons/mocks/StoreMocks';
-import { Component as LoginCallback } from '../../new_routes/login/callback';
-import { Component as LoginPage } from '../../new_routes/login/index';
+import { Component as LoginCallback } from '../../routes/login/callback';
+import { Component as LoginPage } from '../../routes/login/index';
 import Login from './Login';
 
-vi.mock('src/commons/utils/Hooks', async importActual => ({
+vi.mock('src/commons/hooks/useAppDispatch', async importActual => ({
   ...(await importActual()),
   useAppDispatch: vi.fn(),
 }));
@@ -24,8 +24,6 @@ vi.mock('../../commons/utils/Constants', () => {
     __esModule: true,
     default: {
       defaultAuthProviders: new Map([['luminus', { name: 'LumiNUS' }]]),
-      defaultSourceChapter: 4,
-      defaultSourceVariant: 'default',
     },
   };
 });
@@ -88,20 +86,6 @@ describe('Login', () => {
     expect(dispatchMock).toHaveBeenCalledWith(SessionActions.fetchAuth(code, providerId));
   });
 
-  test('Dispatches handleSamlRedirect when JWT cookies is present (from SAML redirect), and NOT logged in', () => {
-    const jwtCookie = `{"access_token":"12345","refresh_token":"67890"}`;
-    Object.defineProperty(window.document, 'cookie', {
-      writable: true,
-      value: `jwts=${jwtCookie}`,
-    });
-
-    const store = mockInitialStore();
-    const app = createTestComponent(store, `/login/callback`);
-    render(app);
-
-    expect(dispatchMock).toHaveBeenCalledWith(SessionActions.handleSamlRedirect(jwtCookie));
-  });
-
   describe('When isLoggedIn and no course', () => {
     test('/login redirects to /welcome', () => {
       const store = mockInitialStore({
@@ -158,7 +142,7 @@ describe('Login', () => {
     });
   });
 
-  test('/login/callback redirects to /login when not isLoggedIn, nor code/ticket nor SAML redirect', () => {
+  test('/login/callback redirects to /login when not isLoggedIn, nor code', () => {
     const store = mockInitialStore();
     const app = createTestComponent(store, '/login/callback');
     render(app);

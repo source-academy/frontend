@@ -1,6 +1,4 @@
-import { Chapter, Variant } from 'js-slang/dist/langs';
-
-import { AuthProviderType } from './AuthHelper';
+import { AuthProviderType } from '../auth/authTypes';
 
 function isTrue(value?: string, defaultTo?: boolean): boolean {
   return typeof value === 'undefined' && typeof defaultTo !== 'undefined'
@@ -26,14 +24,11 @@ const useBackend = !isTest && isTrue(process.env.REACT_APP_USE_BACKEND);
  */
 const forwardLoadBalancerCookies = isTrue(process.env.REACT_APP_FORWARD_LOAD_BALANCER_COOKIES);
 const useEmptyAssetPrefix = isTrue(process.env.REACT_APP_USE_EMPTY_ASSET_PREFIX);
-const defaultSourceChapter = Chapter.SOURCE_4;
-const defaultSourceVariant = Variant.DEFAULT;
 const defaultQuestionId = 0;
 const maxBrowseIndex = 50;
 const mobileBreakpoint = 768;
 const urlShortenerBase = process.env.REACT_APP_URL_SHORTENER_BASE;
 const urlShortenerSignature = process.env.REACT_APP_URL_SHORTENER_SIGNATURE;
-const moduleBackendUrl = process.env.REACT_APP_MODULE_BACKEND_URL || 'modules';
 const sharedbBackendUrl = process.env.REACT_APP_SHAREDB_BACKEND_URL || '';
 const playgroundOnly = !isTest && isTrue(process.env.REACT_APP_PLAYGROUND_ONLY, true);
 const sentryDsn = process.env.REACT_APP_SENTRY_DSN;
@@ -44,7 +39,6 @@ const githubClientId = process.env.REACT_APP_GITHUB_CLIENT_ID || '';
 const githubOAuthProxyUrl = process.env.REACT_APP_GITHUB_OAUTH_PROXY_URL || '';
 const sicpBackendUrl =
   process.env.REACT_APP_SICPJS_BACKEND_URL || 'https://sicp.sourceacademy.org/';
-const javaPackagesUrl = 'https://source-academy.github.io/modules/java/java-packages/src/';
 const workspaceSettingsLocalStorageKey = 'workspace-settings';
 const collabSessionIdLocalStorageKey = 'playground-session-id';
 
@@ -89,38 +83,6 @@ for (let i = 1; ; ++i) {
   });
 }
 
-for (let i = 1; ; ++i) {
-  const id = process.env[`REACT_APP_CAS_PROVIDER${i}`];
-  if (!id) {
-    break;
-  }
-
-  const name = process.env[`REACT_APP_CAS_PROVIDER${i}_NAME`] || 'Unnamed provider';
-  const endpoint = process.env[`REACT_APP_CAS_PROVIDER${i}_ENDPOINT`] || '';
-  const screen = getProviderScreen('REACT_APP_CAS_PROVIDER', i);
-
-  authProviders.set(id, { name, endpoint, isDefault: false, type: AuthProviderType.CAS, screen });
-}
-
-for (let i = 1; ; ++i) {
-  const id = process.env[`REACT_APP_SAML_PROVIDER${i}`];
-  if (!id) {
-    break;
-  }
-
-  const name = process.env[`REACT_APP_SAML_PROVIDER${i}_NAME`] || 'Unnamed provider';
-  const endpoint = process.env[`REACT_APP_SAML_PROVIDER${i}_ENDPOINT`] || '';
-  const screen = getProviderScreen('REACT_APP_SAML_PROVIDER', i);
-
-  authProviders.set(id, {
-    name,
-    endpoint,
-    isDefault: false,
-    type: AuthProviderType.SAML_SSO,
-    screen,
-  });
-}
-
 // Computed providers filtered by screen
 const defaultAuthProviders = new Map(
   [...authProviders.entries()].filter(([, p]) => p.screen === 'default'),
@@ -139,12 +101,6 @@ const featureFlags = {
 // Deployment-pinned Conductor settings; `undefined` leaves the corresponding feature flag under
 // the user's control on /features.
 const conductorConfig = {
-  enable: process.env.REACT_APP_CONDUCTOR_ENABLE
-    ? isTrue(process.env.REACT_APP_CONDUCTOR_ENABLE)
-    : undefined,
-  ev3Enable: process.env.REACT_APP_CONDUCTOR_EV3_ENABLE
-    ? isTrue(process.env.REACT_APP_CONDUCTOR_EV3_ENABLE)
-    : undefined,
   languageDirectoryUrl: process.env.REACT_APP_LANGUAGE_DIRECTORY_URL || undefined,
   pluginDirectoryUrl: process.env.REACT_APP_PLUGIN_DIRECTORY_URL || undefined,
   modulesDirectoryUrl: process.env.REACT_APP_MODULES_DIRECTORY_URL || undefined,
@@ -184,14 +140,11 @@ const Constants = {
   useBackend,
   forwardLoadBalancerCookies,
   useEmptyAssetPrefix,
-  defaultSourceChapter,
-  defaultSourceVariant,
   defaultQuestionId,
   maxBrowseIndex,
   mobileBreakpoint,
   urlShortenerBase,
   urlShortenerSignature,
-  moduleBackendUrl,
   authProviders,
   hasNusAuthProviders,
   nusAuthProviders,
@@ -207,7 +160,6 @@ const Constants = {
   sharedbBackendUrl,
   cadetLoggerInterval,
   sicpBackendUrl,
-  javaPackagesUrl,
   workspaceSettingsLocalStorageKey,
   collabSessionIdLocalStorageKey,
   caFulfillmentLevel,

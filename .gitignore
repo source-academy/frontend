@@ -5,7 +5,6 @@
 
 # testing
 /coverage
-.coverage-fix.tmp
 
 # production
 /build
@@ -16,7 +15,6 @@ tsconfig.tsbuildinfo
 terraform*
 
 # sourceror bundle
-/public/externalLibs/sourceror
 
 # Conductor dev fixtures: evaluator/web-plugin bundles + local directories.
 # These are built from the language repos (js-slang, py-slang) and the plugins
@@ -38,6 +36,7 @@ terraform*
 
 npm-debug.log*
 .eslintcache
+.cache/eslint.json
 yarn-error.log
 
 # emacs backup files

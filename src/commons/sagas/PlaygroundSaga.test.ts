@@ -1,4 +1,3 @@
-import { Chapter, Variant } from 'js-slang/dist/langs';
 import { compressToEncodedURIComponent } from 'lz-string';
 import qs from 'query-string';
 import { call } from 'redux-saga/effects';
@@ -13,7 +12,6 @@ import {
   getDefaultFilePath,
   type OverallState,
 } from '../application/ApplicationTypes';
-import { ExternalLibraryName } from '../application/types/ExternalTypes';
 import Constants from '../utils/Constants';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import PlaygroundSaga, { shortenURLRequest } from './PlaygroundSaga';
@@ -36,7 +34,6 @@ describe('Playground saga tests', () => {
   //       ...defaultWorkspaceManager,
   //       playground: {
   //         ...defaultPlaygroundState,
-  //         externalLibrary: ExternalLibraryName.NONE,
   //         editorTabs: [
   //           {
   //             filePath: defaultPlaygroundFilePath,
@@ -59,7 +56,7 @@ describe('Playground saga tests', () => {
   //     .silentRun();
   // });
 
-  test('puts updateShortURL with correct params when shorten request is successful', () => {
+  test('puts updateShareLink with correct params when shorten request is successful', () => {
     const dummyFiles: Record<string, string> = {
       [defaultPlaygroundFilePath]: '1 + 1;',
     };
@@ -70,7 +67,6 @@ describe('Playground saga tests', () => {
         ...defaultWorkspaceManager,
         playground: {
           ...defaultPlaygroundState,
-          externalLibrary: ExternalLibraryName.NONE,
           editorTabs: [
             {
               filePath: defaultPlaygroundFilePath,
@@ -79,14 +75,6 @@ describe('Playground saga tests', () => {
               highlightedLines: [],
             },
           ],
-          usingSubst: false,
-          usingCse: false,
-          updateCse: true,
-          usingUpload: false,
-          currentStep: -1,
-          stepsTotal: 0,
-          breakpointSteps: [],
-          changepointSteps: [],
         },
       },
     };
@@ -124,11 +112,11 @@ describe('Playground saga tests', () => {
       .provide([[call(shortenURLRequest, queryString, ''), mockResp]])
       .not.call(showWarningMessage, errMsg)
       .not.call(showSuccessMessage, mockResp.message)
-      .put(PlaygroundActions.updateShortURL(mockResp.shorturl))
+      .put(PlaygroundActions.updateShareLink({ status: 'ready', url: mockResp.shorturl }))
       .silentRun();
   });
 
-  test('puts updateShortURL with correct params when shorten request with keyword is successful', () => {
+  test('puts updateShareLink with correct params when shorten request with keyword is successful', () => {
     const dummyFiles: Record<string, string> = {
       [defaultPlaygroundFilePath]: '1 + 1;',
     };
@@ -139,7 +127,6 @@ describe('Playground saga tests', () => {
         ...defaultWorkspaceManager,
         playground: {
           ...defaultPlaygroundState,
-          externalLibrary: ExternalLibraryName.NONE,
           editorTabs: [
             {
               filePath: defaultPlaygroundFilePath,
@@ -148,14 +135,6 @@ describe('Playground saga tests', () => {
               highlightedLines: [],
             },
           ],
-          usingSubst: false,
-          usingCse: false,
-          updateCse: true,
-          usingUpload: false,
-          currentStep: -1,
-          stepsTotal: 0,
-          breakpointSteps: [],
-          changepointSteps: [],
         },
       },
     };
@@ -193,7 +172,7 @@ describe('Playground saga tests', () => {
       .provide([[call(shortenURLRequest, queryString, 'tester'), mockResp]])
       .not.call(showWarningMessage, errMsg)
       .not.call(showSuccessMessage, mockResp.message)
-      .put(PlaygroundActions.updateShortURL(mockResp.shorturl))
+      .put(PlaygroundActions.updateShareLink({ status: 'ready', url: mockResp.shorturl }))
       .silentRun();
   });
 
@@ -208,7 +187,6 @@ describe('Playground saga tests', () => {
         ...defaultWorkspaceManager,
         playground: {
           ...defaultPlaygroundState,
-          externalLibrary: ExternalLibraryName.NONE,
           editorTabs: [
             {
               filePath: defaultPlaygroundFilePath,
@@ -217,14 +195,6 @@ describe('Playground saga tests', () => {
               highlightedLines: [],
             },
           ],
-          usingSubst: false,
-          usingCse: false,
-          updateCse: true,
-          usingUpload: false,
-          currentStep: -1,
-          stepsTotal: 0,
-          breakpointSteps: [],
-          changepointSteps: [],
         },
       },
     };
@@ -245,7 +215,7 @@ describe('Playground saga tests', () => {
       })
       .provide([[call(shortenURLRequest, queryString, ''), null]])
       .call(showWarningMessage, errMsg)
-      .put(PlaygroundActions.updateShortURL('ERROR'))
+      .put(PlaygroundActions.updateShareLink({ status: 'failed' }))
       .silentRun();
   });
 
@@ -260,7 +230,6 @@ describe('Playground saga tests', () => {
         ...defaultWorkspaceManager,
         playground: {
           ...defaultPlaygroundState,
-          externalLibrary: ExternalLibraryName.NONE,
           editorTabs: [
             {
               filePath: defaultPlaygroundFilePath,
@@ -269,14 +238,6 @@ describe('Playground saga tests', () => {
               highlightedLines: [],
             },
           ],
-          usingSubst: false,
-          usingCse: false,
-          usingUpload: false,
-          updateCse: true,
-          currentStep: -1,
-          stepsTotal: 0,
-          breakpointSteps: [],
-          changepointSteps: [],
         },
       },
     };
@@ -316,7 +277,7 @@ describe('Playground saga tests', () => {
       .provide([[call(shortenURLRequest, queryString, ''), mockResp]])
       .call(showSuccessMessage, mockResp.message)
       .not.call(showWarningMessage, errMsg)
-      .put(PlaygroundActions.updateShortURL(mockResp.shorturl))
+      .put(PlaygroundActions.updateShareLink({ status: 'ready', url: mockResp.shorturl }))
       .silentRun();
   });
 
@@ -331,7 +292,6 @@ describe('Playground saga tests', () => {
         ...defaultWorkspaceManager,
         playground: {
           ...defaultPlaygroundState,
-          externalLibrary: ExternalLibraryName.NONE,
           editorTabs: [
             {
               filePath: defaultPlaygroundFilePath,
@@ -340,14 +300,6 @@ describe('Playground saga tests', () => {
               highlightedLines: [],
             },
           ],
-          usingSubst: false,
-          usingCse: false,
-          updateCse: true,
-          usingUpload: false,
-          currentStep: -1,
-          stepsTotal: 0,
-          breakpointSteps: [],
-          changepointSteps: [],
         },
       },
     };
@@ -376,7 +328,7 @@ describe('Playground saga tests', () => {
       })
       .provide([[call(shortenURLRequest, queryString, ''), mockResp]])
       .call(showWarningMessage, mockResp.message)
-      .put(PlaygroundActions.updateShortURL('ERROR'))
+      .put(PlaygroundActions.updateShareLink({ status: 'failed' }))
       .silentRun();
   });
 
@@ -391,7 +343,6 @@ describe('Playground saga tests', () => {
         ...defaultWorkspaceManager,
         playground: {
           ...defaultPlaygroundState,
-          externalLibrary: ExternalLibraryName.NONE,
           editorTabs: [
             {
               filePath: defaultPlaygroundFilePath,
@@ -400,14 +351,6 @@ describe('Playground saga tests', () => {
               highlightedLines: [],
             },
           ],
-          usingSubst: false,
-          usingCse: false,
-          updateCse: true,
-          usingUpload: false,
-          currentStep: -1,
-          stepsTotal: 0,
-          breakpointSteps: [],
-          changepointSteps: [],
         },
       },
     };
@@ -433,7 +376,7 @@ describe('Playground saga tests', () => {
         }),
       })
       .call(showWarningMessage, errMsg)
-      .put(PlaygroundActions.updateShortURL('ERROR'))
+      .put(PlaygroundActions.updateShareLink({ status: 'failed' }))
       .silentRun();
   });
 });
@@ -444,19 +387,28 @@ function createQueryString(files: Record<string, string>, state: OverallState): 
     .map(editorTab => editorTab.filePath)
     .filter((filePath): filePath is string => filePath !== undefined);
   const activeEditorTabIndex: number | null = state.workspaces.playground.activeEditorTabIndex;
-  const chapter: Chapter = state.workspaces.playground.context.chapter;
-  const variant: Variant = state.workspaces.playground.context.variant;
-  const external: ExternalLibraryName = state.workspaces.playground.externalLibrary;
-  const execTime: number = state.workspaces.playground.execTime;
   const newQueryString: string = qs.stringify({
     isFolder: isFolderModeEnabled,
     files: compressToEncodedURIComponent(qs.stringify(files)),
     tabs: editorTabFilePaths.map(compressToEncodedURIComponent),
     tabIdx: activeEditorTabIndex,
-    chap: chapter,
-    variant,
-    ext: external,
-    exec: execTime,
   });
   return newQueryString;
 }
+
+test('resetting a share request prevents a late response from publishing its link', () => {
+  const response = new Promise(resolve =>
+    setTimeout(() => resolve({ status: 'success', url: { keyword: 'stale' } }), 10),
+  );
+  return expectSaga(PlaygroundSaga)
+    .withState({
+      ...defaultState,
+      playground: { ...defaultState.playground, queryString: 'program' },
+    })
+    .provide([[call(shortenURLRequest, 'program', 'stale'), response]])
+    .dispatch(PlaygroundActions.shortenURL('stale'))
+    .dispatch(PlaygroundActions.resetShareLink())
+    .delay(30)
+    .not.put.actionType(PlaygroundActions.updateShareLink.type)
+    .silentRun(50);
+});

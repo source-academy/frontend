@@ -1,12 +1,6 @@
 import type { TabId } from '@blueprintjs/core';
 import * as bpcore from '@blueprintjs/core';
 import * as bpicons from '@blueprintjs/icons';
-import * as jsslang from 'js-slang';
-import * as jsslangDist from 'js-slang/dist';
-import * as jsslangErrors from 'js-slang/dist/errors/base';
-import * as rttcErrors from 'js-slang/dist/errors/rttcErrors';
-import * as jsslangOperators from 'js-slang/dist/utils/operators';
-import * as jsslangRttc from 'js-slang/dist/utils/rttc';
 import Konva from 'konva';
 import * as lodash from 'lodash-es';
 // We need it to inject modules into the context
@@ -18,14 +12,12 @@ import ace from 'react-ace';
 import ReactDOM from 'react-dom';
 import * as ReactDOMClient from 'react-dom/client';
 import * as ReactKonva from 'react-konva';
-import { useAppDispatch } from 'src/commons/utils/Hooks';
-import { isConductorStepperTab } from 'src/features/conductor/stepperTab';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { tabBehaviour } from 'src/features/directory/toolTabs';
 
-import { useAppSelector } from '../utils/Hooks';
-import type { DebuggerContext } from '../workspace/WorkspaceTypes';
 import { visitSideContent } from './SideContentActions';
 import type {
-  ModuleSideContent,
   PredefinedTabs,
   SideContentLocation,
   SideContentState,
@@ -45,12 +37,6 @@ export const requireProvider = (x: string) => {
     'react-dom/client': ReactDOMClient,
     '@blueprintjs/core': bpcore,
     '@blueprintjs/icons': bpicons,
-    'js-slang': jsslang,
-    'js-slang/dist': jsslangDist,
-    'js-slang/dist/utils/operators': jsslangOperators,
-    'js-slang/dist/utils/rttc': jsslangRttc,
-    'js-slang/dist/errors/base': jsslangErrors,
-    'js-slang/dist/errors/rttcErrors': rttcErrors,
     lodash,
   };
 
@@ -60,46 +46,15 @@ export const requireProvider = (x: string) => {
   return exports[x as keyof typeof exports] as any;
 };
 
-export type RawTab = (provider: ReturnType<typeof requireProvider>) => {
-  default: ModuleSideContent;
-};
-
-/**
- * Returns an array of SideContentTabs to be spawned
- * @param debuggerContext - DebuggerContext object from redux store
- */
-export function getDynamicTabs(debuggerContext: DebuggerContext): SideContentTab[] {
-  const moduleContexts = debuggerContext?.context?.moduleContexts;
-
-  if (!moduleContexts) {
-    return [];
-  }
-
-  return Object.values(moduleContexts)
-    .flatMap(({ tabs }) => tabs ?? [])
-    .map((rawTab: RawTab) => {
-      const { default: content } = rawTab(requireProvider);
-      return content;
-    })
-    .filter(({ toSpawn }) => !toSpawn || toSpawn(debuggerContext))
-    .map(tab => ({
-      ...tab,
-      body: tab.body(debuggerContext),
-      id: SideContentType.module,
-    }));
-}
-
 export const generateIconId = (tabId: TabId) => `${tabId}-icon`;
-export const getTabId = (tab: SideContentTab) =>
-  tab.id === undefined || tab.id === SideContentType.module ? tab.label : tab.id;
+export const getTabId = (tab: SideContentTab) => (tab.id === undefined ? tab.label : tab.id);
 
 export function combineAllTabs(
-  { beforeDynamicTabs, afterDynamicTabs }: PredefinedTabs,
-  dynamicTabs: SideContentTab[],
+  { leadingTabs, trailingTabs }: PredefinedTabs,
   serviceTabs: SideContentTab[],
 ): SideContentTab[] {
   const serviceTabsById = new Map(serviceTabs.map(tab => [getTabId(tab), tab]));
-  const predefinedTabIds = new Set([...beforeDynamicTabs, ...afterDynamicTabs].map(getTabId));
+  const predefinedTabIds = new Set([...leadingTabs, ...trailingTabs].map(getTabId));
 
   const takeServiceTabIfRegistered = (predefinedTab: SideContentTab) =>
     serviceTabsById.get(getTabId(predefinedTab)) ?? predefinedTab;
@@ -108,10 +63,9 @@ export function combineAllTabs(
   );
 
   return [
-    ...beforeDynamicTabs.map(takeServiceTabIfRegistered),
-    ...dynamicTabs,
+    ...leadingTabs.map(takeServiceTabIfRegistered),
     ...serviceTabsWithoutPredefinedSlot,
-    ...afterDynamicTabs.map(takeServiceTabIfRegistered),
+    ...trailingTabs.map(takeServiceTabIfRegistered),
   ];
 }
 
@@ -120,28 +74,26 @@ export const generateTabAlert = (shouldAlert: boolean) =>
 
 export const useSideContent = (location: SideContentLocation, defaultTab?: SideContentTabId) => {
   const [workspaceLocation] = getLocation(location);
-  const { alerts, dynamicTabs, selectedTab, height }: SideContentState = useAppSelector(
+  const { alerts, selectedTab, height }: SideContentState = useAppSelector(
     state => state.sideContent[workspaceLocation],
   );
+  const pluginMap = useAppSelector(state => state.pluginDirectory.pluginMap);
   const dispatch = useAppDispatch();
   const setSelectedTab = useCallback(
     (newId: SideContentTabId) => {
       if (
-        (selectedTab === SideContentType.substVisualizer ||
-          selectedTab === SideContentType.cseMachine ||
-          isConductorStepperTab(selectedTab)) &&
+        tabBehaviour(pluginMap, selectedTab).hidesRepl &&
         newId === SideContentType.mobileEditorRun
       ) {
         return;
       }
       dispatch(visitSideContent(newId, selectedTab, location));
     },
-    [dispatch, location, selectedTab],
+    [dispatch, location, selectedTab, pluginMap],
   );
 
   return {
     alerts,
-    dynamicTabs,
     selectedTab: selectedTab ?? defaultTab,
     setSelectedTab,
     height,

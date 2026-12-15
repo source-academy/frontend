@@ -1,3 +1,4 @@
+import type * as Phaser from 'phaser';
 /**
  * Resize a displayed object to given width and height
  * if both dimensions are specified.
@@ -63,18 +64,4 @@ export function resizeUnderflow(
   } else {
     resize(obj, 0, height);
   }
-}
-
-/**
- * Multiplies sprite dimension by factor
- *
- * @param obj obj to be resized
- * @param factor number of times to multiply the object's width and height by.
- */
-export function multiplyDimensions(
-  obj: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle,
-  factor: number,
-) {
-  obj.displayWidth *= factor;
-  obj.displayHeight *= factor;
 }

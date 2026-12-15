@@ -1,9 +1,9 @@
 import { createActions } from 'src/commons/redux/utils';
+import { freshSortState } from 'src/features/grading/gradingSortState';
 import {
   paginationToBackendParams,
   unpublishedToBackendParams,
 } from 'src/features/grading/GradingUtils';
-import { freshSortState } from 'src/pages/academy/grading/subcomponents/GradingSubmissionsTable';
 import type { OptionType } from 'src/pages/academy/teamFormation/subcomponents/TeamFormationForm';
 
 import type {
@@ -21,7 +21,7 @@ import type {
 import type {
   Notification,
   NotificationFilterFunction,
-} from '../../notificationBadge/NotificationBadgeTypes';
+} from '../../notifications/NotificationTypes';
 import { generateOctokitInstance } from '../../utils/GitHubPersistenceHelper';
 import { Role } from '../ApplicationTypes';
 import type {
@@ -34,7 +34,6 @@ import type {
 
 const SessionActions = createActions('session', {
   fetchAuth: (code: string, providerId?: string) => ({ code, providerId }),
-  handleSamlRedirect: (jwtCookie: string) => ({ jwtCookie }),
   fetchUserAndCourse: () => ({}),
   fetchCourseConfig: () => ({}),
   fetchAssessment: (assessmentId: number, assessmentPassword?: string) => ({

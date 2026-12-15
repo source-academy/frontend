@@ -1,4 +1,3 @@
-import { Chapter, Variant } from 'js-slang/dist/langs';
 import { expect, test, vi } from 'vitest';
 
 import type { GradingOverview, GradingQuery } from '../../../features/grading/GradingTypes';
@@ -8,7 +7,7 @@ import {
   AssessmentStatuses,
   ProgressStatuses,
 } from '../../assessment/AssessmentTypes';
-import type { Notification } from '../../notificationBadge/NotificationBadgeTypes';
+import type { Notification } from '../../notifications/NotificationTypes';
 import CommonsActions from '../actions/CommonsActions';
 import SessionActions from '../actions/SessionActions';
 import { defaultSession, type GameState, Role, type Story } from '../ApplicationTypes';
@@ -86,8 +85,7 @@ test('SET_COURSE_CONFIGURATION works correctly', () => {
     viewable: true,
     enableGame: true,
     enableAchievements: true,
-    sourceChapter: Chapter.SOURCE_1,
-    sourceVariant: Variant.DEFAULT,
+    sourceChapter: 1,
     moduleHelpText: 'Help text',
     assessmentTypes: ['Missions', 'Quests', 'Paths', 'Contests', 'Others'],
   };

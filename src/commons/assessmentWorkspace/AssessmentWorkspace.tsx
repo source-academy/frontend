@@ -12,12 +12,13 @@ import {
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
-import { Chapter, Variant } from 'js-slang/dist/langs';
 import { isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
-import { useAppDispatch } from 'src/commons/utils/Hooks';
 import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
@@ -31,7 +32,6 @@ import type {
 } from '../../features/eventLogging/EventLoggingTypes';
 import { KeyboardCommand } from '../../features/eventLogging/EventLoggingTypes';
 import SessionActions from '../application/actions/SessionActions';
-import { defaultWorkspaceManager } from '../application/ApplicationTypes';
 import type {
   AssessmentConfiguration,
   AutogradingResult,
@@ -39,7 +39,6 @@ import type {
   IContestVotingQuestion,
   IMCQQuestion,
   IProgrammingQuestion,
-  Library,
   Testcase,
 } from '../assessment/AssessmentTypes';
 import { QuestionTypes } from '../assessment/AssessmentTypes';
@@ -52,24 +51,18 @@ import ControlBarPreviousButton from '../controlBar/ControlBarPreviousButton';
 import ControlBarQuestionViewButton from '../controlBar/ControlBarQuestionViewButton';
 import ControlBarResetButton from '../controlBar/ControlBarResetButton';
 import ControlBarRunButton from '../controlBar/ControlBarRunButton';
-import ControlButtonSaveButton from '../controlBar/ControlBarSaveButton';
+import ControlBarSaveButton from '../controlBar/ControlBarSaveButton';
 import ControlBarSaveStatusIndicator from '../controlBar/ControlBarSaveStatusIndicator';
 import ControlBarVersionHistoryButton from '../controlBar/ControlBarVersionHistoryButton';
 import VersionHistoryPanel from '../controlBar/VersionHistoryPanel';
-import ControlButton from '../ControlButton';
-import {
-  convertEditorTabStateToProps,
-  type NormalEditorContainerProps,
-} from '../editor/EditorContainer';
-import type { Position } from '../editor/EditorTypes';
-import Markdown from '../Markdown';
+import { type NormalEditorContainerProps } from '../editor/EditorContainer';
+import { convertEditorTabStateToProps } from '../editor/editorTabs';
 import type { MobileSideContentProps } from '../mobileWorkspace/mobileSideContent/MobileSideContent';
 import MobileWorkspace, { type MobileWorkspaceProps } from '../mobileWorkspace/MobileWorkspace';
 import SideContentAutograder from '../sideContent/content/SideContentAutograder';
 import SideContentContestLeaderboard from '../sideContent/content/SideContentContestLeaderboard';
 import SideContentContestVotingContainer from '../sideContent/content/SideContentContestVotingContainer';
 import SideContentDocumentation from '../sideContent/content/SideContentDocumentation';
-import SideContentToneMatrix from '../sideContent/content/SideContentToneMatrix';
 import type { SideContentProps } from '../sideContent/SideContent';
 import { changeSideContentHeight, resetSideContent } from '../sideContent/SideContentActions';
 import { useSideContent } from '../sideContent/SideContentHelper';
@@ -78,8 +71,8 @@ import {
   type SideContentTabId,
   SideContentType,
 } from '../sideContent/SideContentTypes';
-import Constants from '../utils/Constants';
-import { useAppSelector, useResponsive } from '../utils/Hooks';
+import ControlButton from '../ui/ControlButton';
+import Markdown from '../ui/Markdown';
 import { assessmentTypeLink } from '../utils/ParamParseHelper';
 import { assertType } from '../utils/TypeHelper';
 import Workspace, { type WorkspaceProps } from '../workspace/Workspace';
@@ -91,6 +84,9 @@ import {
   type WorkspaceState,
 } from '../workspace/WorkspaceTypes';
 import AssessmentWorkspaceGradingResult from './AssessmentWorkspaceGradingResult';
+
+const SAVE_BUTTON_RESET_DELAY_MS = 3_000;
+const ASSESSMENT_REFRESH_DELAY_MS = 1_000;
 
 export type AssessmentWorkspaceProps = {
   assessmentId: number;
@@ -105,10 +101,10 @@ export type AssessmentWorkspaceProps = {
 const workspaceLocation = 'assessment' satisfies WorkspaceLocation;
 
 function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
-  const [showOverlay, setShowOverlay] = useState(false);
+  const [showOverlay, setShowOverlay] = useState(props.questionId === 0 && props.notAttempted);
   const [isSaving, setIsSaving] = useState(false);
   const [showResetTemplateOverlay, setShowResetTemplateOverlay] = useState(false);
-  const [sessionId, setSessionId] = useState('');
+  const sessionId = useRef('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { isMobileBreakpoint } = useResponsive();
   const isVscode = useAppSelector(state => state.vscode.isVscode);
@@ -149,8 +145,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   const {
     handleTeamOverviewFetch,
     handleTestcaseEval,
-    handleClearContext,
-    handleChangeExecTime,
     handleUpdateCurrentAssessmentId,
     handleResetWorkspace,
     handleRunAllTestcases,
@@ -175,10 +169,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         dispatch(SessionActions.fetchTeamFormationOverview(assessmentId)),
       handleTestcaseEval: (id: number) =>
         dispatch(WorkspaceActions.evalTestcase(workspaceLocation, id)),
-      handleClearContext: (library: Library, shouldInitLibrary: boolean) =>
-        dispatch(WorkspaceActions.beginClearContext(workspaceLocation, library, shouldInitLibrary)),
-      handleChangeExecTime: (execTimeMs: number) =>
-        dispatch(WorkspaceActions.changeExecTime(execTimeMs, workspaceLocation)),
       handleUpdateCurrentAssessmentId: (assessmentId: number, questionId: number) =>
         dispatch(WorkspaceActions.updateCurrentAssessmentId(assessmentId, questionId)),
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
@@ -236,7 +226,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       dispatch(WorkspaceActions.updateEditorValue(workspaceLocation, 0, code));
       dispatch(LeaderboardActions.clearCode());
     }
-  }, [dispatch]);
+  }, [code, dispatch, initialRunCompleted, props.fromContestLeaderboard, votingId]);
 
   useEffect(() => {
     if (assessmentOverview && assessmentOverview.maxTeamSize > 1) {
@@ -262,110 +252,11 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     }
     handleAssessmentFetch(props.assessmentId, assessmentPassword || undefined);
 
-    if (props.questionId === 0 && props.notAttempted) {
-      setShowOverlay(true);
-    }
     if (!assessment) {
       return;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  /**
-   * Once there is an update (due to the assessment being fetched), check
-   * if a workspace reset is needed.
-   */
-  useEffect(() => {
-    checkWorkspaceReset();
-  });
-
-  /**
-   * Handles toggling enabling and disabling token counter depending on assessment properties
-   */
-  useEffect(() => {
-    if (assessment?.hasTokenCounter) {
-      handleEnableTokenCounter();
-    } else {
-      handleDisableTokenCounter();
-    }
-  }, [assessment?.hasTokenCounter, handleEnableTokenCounter, handleDisableTokenCounter]);
-
-  /**
-   * Handles toggling of relevant SideContentTabs when mobile breakpoint it hit
-   */
-  useEffect(() => {
-    if (!selectedTab) {
-      return;
-    }
-
-    if ((!isMobileBreakpoint || isVscode) && mobileOnlyTabIds.includes(selectedTab)) {
-      setSelectedTab(SideContentType.questionOverview);
-    }
-  }, [isMobileBreakpoint, isVscode, props, selectedTab, setSelectedTab]);
-
-  /* ==================
-     onChange handlers
-     ================== */
-  const pushLog = useCallback((newInput: Input) => log(sessionId, newInput), [sessionId]);
-
-  const onChangeMethod = (newCode: string, delta: CodeDelta) => {
-    handleUpdateHasUnsavedChanges?.(true);
-    // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
-    handleEditorValueChange(0, newCode);
-
-    const input: Input = {
-      time: Date.now(),
-      type: 'codeDelta',
-      data: delta,
-    };
-    pushLog(input);
-  };
-
-  const onCursorChangeMethod = (selection: any) => {
-    const input: Input = {
-      time: Date.now(),
-      type: 'cursorPositionChange',
-      data: selection.getCursor(),
-    };
-    pushLog(input);
-  };
-
-  const onSelectionChangeMethod = (selection: any) => {
-    const range: SelectionRange = selection.getRange();
-    const isBackwards: boolean = selection.isBackwards();
-    if (!isEqual(range.start, range.end)) {
-      const input: Input = {
-        time: Date.now(),
-        type: 'selectionRangeData',
-        data: { range, isBackwards },
-      };
-      pushLog(input);
-    }
-  };
-
-  /**
-   * handleEval used in both the Run button, and during 'shift-enter' in AceEditor
-   *
-   * However, AceEditor only binds commands on mount (https://github.com/securingsincity/react-ace/issues/684)
-   * Thus, we use a mutable ref to overcome the stale closure problem
-   */
-  const activeTab = useRef(selectedTab);
-  activeTab.current = selectedTab;
-  const handleEval = useCallback(() => {
-    // Run testcases when the autograder tab is selected
-    if (activeTab.current === SideContentType.autograder) {
-      handleRunAllTestcases();
-    } else {
-      handleEditorEval();
-    }
-
-    const input: Input = {
-      time: Date.now(),
-      type: 'keyboardCommand',
-      data: KeyboardCommand.run,
-    };
-    pushLog(input);
-  }, [handleEditorEval, handleRunAllTestcases, pushLog]);
 
   /* ================
      Helper Functions
@@ -408,14 +299,11 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         options.editorValue =
           programmingQuestionData.answer || programmingQuestionData.solutionTemplate;
         // Initialize session once the editorValue is known.
-        if (!sessionId) {
-          setSessionId(
-            initSession(`${(assessment as any).number}/${props.questionId}`, {
-              chapter: question.library.chapter,
-              externalLibrary: question?.library?.external?.name || 'NONE',
-              editorValue: options.editorValue,
-            }),
-          );
+        if (!sessionId.current) {
+          sessionId.current = initSession(`${(assessment as any).number}/${props.questionId}`, {
+            chapter: question.library.chapter,
+            editorValue: options.editorValue,
+          });
         }
         break;
       }
@@ -453,10 +341,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       editorTestcases: options.editorTestcases ?? [],
     });
     handleResetWorkspace(resetWorkspaceOptions);
-    handleChangeExecTime(
-      question.library.execTimeMs ?? defaultWorkspaceManager.assessment.execTime,
-    );
-    handleClearContext(question.library, true);
     // Clear out any module tabs (e.g. Runes, Curves) left over from the
     // previous question, so they don't linger until the next run.
     dispatch(resetSideContent(workspaceLocation));
@@ -505,6 +389,113 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       handleEditorValueChange(0, '');
     }
   };
+
+  /**
+   * Once there is an update (due to the assessment being fetched), check
+   * if a workspace reset is needed.
+   */
+  useEffect(() => {
+    checkWorkspaceReset();
+  });
+
+  /**
+   * Handles toggling enabling and disabling token counter depending on assessment properties
+   */
+  useEffect(() => {
+    if (assessment?.hasTokenCounter) {
+      handleEnableTokenCounter();
+    } else {
+      handleDisableTokenCounter();
+    }
+  }, [assessment?.hasTokenCounter, handleEnableTokenCounter, handleDisableTokenCounter]);
+
+  /**
+   * Handles toggling of relevant SideContentTabs when mobile breakpoint it hit
+   */
+  useEffect(() => {
+    if (!selectedTab) {
+      return;
+    }
+
+    if ((!isMobileBreakpoint || isVscode) && mobileOnlyTabIds.includes(selectedTab)) {
+      setSelectedTab(SideContentType.questionOverview);
+    }
+  }, [isMobileBreakpoint, isVscode, props, selectedTab, setSelectedTab]);
+
+  /* ==================
+     onChange handlers
+     ================== */
+  const pushLog = useCallback((newInput: Input) => log(sessionId.current, newInput), []);
+
+  const onChangeMethod = useCallback(
+    (newCode: string, delta: CodeDelta) => {
+      handleUpdateHasUnsavedChanges?.(true);
+      // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+      handleEditorValueChange(0, newCode);
+
+      const input: Input = {
+        time: Date.now(),
+        type: 'codeDelta',
+        data: delta,
+      };
+      pushLog(input);
+    },
+    [handleUpdateHasUnsavedChanges, handleEditorValueChange, pushLog],
+  );
+
+  const onCursorChangeMethod = useCallback(
+    (selection: any) => {
+      const input: Input = {
+        time: Date.now(),
+        type: 'cursorPositionChange',
+        data: selection.getCursor(),
+      };
+      pushLog(input);
+    },
+    [pushLog],
+  );
+
+  const onSelectionChangeMethod = useCallback(
+    (selection: any) => {
+      const range: SelectionRange = selection.getRange();
+      const isBackwards: boolean = selection.isBackwards();
+      if (!isEqual(range.start, range.end)) {
+        const input: Input = {
+          time: Date.now(),
+          type: 'selectionRangeData',
+          data: { range, isBackwards },
+        };
+        pushLog(input);
+      }
+    },
+    [pushLog],
+  );
+
+  /**
+   * handleEval used in both the Run button, and during 'shift-enter' in AceEditor
+   *
+   * However, AceEditor only binds commands on mount (https://github.com/securingsincity/react-ace/issues/684)
+   * Thus, we use a mutable ref to overcome the stale closure problem
+   */
+  const activeTab = useRef(selectedTab);
+  useEffect(() => {
+    activeTab.current = selectedTab;
+  }, [selectedTab]);
+  const handleEval = useCallback(() => {
+    // Run testcases when the autograder tab is selected
+    if (activeTab.current === SideContentType.autograder) {
+      handleRunAllTestcases();
+    } else {
+      handleEditorEval();
+    }
+
+    const input: Input = {
+      time: Date.now(),
+      type: 'keyboardCommand',
+      data: KeyboardCommand.run,
+    };
+    pushLog(input);
+  }, [handleEditorEval, handleRunAllTestcases, pushLog]);
 
   /**
    * sideContentProps() will only be called when assessment is not undefined
@@ -678,17 +669,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       });
     }
 
-    const externalLibrary = question.library.external;
-    const functionsAttached = externalLibrary.symbols;
-    if (functionsAttached.includes('get_matrix')) {
-      tabs.push({
-        label: `Tone Matrix`,
-        iconName: IconNames.GRID_VIEW,
-        body: <SideContentToneMatrix />,
-        id: SideContentType.toneMatrix,
-      });
-    }
-
     const onChangeTabs = (
       newTabId: SideContentTabId,
       prevTabId: SideContentTabId,
@@ -703,8 +683,8 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     return {
       selectedTabId: selectedTab,
       tabs: {
-        beforeDynamicTabs: tabs,
-        afterDynamicTabs: [],
+        leadingTabs: tabs,
+        trailingTabs: [],
       },
       onChange: onChangeTabs,
       workspaceLocation,
@@ -749,7 +729,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       }
       setTimeout(() => {
         setIsSaving(false);
-      }, 3000);
+      }, SAVE_BUTTON_RESET_DELAY_MS);
     };
 
     const checkLastModified = () => {
@@ -783,7 +763,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       handleSave(question.id, editorTabs[0].value);
       setTimeout(() => {
         handleAssessmentFetch(props.assessmentId);
-      }, 1000);
+      }, ASSESSMENT_REFRESH_DELAY_MS);
     };
 
     const onClickResetTemplate = () => {
@@ -852,7 +832,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       question.type === QuestionTypes.programming && (isTeamAssessment || !isAutosaveEnabled);
 
     const saveButton = showSaveButton ? (
-      <ControlButtonSaveButton
+      <ControlBarSaveButton
         key="save"
         hasUnsavedChanges={hasUnsavedChanges}
         onClickSave={onClickSave}
@@ -876,16 +856,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         <ControlBarSaveStatusIndicator saveStatus={saveStatus} key="save_status" />
       ) : null;
 
-    const chapterSelect = (
-      <ControlBarChapterSelect
-        handleChapterSelect={() => {}}
-        isFolderModeEnabled={isFolderModeEnabled}
-        sourceChapter={question.library.chapter}
-        sourceVariant={question.library.variant ?? Constants.defaultSourceVariant}
-        disabled
-        key="chapter"
-      />
-    );
+    const chapterSelect = <ControlBarChapterSelect disabled key="chapter" />;
 
     return {
       editorButtons:
@@ -954,8 +925,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         ),
       removeEditorTabByIndex: (editorTabIndex: number) =>
         dispatch(WorkspaceActions.removeEditorTab(workspaceLocation, editorTabIndex)),
-      handleDeclarationNavigate: (cursorPosition: Position) =>
-        dispatch(WorkspaceActions.navigateToDeclaration(workspaceLocation, cursorPosition)),
       handlePromptAutocomplete: (row: number, col: number, callback: any) =>
         dispatch(WorkspaceActions.promptAutocomplete(workspaceLocation, row, col, callback)),
     };
@@ -1079,10 +1048,6 @@ It is safe to close this window.`}
           editorTabs: editorTabs.map(convertEditorTabStateToProps),
           editorSessionId: '',
           sessionDetails: null,
-          sourceChapter: question.library.chapter || Chapter.SOURCE_4,
-          sourceVariant: question.library.variant ?? Variant.DEFAULT,
-          externalLibraryName: question.library.external.name || 'NONE',
-          handleDeclarationNavigate: editorContainerHandlers.handleDeclarationNavigate,
           handleEditorEval: handleEval,
           handleEditorValueChange: handleEditorValueChange,
           handleUpdateHasUnsavedChanges: handleUpdateHasUnsavedChanges,
@@ -1104,9 +1069,6 @@ It is safe to close this window.`}
     handleReplValueChange: replHandlers.handleReplValueChange,
     output: output,
     replValue: replValue,
-    sourceChapter: question?.library?.chapter || Chapter.SOURCE_4,
-    sourceVariant: question.library.variant ?? Variant.DEFAULT,
-    externalLibrary: question?.library?.external?.name || 'NONE',
     replButtons: replButtons,
   };
   const sideBarProps = {

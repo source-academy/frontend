@@ -1,3 +1,5 @@
+import * as Phaser from 'phaser';
+
 import GameActionManager from '../../action/GameActionManager';
 import GameAnimationManager from '../../animations/GameAnimationManager';
 import type { ImageAsset } from '../../assets/AssetsTypes';
@@ -15,6 +17,8 @@ import GameDialogueManager from '../../dialogue/GameDialogueManager';
 import GameDialogueStorageManager from '../../dialogue/GameDialogueStorageManager';
 import { blackFade, blackScreen, fadeIn } from '../../effects/FadeEffect';
 import { addLoadingScreen } from '../../effects/LoadingScreen';
+import { displayNotification } from '../../effects/Notification';
+import { promptWithChoices } from '../../effects/Prompt';
 import GameEscapeManager from '../../escape/GameEscapeManager';
 import { keyboardShortcuts } from '../../input/GameInputConstants';
 import GameInputManager from '../../input/GameInputManager';
@@ -405,6 +409,13 @@ class GameManager extends Phaser.Scene {
   public getQuizManager = () => mandatory(this.quizManager);
   public getTopicManager = () => mandatory(this.topicManager);
   public getTooltipManager = () => mandatory(this.tooltipManager);
+  public displayNotification(message: string) {
+    return displayNotification(this, message);
+  }
+
+  public promptWithChoices(text: string, choices: string[]) {
+    return promptWithChoices(this, text, choices);
+  }
 }
 
 export default GameManager;

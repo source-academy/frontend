@@ -1,13 +1,12 @@
 import { Card, Elevation, Pre } from '@blueprintjs/core';
-import { HighlightRulesSelector, ModeSelector } from 'js-slang/dist/editors/ace/modes/source';
 import { Resizable } from 're-resizable';
 import { useCallback, useMemo } from 'react';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import ControlBar from 'src/commons/controlBar/ControlBar';
 import ControlBarCloseButton from 'src/commons/controlBar/ControlBarCloseButton';
-import { useResponsive } from 'src/commons/utils/Hooks';
-import { useCodeSnippetContext } from 'src/features/sicp/CodeSnippetProvider';
+import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
+import { useCodeSnippetContext } from 'src/features/sicp/useCodeSnippetContext';
 import Playground from 'src/pages/playground/Playground';
 
 export type CodeSnippetProps = OwnProps;
@@ -17,7 +16,7 @@ type OwnProps = {
   id: string;
   initialEditorValueHash: string;
   prependLength: number | undefined;
-  language?: 'javascript' | 'python';
+  language?: string;
 };
 
 const resizableProps = {
@@ -45,7 +44,7 @@ function CodeSnippet({
   id,
   initialEditorValueHash,
   prependLength,
-  language = 'javascript',
+  language,
 }: CodeSnippetProps) {
   const context = useCodeSnippetContext();
   const { isMobileBreakpoint } = useResponsive();
@@ -65,9 +64,6 @@ function CodeSnippet({
 
     handleCloseEditor: handleClose,
   };
-
-  HighlightRulesSelector(4);
-  ModeSelector(4);
 
   const closeButton = useMemo(
     () => <ControlBarCloseButton key="close" handleClose={handleClose} />,

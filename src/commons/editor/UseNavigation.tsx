@@ -1,76 +1,78 @@
-import { createContext, hasDeclaration } from 'js-slang';
-import { Variant } from 'js-slang/dist/langs';
-import { useCallback, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 
-import { Documentation } from '../documentation/Documentation';
-import { Links } from '../utils/Constants';
+import { useLanguageDocumentation } from '../../features/directory/useLanguageDocumentation';
 import type { EditorHook } from './Editor';
+import { moveCursor } from './moveCursor';
+import { captureAnalysisRequest, useAnalysis } from './useAnalysis';
 
-// EditorHook structure:
-// EditorHooks grant access to 4 things:
-// inProps are provided by the parent component
-// outProps go into the underlying React-Ace
-// keyBindings allow exporting new hotkeys
-// reactAceRef is the underlying reactAce instance for hooking.
+// Editor hooks return additional Ace props and hotkeys without mutating their inputs.
 
-const useNavigation: EditorHook = (inProps, outProps, keyBindings, reactAceRef) => {
-  const propsRef = useRef(inProps);
-  propsRef.current = inProps;
+type Token = { type: string; value: string } | null;
 
-  const handleNavigate = useCallback(() => {
-    const editor = reactAceRef.current!.editor;
-    const pos = editor.selection.getCursor();
-    const token = editor.session.getTokenAt(pos.row, pos.column);
-    const { sourceChapter, handleDeclarationNavigate } = propsRef.current;
+/** The page of the language's documentation for what is under the cursor, if it has one. */
+function documentationUrl(languageDocsUrl: string | undefined, token: Token): string | undefined {
+  if (!languageDocsUrl || token === null) {
+    return undefined;
+  }
+  if (/\bsupport.function\b/.test(token.type) || /\bbuiltinconsts\b/.test(token.type)) {
+    return `${languageDocsUrl}global.html#${token.value}`; // a builtin library name
+  }
+  if (/\bstorage.type\b/.test(token.type)) {
+    return languageDocsUrl;
+  }
+  return undefined;
+}
 
-    handleDeclarationNavigate(editor.getCursorPosition());
+const useNavigation: EditorHook = (_inProps, _outProps, reactAceRef) => {
+  const analysis = useAnalysis();
+  const documentation = useLanguageDocumentation();
+  const documentationRef = useRef(documentation);
+  useLayoutEffect(() => {
+    documentationRef.current = documentation;
+  }, [documentation]);
 
-    const newPos = editor.selection.getCursor();
-    if (newPos.row !== pos.row || newPos.column !== pos.column) {
+  const handleNavigate = useCallback(async () => {
+    if (!analysis.current?.capabilities.definition) {
       return;
     }
-
-    if (
-      hasDeclaration(editor.getValue(), createContext(sourceChapter), {
-        line: newPos.row + 1, // getCursorPosition returns 0-indexed row, function here takes in 1-indexed row
-        column: newPos.column,
-      })
-    ) {
+    const editor = reactAceRef.current?.editor;
+    if (!editor) {
       return;
     }
+    const request = captureAnalysisRequest(editor, analysis);
+    const token = editor.session.getTokenAt(request.cursor.row, request.cursor.column);
 
-    const url = Links.sourceDocs;
-    const sourceVariant =
-      propsRef.current.sourceVariant === Variant.DEFAULT
-        ? ''
-        : `_${propsRef.current.sourceVariant}`;
-    const external =
-      propsRef.current.externalLibraryName === undefined
-        ? 'NONE'
-        : propsRef.current.externalLibraryName;
-    const externalUrl =
-      propsRef.current.externalLibraryName === 'ALL' ? `External%20libraries` : external;
-    const ext = Documentation.externalLibraries[external];
+    // Not a declaration of the program: a name of the language's library, or a keyword, goes to
+    // the language's documentation. The evaluator's answer comes too late for a browser to let a
+    // page open a tab (it allows that for a moment after a keypress), so the tab is opened now, and
+    // either given the documentation or closed when the answer is known.
+    const docsUrl = documentationUrl(documentationRef.current?.languageDocsUrl, token);
+    const docsTab = docsUrl ? window.open('', '_blank') : null;
+    const closeDocsTab = () => docsTab?.close();
 
-    if (ext.some((node: { caption: string }) => node.caption === (token && token.value))) {
-      if (
-        token !== null &&
-        (/\bsupport.function\b/.test(token.type) || /\bbuiltinconsts\b/.test(token.type))
-      ) {
-        window.open(`${url}${externalUrl}/global.html#${token.value}`); // opens external library link
+    const declaration = await request.provider!.definition(request.code, request.position);
+
+    // The answer is for the editor as it was asked: not for what is there now.
+    if (!request.isCurrent()) {
+      closeDocsTab();
+      return;
+    }
+    if (declaration) {
+      closeDocsTab();
+      moveCursor(editor, { row: declaration.start.line, column: declaration.start.character });
+      return;
+    }
+    if (docsUrl) {
+      if (docsTab) {
+        docsTab.location.href = docsUrl;
+      } else {
+        // The tab could not be reserved (a blocked popup, say): try as it was done before.
+        window.open(docsUrl);
       }
-    } else if (
-      token !== null &&
-      (/\bsupport.function\b/.test(token.type) || /\bbuiltinconsts\b/.test(token.type))
-    ) {
-      window.open(`${url}source_${sourceChapter}${sourceVariant}/global.html#${token.value}`); // opens builtn library link
     }
-    if (token !== null && /\bstorage.type\b/.test(token.type)) {
-      window.open(`${url}source_${sourceChapter}.pdf`);
-    }
-  }, [reactAceRef]);
+  }, [reactAceRef, analysis]);
 
-  keyBindings.navigate = handleNavigate;
+  return { keyBindings: { navigate: handleNavigate } };
 };
 
 export default useNavigation;

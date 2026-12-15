@@ -12,7 +12,6 @@ import { getPreparedConductorSaga, preloadConductorEvaluatorSaga } from './condu
 
 type FakeConductor = {
   hostPlugin: object;
-  csePlugin: object;
   conduit: IConduit & {
     terminate: ReturnType<typeof vi.fn>;
     lookupPlugin: ReturnType<typeof vi.fn>;
@@ -29,7 +28,6 @@ function makeFakeConductor(): FakeConductor {
   } as unknown as FakeConductor['conduit'];
   return {
     hostPlugin: {},
-    csePlugin: {},
     conduit,
     moduleLoaderPlugin: { onModuleDirectoryURLChange: vi.fn(async () => {}) },
   };

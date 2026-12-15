@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
@@ -71,5 +71,20 @@ describe('NavigationBar', () => {
 
     const tree = renderNav(store);
     expect(tree.asFragment()).toMatchSnapshot();
+  });
+
+  describe('textbook button', () => {
+    it('is absent for a language without a textbook', () => {
+      renderNav(
+        mockInitialStore({
+          session: { role: Role.Student, name: 'Bob', courseId: 1, courseShortName: 'CS1101S' },
+          languageDirectory: {
+            selectedLanguageId: 'python1',
+            languageMap: { python1: { id: 'python1', name: 'Python §1', evaluators: [] } },
+          },
+        }),
+      );
+      expect(screen.queryByText('SICP JS')).toBeNull();
+    });
   });
 });

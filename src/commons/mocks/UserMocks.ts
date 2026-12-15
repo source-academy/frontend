@@ -1,5 +1,3 @@
-import { Chapter, Variant } from 'js-slang/dist/langs';
-
 import { type GameState, Role } from '../application/ApplicationTypes';
 import type {
   AdminPanelCourseRegistration,
@@ -7,14 +5,14 @@ import type {
   CourseRegistration,
   User,
 } from '../application/types/SessionTypes';
-import { type Notification, NotificationTypes } from '../notificationBadge/NotificationBadgeTypes';
+import { type Notification, NotificationTypes } from '../notifications/NotificationTypes';
 
 /**
  * Mock for fetching a role, given an access token. A null
  * value is returned for invalid tokens. Fetching a particular
  * role can be simluated using an optional paramter.
  *
- * @param accessToken a valid access token for the cadet backend.
+ * @param accessToken a valid access token for the backend.
  * @param mockRole a role to mock retrieval for.
  */
 export const mockFetchRole = (accessToken: string, role: Role = Role.Staff): Role | null => {
@@ -375,8 +373,7 @@ export const mockCourseConfigurations: CourseConfiguration[] = [
     enableContestLeaderboard: true,
     topLeaderboardDisplay: 100,
     topContestLeaderboardDisplay: 10,
-    sourceChapter: Chapter.SOURCE_1,
-    sourceVariant: Variant.DEFAULT,
+    sourceChapter: 1,
     moduleHelpText: '',
     assetsPrefix: '',
   },
@@ -390,8 +387,7 @@ export const mockCourseConfigurations: CourseConfiguration[] = [
     enableContestLeaderboard: true,
     topLeaderboardDisplay: 100,
     topContestLeaderboardDisplay: 10,
-    sourceChapter: Chapter.SOURCE_2,
-    sourceVariant: Variant.DEFAULT,
+    sourceChapter: 2,
     moduleHelpText: 'Help Text!',
     assetsPrefix: '',
   },
@@ -401,7 +397,7 @@ export const mockCourseConfigurations: CourseConfiguration[] = [
  * Mock for fetching a students.
  * A null value is returned for invalid token or role.
  *
- * @param accessToken a valid access token for the cadet backend.
+ * @param accessToken a valid access token for the backend.
  */
 export const mockFetchStudents = (accessToken: string): User[] | null => {
   // const permittedRoles: Role[] = [Role.Admin, Role.Staff, Role.Student];
@@ -418,7 +414,7 @@ export const mockFetchStudents = (accessToken: string): User[] | null => {
  * Mock for fetching a trainer/admin's student information. A null value
  * is returned for invalid token or role.
  *
- * @param accessToken a valid access token for the cadet backend.
+ * @param accessToken a valid access token for the backend.
  */
 export const mockFetchStudentInfo = (accessToken: string): StudentInfo[] | null => {
   // mocks backend role fetching

@@ -1,18 +1,13 @@
 import type { CollabEditingAccess } from '@sourceacademy/sharedb-ace/types';
-import type { Context } from 'js-slang';
 
-import type { CseSnapshot } from '../../features/conductor/CseMachineHostPlugin';
 import type { AllColsSortStates } from '../../features/grading/GradingTypes';
 import type { InterpreterOutput } from '../application/ApplicationTypes';
-import { ExternalLibraryName } from '../application/types/ExternalTypes';
 import type { AutogradingResult, Testcase } from '../assessment/AssessmentTypes';
 import type { HighlightedLines, Position } from '../editor/EditorTypes';
-import type { UploadResult } from '../sideContent/content/SideContentUpload';
 
 export const EVAL_SILENT = 'EVAL_SILENT';
 
 export type WorkspaceLocation = keyof WorkspaceManagerState;
-export type WorkspaceLocationsWithTools = Extract<WorkspaceLocation, 'playground' | 'sicp'>;
 
 export type CodeVersionMetadata = {
   readonly id: string;
@@ -24,7 +19,7 @@ export type CodeVersion = CodeVersionMetadata & {
   readonly code: string;
 };
 
-export type VersionHistoryState = {
+type VersionHistoryState = {
   readonly versions: CodeVersionMetadata[];
   readonly selectedVersion: CodeVersionMetadata | null;
   readonly selectedVersionCode: string | null;
@@ -57,19 +52,9 @@ type GradingWorkspaceAttr = {
 
 type GradingWorkspaceState = GradingWorkspaceAttr & WorkspaceState;
 
-type PlaygroundWorkspaceAttr = {
-  readonly usingSubst: boolean;
-  readonly usingCse: boolean;
-  readonly usingUpload: boolean;
-  readonly updateCse: boolean;
-  readonly currentStep: number;
-  readonly stepsTotal: number;
-  readonly breakpointSteps: number[];
-  readonly changepointSteps: number[];
-};
-export type PlaygroundWorkspaceState = PlaygroundWorkspaceAttr & WorkspaceState;
+export type PlaygroundWorkspaceState = WorkspaceState;
 
-export type SicpWorkspaceState = PlaygroundWorkspaceState;
+type SicpWorkspaceState = PlaygroundWorkspaceState;
 
 export type WorkspaceManagerState = {
   readonly assessment: AssessmentWorkspaceState;
@@ -88,7 +73,6 @@ export type EditorTabState = {
 
 export type WorkspaceState = {
   readonly autogradingResults: AutogradingResult[];
-  readonly context: Context;
   readonly isFolderModeEnabled: boolean;
   readonly activeEditorTabIndex: number | null;
   readonly editorTabs: EditorTabState[];
@@ -97,26 +81,14 @@ export type WorkspaceState = {
   readonly editorSessionId: string;
   readonly sessionDetails: { docId: string; readOnly: boolean; owner: boolean } | null;
   readonly editorTestcases: Testcase[];
-  readonly execTime: number;
   readonly isRunning: boolean;
   readonly isWaitingForInput: boolean;
-  readonly isDebugging: boolean;
-  readonly enableDebugging: boolean;
-  readonly isEditorReadonly: boolean;
   readonly output: InterpreterOutput[];
-  readonly externalLibrary: ExternalLibraryName;
   readonly replHistory: ReplHistory;
   readonly replValue: string;
   readonly hasTokenCounter: boolean;
   readonly tokenCount: integer;
-  readonly customNotification: string;
   readonly sharedbConnected: boolean;
-  readonly stepLimit: number;
-  readonly globals: Array<[string, any]>;
-  readonly debuggerContext: DebuggerContext;
-  readonly lastDebuggerResult: any;
-  readonly cseSnapshots: CseSnapshot[] | null;
-  readonly files: UploadResult;
   readonly updateUserRoleCallback: (id: string, newRole: CollabEditingAccess) => void;
   readonly versionHistory: VersionHistoryState;
   readonly saveStatus: SaveStatus;
@@ -128,19 +100,6 @@ type ReplHistory = {
   originalValue: string;
 };
 
-export type DebuggerContext = {
-  result: any;
-  lastDebuggerResult: any;
-  code: string;
-  context: Context;
-  workspaceLocation?: WorkspaceLocation;
-};
-
 export type SubmissionsTableFilters = {
   columnFilters: { id: string; value: unknown }[];
-};
-
-export type TeamFormationsTableFilters = {
-  columnFilters: { id: string; value: unknown }[];
-  globalFilter: string | null;
 };

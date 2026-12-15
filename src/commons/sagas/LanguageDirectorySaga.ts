@@ -5,7 +5,6 @@ import type {
 } from '@sourceacademy/language-directory/dist/types';
 import { getEvaluatorDefinition } from '@sourceacademy/language-directory/dist/util';
 import { call, fork, put, select } from 'redux-saga/effects';
-import { selectConductorEnable } from 'src/features/conductor/flagConductorEnable';
 import {
   flagDirectoryLanguageUrl,
   selectDirectoryLanguageUrl,
@@ -14,6 +13,7 @@ import {
 import { deriveLanguageFromChapter } from '../../features/directory/chapterLanguage';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
+import { resolveLegacyIds } from '../../features/directory/legacyLanguageIds';
 import SessionActions from '../application/actions/SessionActions';
 import type { OverallState } from '../application/ApplicationTypes';
 import { defaultEditorValue } from '../application/ApplicationTypes';
@@ -21,7 +21,7 @@ import { combineSagaHandlers } from '../redux/utils';
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import { preloadConductorEvaluatorSaga } from './helpers/conductorEvaluatorCache';
 
-export function* getLanguageDefinitionSaga() {
+function* getLanguageDefinitionSaga() {
   const directory: LanguageDirectoryState = yield select(
     (state: OverallState) => state.languageDirectory,
   );
@@ -47,18 +47,13 @@ export function* getEvaluatorDefinitionSaga() {
 
 /**
  * The language the current course configures as its default, or `undefined` when there is no course
- * (logged out), the course predates Conductor, or its `sourceChapter` doesn't name a directory entry.
+ * (logged out), or its `sourceChapter` doesn't name a directory entry.
  *
- * Course config stores this as `sourceChapter`, which under Conductor is a 1-based index into the
+ * Course config stores this as `sourceChapter`, which is a 1-based index into the
  * directory rather than a Source chapter — see `deriveLanguageFromChapter`. Admins set it through
  * Ground Control's "Default language" selector.
  */
-export function* getCourseDefaultSelectionSaga() {
-  const conductorEnabled: boolean = yield select(selectConductorEnable);
-  if (!conductorEnabled) {
-    // The legacy path drives the language off `playgroundSourceChapter` instead.
-    return undefined;
-  }
+function* getCourseDefaultSelectionSaga() {
   const languages: ILanguageDefinition[] = yield select(
     (state: OverallState) => state.languageDirectory.languages,
   );
@@ -178,10 +173,6 @@ export const languageDirectoryHandlers = combineSagaHandlers({
     // evaluator (not the language default). Without this, picking e.g. the Stepper evaluator would
     // never update the prepared conductor — the run would keep using the default evaluator, so
     // `hostLoadPlugin("stepper")` would never fire and the Stepper tab would never appear.
-    const conductorEnabled: boolean = yield select(selectConductorEnable);
-    if (!conductorEnabled) {
-      return;
-    }
     if (!evaluator?.path) {
       return;
     }
@@ -203,7 +194,16 @@ export const languageDirectoryHandlers = combineSagaHandlers({
     if (!language) {
       return;
     }
-    const requestedEvaluatorId = action.payload.evaluatorId;
+    // The reducer selected the language by its current id; the evaluator that was requested may
+    // still carry the id that it had before a rename.
+    const directory: LanguageDirectoryState = yield select(
+      (state: OverallState) => state.languageDirectory,
+    );
+    const { evaluatorId: requestedEvaluatorId } = resolveLegacyIds(
+      directory.languages,
+      action.payload.languageId,
+      action.payload.evaluatorId,
+    );
     const evaluatorId = language.evaluators.some(
       (e: IEvaluatorDefinition) => e.id === requestedEvaluatorId,
     )

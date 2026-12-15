@@ -1,6 +1,8 @@
-import GameInputManager from '../input/GameInputManager';
-import GameLayerManager from '../layer/GameLayerManager';
-import GamePhaseManager from '../phase/GamePhaseManager';
+import type * as Phaser from 'phaser';
+
+import type GameInputManager from '../input/GameInputManager';
+import type GameLayerManager from '../layer/GameLayerManager';
+import type GamePhaseManager from '../phase/GamePhaseManager';
 
 /**
  * Encapsulate style of bitmap text.
