@@ -135,9 +135,11 @@ function Playground(props: PlaygroundProps) {
   const { queryString, shareLink, persistenceFile, githubSaveInfo } = useAppSelector(
     state => state.playground,
   );
-  const { googleUser: persistenceUser, githubOctokitObject } = useAppSelector(
-    state => state.session,
-  );
+  const {
+    googleUser: persistenceUser,
+    googleAccessToken,
+    githubOctokitObject,
+  } = useAppSelector(state => state.session);
 
   const dispatch = useAppDispatch();
   const {
@@ -341,6 +343,7 @@ function Playground(props: PlaygroundProps) {
         isFolderModeEnabled={isFolderModeEnabled}
         currentFile={persistenceFile}
         loggedInAs={persistenceUser}
+        accessToken={googleAccessToken}
         isDirty={persistenceIsDirty}
         key="googledrive"
         onClickSaveAs={() => dispatch(PersistenceActions.persistenceSaveFileAs())}
@@ -350,11 +353,19 @@ function Playground(props: PlaygroundProps) {
             ? () => dispatch(PersistenceActions.persistenceSaveFile(persistenceFile))
             : undefined
         }
+        onClickLogIn={() => dispatch(SessionActions.loginGoogle())}
         onClickLogOut={() => dispatch(SessionActions.logoutGoogle())}
         onPopoverOpening={() => dispatch(PersistenceActions.persistenceInitialise())}
       />
     );
-  }, [isFolderModeEnabled, persistenceFile, persistenceUser, persistenceIsDirty, dispatch]);
+  }, [
+    isFolderModeEnabled,
+    persistenceFile,
+    persistenceUser,
+    googleAccessToken,
+    persistenceIsDirty,
+    dispatch,
+  ]);
 
   const githubPersistenceIsDirty =
     githubSaveInfo && (!githubSaveInfo.lastSaved || githubSaveInfo.lastSaved < lastEdit);

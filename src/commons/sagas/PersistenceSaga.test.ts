@@ -1,4 +1,4 @@
-/// <reference types="gapi.auth2" />
+/// <reference types="gapi" />
 import { expectSaga } from 'redux-saga-test-plan';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
@@ -25,27 +25,18 @@ const LANGUAGE = 'source3';
 const EVALUATOR = 'source3Js';
 
 beforeAll(() => {
-  const authInstance: gapi.auth2.GoogleAuth = {
-    signOut: () => {},
-    isSignedIn: {
-      get: () => true,
-      listen: () => {},
-    },
-    currentUser: {
-      listen: () => {},
-      get: () => ({
-        isSignedIn: () => true,
-        getBasicProfile: () => ({
-          getEmail: () => USER_EMAIL,
-        }),
-      }),
-    },
+  // Google Identity Services, which is loaded from a script tag in the real app
+  window.google = {
+    accounts: { oauth2: { initTokenClient: () => ({ requestAccessToken: () => {} }) } },
   } as any;
 
   window.gapi = {
     client: {
-      request: () => {},
+      // a valid token: the userinfo request used to validate it returns the user's email
+      request: () => Promise.resolve({ result: { email: USER_EMAIL } }),
       init: () => Promise.resolve(),
+      getToken: () => ({ access_token: 'token' }),
+      setToken: () => {},
       drive: {
         files: {
           get: () => {},
@@ -54,17 +45,18 @@ beforeAll(() => {
     },
     load: (apiName: string, callbackOrConfig: gapi.CallbackOrConfig) =>
       typeof callbackOrConfig === 'function' ? callbackOrConfig() : callbackOrConfig.callback(),
-    auth2: {
-      getAuthInstance: () => authInstance,
-    },
   } as any;
 });
 
-test('LOGOUT_GOOGLE causes logout', async () => {
-  const signOut = vi.spyOn(window.gapi.auth2.getAuthInstance(), 'signOut');
+test('LOGOUT_GOOGLE clears the persistence file, the token and the user', async () => {
+  const setToken = vi.spyOn(window.gapi.client, 'setToken');
 
-  await expectSaga(PersistenceSaga).dispatch(actions.logoutGoogle()).silentRun();
-  expect(signOut).toBeCalled();
+  await expectSaga(PersistenceSaga)
+    .put(actions.playgroundUpdatePersistenceFile(undefined))
+    .put(actions.removeGoogleUserAndAccessToken())
+    .dispatch(actions.logoutGoogle())
+    .silentRun();
+  expect(setToken).toBeCalledWith(null);
 });
 
 describe('PERSISTENCE_OPEN_PICKER', () => {

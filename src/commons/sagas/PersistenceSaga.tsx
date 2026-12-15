@@ -1,4 +1,5 @@
-/// <reference types="gapi.auth2" />
+/// <reference types="gapi" />
+/// <reference types="google.accounts" />
 /// <reference types="gapi.client.drive-v3" />
 /// <reference types="google.picker" />
 import { Intent } from '@blueprintjs/core';
@@ -8,7 +9,6 @@ import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/n
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { PersistenceFile } from '../../features/persistence/PersistenceTypes';
 import type { OverallState } from '../application/ApplicationTypes';
-import { store } from '../application/store';
 import { combineSagaHandlers } from '../redux/utils';
 import { actions } from '../utils/ActionsHelper';
 import Constants from '../utils/Constants';
@@ -24,8 +24,10 @@ import type { AsyncReturnType } from '../utils/TypeHelper';
 import { selectWorkspace } from './SafeEffects';
 
 const DISCOVERY_DOCS = ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'];
-const SCOPES = 'profile https://www.googleapis.com/auth/drive.file';
+const SCOPES =
+  'profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
 const UPLOAD_PATH = 'https://www.googleapis.com/upload/drive/v3/files';
+const USER_INFO_PATH = 'https://www.googleapis.com/oauth2/v3/userinfo';
 
 // Special ID value for the Google Drive API.
 const ROOT_ID = 'root';
@@ -33,12 +35,33 @@ const ROOT_ID = 'root';
 const MIME_SOURCE = 'text/plain';
 // const MIME_FOLDER = 'application/vnd.google-apps.folder';
 
+// Google Identity Services token client; set once in initialise()
+let tokenClient: google.accounts.oauth2.TokenClient;
+// Settles the pending requestAccessToken() call; GIS has a single callback for all requests
+let onTokenResponse: (resp: google.accounts.oauth2.TokenResponse) => void = () => {};
+
 const PersistenceSaga = combineSagaHandlers({
   [actions.logoutGoogle.type]: {
     takeLatest: function* () {
       yield put(actions.playgroundUpdatePersistenceFile(undefined));
       yield call(ensureInitialised);
-      yield call([gapi.auth2.getAuthInstance(), 'signOut']);
+      yield call(gapi.client.setToken, null);
+      yield put(actions.removeGoogleUserAndAccessToken());
+    },
+  },
+  [actions.loginGoogle.type]: {
+    takeLatest: function* () {
+      try {
+        yield call(ensureInitialised);
+        yield call(getToken);
+      } catch (ex) {
+        console.error(ex);
+        yield call(
+          showWarningMessage,
+          'Could not log in to Google.',
+          BRIEF_NOTIFICATION_TIMEOUT_MS,
+        );
+      }
     },
   },
   [actions.persistenceOpenPicker.type]: {
@@ -272,7 +295,17 @@ const PersistenceSaga = combineSagaHandlers({
       }
     }
   },
-  [actions.persistenceInitialise.type]: ensureInitialised as any,
+  [actions.persistenceInitialise.type]: function* () {
+    yield call(ensureInitialised);
+    // Restore the token persisted in local storage, if it is still valid.
+    const accessToken: string | undefined = yield select(
+      (state: OverallState) => state.session.googleAccessToken,
+    );
+    if (accessToken && !gapi.client.getToken()) {
+      yield call(gapi.client.setToken, { access_token: accessToken });
+      yield call(handleUserChanged, accessToken);
+    }
+  },
 });
 
 /** Stored as the Drive file's `appProperties`, whose values must be strings. */
@@ -305,24 +338,53 @@ const initialisationPromise: Promise<void> = new Promise(res => {
   startInitialisation = res;
 }).then(initialise);
 
-function handleUserChanged(user: gapi.auth2.GoogleUser) {
-  store.dispatch(
-    actions.setGoogleUser(user.isSignedIn() ? user.getBasicProfile().getEmail() : undefined),
+async function initialise() {
+  await new Promise<void>((resolve, reject) =>
+    gapi.load('client', { callback: resolve, onerror: reject }),
   );
+  await gapi.client.init({ discoveryDocs: DISCOVERY_DOCS });
+
+  // Google Identity Services only issues the access token; the Drive calls still go through gapi.client.
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: Constants.googleClientId!,
+    scope: SCOPES,
+    callback: resp => onTokenResponse(resp),
+  });
 }
 
-async function initialise() {
-  await new Promise((resolve, reject) =>
-    gapi.load('client:auth2', { callback: resolve, onerror: reject }),
-  );
-  await gapi.client.init({
-    apiKey: Constants.googleApiKey,
-    clientId: Constants.googleClientId,
-    discoveryDocs: DISCOVERY_DOCS,
-    scope: SCOPES,
+/**
+ * Stores the user's email and token in the session if the token works. A stored token is only
+ * valid for about an hour, so an expired one is discarded and the user has to log in again.
+ */
+function* handleUserChanged(accessToken: string | undefined) {
+  const email: string | undefined = accessToken ? yield call(getUserProfileDataEmail) : undefined;
+  if (!accessToken || !email) {
+    yield call(gapi.client.setToken, null);
+    yield put(actions.removeGoogleUserAndAccessToken());
+    return;
+  }
+  yield put(actions.setGoogleUser(email));
+  yield put(actions.setGoogleAccessToken(accessToken));
+}
+
+function* getToken() {
+  yield new Promise<google.accounts.oauth2.TokenResponse>((resolve, reject) => {
+    try {
+      // Settle this promise in the response callback for requestAccessToken()
+      onTokenResponse = resp => {
+        if (resp.error !== undefined) {
+          reject(resp);
+        } else {
+          // GIS has already set the new token on gapi.client by this point
+          resolve(resp);
+        }
+      };
+      tokenClient.requestAccessToken();
+    } catch (err) {
+      reject(err);
+    }
   });
-  gapi.auth2.getAuthInstance().currentUser.listen(handleUserChanged);
-  handleUserChanged(gapi.auth2.getAuthInstance().currentUser.get());
+  yield call(handleUserChanged, gapi.client.getToken()?.access_token);
 }
 
 function* ensureInitialised() {
@@ -332,9 +394,23 @@ function* ensureInitialised() {
 
 function* ensureInitialisedAndAuthorised() {
   yield call(ensureInitialised);
-  if (!gapi.auth2.getAuthInstance().isSignedIn.get()) {
-    yield gapi.auth2.getAuthInstance().signIn();
+  const currToken: GoogleApiOAuth2TokenObject | null = yield call(gapi.client.getToken);
+  if (currToken === null) {
+    yield call(getToken);
+    return;
   }
+  // The loaded token may have expired
+  const email: string | undefined = yield call(getUserProfileDataEmail);
+  if (!email) {
+    yield call(getToken);
+  }
+}
+
+function getUserProfileDataEmail(): Promise<string | undefined> {
+  return gapi.client
+    .request({ path: USER_INFO_PATH })
+    .then(r => r.result.email as string | undefined)
+    .catch(() => undefined);
 }
 
 type PickFileResult =
@@ -370,9 +446,7 @@ function pickFile(
         .setTitle(title)
         .enableFeature(google.picker.Feature.NAV_HIDDEN)
         .addView(view)
-        .setOAuthToken(
-          gapi.auth2.getAuthInstance().currentUser.get().getAuthResponse().access_token,
-        )
+        .setOAuthToken(gapi.client.getToken().access_token)
         .setAppId(Constants.googleAppId!)
         .setDeveloperKey(Constants.googleApiKey!)
         .setCallback((data: any) => {
