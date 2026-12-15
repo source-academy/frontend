@@ -14,7 +14,8 @@ const languages = [
   language('python1', 'python1Py2js'),
   language('python4', 'python4Py2js', 'python4EStepper'),
   language('ocaml', 'ocamlJsOfOCaml'),
-];
+  { ...language('javascript4', 'javascript4Default', 'javascript4Cse'), legacyIds: ['source4'] },
+] as ILanguageDefinition[];
 
 describe('resolveLibraryLanguage', () => {
   test('a library names its language and evaluator by id', () => {
@@ -25,6 +26,20 @@ describe('resolveLibraryLanguage', () => {
         evaluator: 'python4EStepper',
       }),
     ).toEqual({ languageId: 'python4', evaluatorId: 'python4EStepper' });
+  });
+
+  test('a library saved with the id that a language had before it was renamed names that language', () => {
+    expect(
+      resolveLibraryLanguage(languages, {
+        chapter: 1,
+        language: 'source4',
+        evaluator: 'source4Cse',
+      }),
+    ).toEqual({ languageId: 'javascript4', evaluatorId: 'javascript4Cse' });
+    expect(resolveLibraryLanguage(languages, { chapter: 1, language: 'source4' })).toEqual({
+      languageId: 'javascript4',
+      evaluatorId: 'javascript4Default',
+    });
   });
 
   test('the ids win over the chapter, which is only a position', () => {
