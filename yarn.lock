@@ -3800,6 +3800,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@sourceacademy/common-autocomplete@npm:^0.0.3":
+  version: 0.0.3
+  resolution: "@sourceacademy/common-autocomplete@npm:0.0.3"
+  checksum: 10c0/16abfa13c2f8649b3b9809a3cc880a67dd28696ed749904c46a4cd1ae6fcb99490a127dca390f2d32254c72131c56c92df3108ae4727fcd243ddd8936a161d58
+  languageName: node
+  linkType: hard
+
 "@sourceacademy/common-tabs@npm:^0.2.0":
   version: 0.2.0
   resolution: "@sourceacademy/common-tabs@npm:0.2.0"
@@ -7626,7 +7633,7 @@ __metadata:
     "@rsbuild/plugin-tailwindcss": "npm:^2.0.3"
     "@rsdoctor/rspack-plugin": "npm:^1.5.18"
     "@sentry/react": "npm:^11.0.0"
-    "@sourceacademy/common-autocomplete": "npm:^0.0.2"
+    "@sourceacademy/common-autocomplete": "npm:^0.0.3"
     "@sourceacademy/common-tabs": "npm:^0.2.0"
     "@sourceacademy/conductor": "npm:^0.8.3"
     "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.0"
@@ -11819,12 +11826,12 @@ __metadata:
   linkType: hard
 
 "react-simple-keyboard@npm:^3.6.27":
-  version: 3.8.297
-  resolution: "react-simple-keyboard@npm:3.8.297"
+  version: 3.8.304
+  resolution: "react-simple-keyboard@npm:3.8.304"
   peerDependencies:
     react: ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/bba957f1eb390ed88f102ba38062cd080912bfd81ac87070a23095459898a595b4c519eb28330963bdefe3ce3e5ff778458fb114ca3e865a1dce1bd3bec12a7e
+  checksum: 10c0/b35bf14d0beac6c9e49e88c050331a8b6fb7e75c2db66e9ec17d45eae9f5a2af6268c04b2ad6c567ffc1be1b87f32c2e6d11734f0f9fa73c67bbda706b28f3b8
   languageName: node
   linkType: hard
 
