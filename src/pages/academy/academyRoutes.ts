@@ -54,7 +54,12 @@ const checkAssessmentTypeLoader = (({ params }) => {
 }) satisfies LoaderFunction;
 
 const commonAcademyRoutes: RouteObject[] = [
-  { index: true, lazy: () => import('../../routes/courses/[course-id]/_index') },
+  {
+    index: true,
+    lazy: async () => ({
+      Component: (await import('../../routes/courses/[course-id]/_index')).default,
+    }),
+  },
   {
     path: 'game',
     middleware: [

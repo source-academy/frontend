@@ -30,4 +30,4 @@ function IndexPage() {
   return <Navigate to={`${coursePath}/${notFoundPath}`} replace />;
 }
 
-export const Component = IndexPage;
+export default IndexPage;

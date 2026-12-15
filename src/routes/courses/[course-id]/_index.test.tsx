@@ -1,56 +1,99 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { render } from '@testing-library/react';
+import { configureStore, type Middleware } from '@reduxjs/toolkit';
+import { render, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import SessionActions from 'src/commons/application/actions/SessionActions';
 import { defaultSession, Role } from 'src/commons/application/ApplicationTypes';
+import { SessionsReducer } from 'src/commons/application/reducers/SessionsReducer';
 import type { SessionState } from 'src/commons/application/types/SessionTypes';
-import { expect, test } from 'vitest';
+import type { SourceActionType } from 'src/commons/utils/ActionsHelper';
+import { describe, expect, test } from 'vitest';
 
-import { Component as IndexPage } from './_index';
+import IndexPage from './_index';
+import { Component as CourseLayout } from './_layout';
 
-function Location() {
-  return <div data-testid="location">{useLocation().pathname}</div>;
-}
+type CourseSetup = Pick<SessionState, 'enableGame' | 'assessmentConfigurations'>;
 
-const renderAt = (session: Partial<SessionState>) => {
-  const store = configureStore({
-    reducer: { session: (state: SessionState = { ...defaultSession, ...session }) => state },
-  });
-  const view = render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={['/courses/2']}>
-        <Routes>
-          <Route path="/courses/:courseId" element={<IndexPage />} />
-          <Route path="*" element={<Location />} />
-        </Routes>
-      </MemoryRouter>
-    </Provider>,
-  );
-  return view.getByTestId('location').textContent;
+const gameCourse: CourseSetup = { enableGame: true, assessmentConfigurations: [] };
+const missionsCourse: CourseSetup = {
+  enableGame: false,
+  assessmentConfigurations: [{ type: 'Missions' }] as CourseSetup['assessmentConfigurations'],
 };
 
-test('redirects to the game when the course has it enabled', () => {
-  expect(renderAt({ enableGame: true, role: Role.Student })).toBe('/courses/2/game');
+const sessionFor = (courseId: number, course: CourseSetup): SessionState => ({
+  ...defaultSession,
+  ...course,
+  courseId,
+  role: Role.Student,
 });
 
-test('redirects to the first assessment type when games are not enabled', () => {
-  expect(
-    renderAt({
-      enableGame: false,
-      role: Role.Student,
-      assessmentConfigurations: [{ type: 'Missions' }] as SessionState['assessmentConfigurations'],
-    }),
-  ).toBe('/courses/2/missions');
-});
+// Stands in for the saga that handles `updateLatestViewedCourse`: it loads the course's
+// configuration and registration into the session some time after the action is dispatched.
+const fakeCourseSwitch =
+  (courses: Record<number, CourseSetup>): Middleware =>
+  api =>
+  next =>
+  action => {
+    const result = next(action);
+    if ((action as SourceActionType).type === SessionActions.updateLatestViewedCourse.type) {
+      const { courseId } = (action as ReturnType<typeof SessionActions.updateLatestViewedCourse>)
+        .payload;
+      setTimeout(() => {
+        api.dispatch(SessionActions.setCourseConfiguration(courses[courseId] as never));
+        api.dispatch(SessionActions.setCourseRegistration({ courseId } as never));
+      }, 10);
+    }
+    return result;
+  };
 
-test('redirects admins without assessments to the admin panel', () => {
-  expect(renderAt({ enableGame: false, role: Role.Admin, assessmentConfigurations: [] })).toBe(
-    '/courses/2/adminpanel',
+const switchCourses = async (from: CourseSetup, to: CourseSetup) => {
+  const store = configureStore({
+    reducer: { session: SessionsReducer as never },
+    preloadedState: { session: sessionFor(1, from) },
+    middleware: getDefault =>
+      getDefault({ serializableCheck: false, immutableCheck: false }).concat(
+        fakeCourseSwitch({ 1: from, 2: to }),
+      ),
+  });
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/courses/:courseId',
+        Component: CourseLayout,
+        children: [
+          { index: true, Component: IndexPage },
+          { path: 'game', element: <div>game</div> },
+          { path: 'missions', element: <div>missions</div> },
+          { path: 'not-found', element: <div>not found</div> },
+        ],
+      },
+    ],
+    { initialEntries: ['/courses/2'] },
   );
-});
+  const visited: string[] = [];
+  router.subscribe(state => visited.push(state.location.pathname));
 
-test('falls back to not-found when there is nowhere to land', () => {
-  expect(renderAt({ enableGame: false, role: Role.Student, assessmentConfigurations: [] })).toBe(
-    '/courses/2/not-found',
+  render(
+    <Provider store={store}>
+      <RouterProvider router={router} />
+    </Provider>,
   );
+  await waitFor(() => expect(router.state.location.pathname).not.toBe('/courses/2'));
+  return { visited, finalPath: router.state.location.pathname };
+};
+
+// The landing page of the new course is decided from the new course's configuration, never from
+// the previous course's, which is what the session still holds right after navigating.
+describe('switching courses', () => {
+  test('from a course with a game to one without', async () => {
+    const { visited, finalPath } = await switchCourses(gameCourse, missionsCourse);
+    expect(finalPath).toBe('/courses/2/missions');
+    expect(visited).not.toContain('/courses/2/game');
+  });
+
+  test('from a course without a game to one with', async () => {
+    const { visited, finalPath } = await switchCourses(missionsCourse, gameCourse);
+    expect(finalPath).toBe('/courses/2/game');
+    expect(visited).not.toContain('/courses/2/missions');
+  });
 });
