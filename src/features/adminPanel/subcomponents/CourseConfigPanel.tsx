@@ -1,4 +1,5 @@
 import {
+  Button,
   Divider,
   FormGroup,
   H2,
@@ -15,7 +16,13 @@ import {
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { useCallback, useState } from 'react';
+import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import Constants from 'src/commons/utils/Constants';
+import {
+  showSuccessMessage,
+  showWarningMessage,
+} from 'src/commons/utils/notifications/NotificationsHelper';
 
 import type { UpdateCourseConfiguration } from '../../../commons/application/types/SessionTypes';
 import Markdown from '../../../commons/ui/Markdown';
@@ -34,6 +41,10 @@ const fieldLabel = (text: React.ReactNode) => (
 );
 
 function CourseConfigPanel(props: Props) {
+  const [isPreviewExamMode, setIsPreviewExamMode] = useLocalStorageState(
+    Constants.isPreviewExamModeLocalStorageKey,
+    false,
+  );
   const { isMobileBreakpoint } = useResponsive();
   const [courseHelpTextSelectedTab, setCourseHelpTextSelectedTab] =
     useState<CourseHelpTextEditorTab>(CourseHelpTextEditorTab.WRITE);
@@ -50,7 +61,10 @@ function CourseConfigPanel(props: Props) {
     topContestLeaderboardDisplay,
     enableLlmGrading,
     enablePixelbot,
+    enableExamMode,
+    resumeCode,
     moduleHelpText,
+    isOfficialCourse,
     llmApiKey,
     llmModel,
     llmApiUrl,
@@ -91,6 +105,27 @@ function CourseConfigPanel(props: Props) {
     },
     [setCourseHelpTextSelectedTab],
   );
+
+  const previewExamModeHandler = () => {
+    if (isPreviewExamMode) {
+      showWarningMessage(
+        <div>
+          <span>Exam mode preview has been disabled.&nbsp;</span>
+          <Button text={'Refresh Now'} onClick={() => window.location.reload()} />
+        </div>,
+        10000,
+      );
+    } else {
+      showSuccessMessage(
+        <div>
+          <span>Exam mode preview has been enabled.&nbsp;</span>
+          <Button text={'Refresh Now'} onClick={() => window.location.reload()} />
+        </div>,
+        10000,
+      );
+    }
+    setIsPreviewExamMode(i => !i);
+  };
 
   return (
     <div>
@@ -377,6 +412,39 @@ function CourseConfigPanel(props: Props) {
               })
             }
           />
+          {isOfficialCourse && (
+            <Switch
+              checked={enableExamMode}
+              label="Enable Exam Mode"
+              onChange={e =>
+                props.setCourseConfiguration({
+                  ...props.courseConfiguration,
+                  enableExamMode: (e.target as HTMLInputElement).checked,
+                })
+              }
+            />
+          )}
+          {isOfficialCourse && (
+            <FormGroup inline label="Course Resume Code" labelFor="courseResumeCode">
+              <InputGroup
+                id="courseResumeCode"
+                value={resumeCode}
+                onChange={e =>
+                  props.setCourseConfiguration({
+                    ...props.courseConfiguration,
+                    resumeCode: (e.target as HTMLInputElement).value.trim(),
+                  })
+                }
+              />
+            </FormGroup>
+          )}
+          {isOfficialCourse && (
+            <Button
+              active={isPreviewExamMode}
+              text={'Preview Exam Mode'}
+              onClick={previewExamModeHandler}
+            />
+          )}
         </div>
       </div>
     </div>

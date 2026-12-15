@@ -19,6 +19,7 @@ import {
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { changeSideContentHeight } from 'src/commons/sideContent/SideContentActions';
 import { useSideContent } from 'src/commons/sideContent/SideContentHelper';
@@ -37,7 +38,7 @@ import {
 } from 'src/features/playground/PlaygroundActions';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 
-import { type OverallState } from '../../commons/application/ApplicationTypes';
+import { type OverallState, Role } from '../../commons/application/ApplicationTypes';
 import ControlBarAutorunButtons from '../../commons/controlBar/ControlBarAutorunButtons';
 import ControlBarChapterSelect from '../../commons/controlBar/ControlBarChapterSelect';
 import ControlBarClearButton from '../../commons/controlBar/ControlBarClearButton';
@@ -135,9 +136,12 @@ function Playground(props: PlaygroundProps) {
   const { queryString, shareLink, persistenceFile, githubSaveInfo } = useAppSelector(
     state => state.playground,
   );
-  const { googleUser: persistenceUser, githubOctokitObject } = useAppSelector(
-    state => state.session,
-  );
+  const {
+    googleUser: persistenceUser,
+    githubOctokitObject,
+    enableExamMode,
+    role,
+  } = useAppSelector(state => state.session);
 
   const dispatch = useAppDispatch();
   const {
@@ -617,6 +621,14 @@ function Playground(props: PlaygroundProps) {
     () => makeIntroductionTabFrom(conductorWelcomeText ?? DEFAULT_WELCOME_TEXT),
     [conductorWelcomeText],
   );
+
+  // Exam mode variables
+  const [isPreviewExamMode] = useLocalStorageState(
+    Constants.isPreviewExamModeLocalStorageKey,
+    false,
+  );
+  const applyEnableExamMode = isPreviewExamMode || (enableExamMode && role === Role.Student);
+
   const tabs = useMemo(() => {
     const tabs: SideContentTab[] = [playgroundIntroductionTab];
 
@@ -624,7 +636,7 @@ function Playground(props: PlaygroundProps) {
       tabs.push(makeDocumentationTabFrom(workspaceLocation));
     }
 
-    if (!isSicpEditor && !Constants.playgroundOnly) {
+    if (!isSicpEditor && !Constants.playgroundOnly && !applyEnableExamMode) {
       tabs.push(remoteExecutionTab);
     }
 
@@ -646,6 +658,7 @@ function Playground(props: PlaygroundProps) {
     hasDocumentation,
     toolTabs,
     remoteExecutionTab,
+    applyEnableExamMode,
   ]);
 
   // Remove Intro and Remote Execution tabs for mobile
@@ -653,10 +666,10 @@ function Playground(props: PlaygroundProps) {
 
   const trailingTabs: SideContentTab[] = useMemo(
     () =>
-      !isSicpEditor && !Constants.playgroundOnly && editorSessionId !== ''
+      !isSicpEditor && !Constants.playgroundOnly && !applyEnableExamMode && editorSessionId !== ''
         ? [sessionManagementTab]
         : [],
-    [isSicpEditor, editorSessionId, sessionManagementTab],
+    [isSicpEditor, editorSessionId, sessionManagementTab, applyEnableExamMode],
   );
 
   const onLoadMethod = useCallback(
@@ -823,12 +836,12 @@ function Playground(props: PlaygroundProps) {
     controlBarProps: {
       editorButtons: [
         autorunButtons,
-        shareButton,
+        applyEnableExamMode ? null : shareButton,
         chapterSelectButton,
-        isSicpEditor ? null : sessionButtons,
+        isSicpEditor || applyEnableExamMode ? null : sessionButtons,
         toggleFolderModeButton,
-        persistenceButtons,
-        githubButtons,
+        applyEnableExamMode ? null : persistenceButtons,
+        applyEnableExamMode ? null : githubButtons,
       ],
     },
     editorContainerProps: editorContainerProps,
@@ -859,11 +872,11 @@ function Playground(props: PlaygroundProps) {
         editorButtons: [
           autorunButtons,
           chapterSelectButton,
-          shareButton,
-          isSicpEditor ? null : sessionButtons,
+          applyEnableExamMode ? null : shareButton,
+          isSicpEditor || applyEnableExamMode ? null : sessionButtons,
           toggleFolderModeButton,
-          persistenceButtons,
-          githubButtons,
+          applyEnableExamMode ? null : persistenceButtons,
+          applyEnableExamMode ? null : githubButtons,
         ],
       },
       selectedTabId: selectedTab,

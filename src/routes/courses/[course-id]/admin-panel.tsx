@@ -2,6 +2,7 @@ import { Button, Divider, H1, Intent, Tab, Tabs } from '@blueprintjs/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
+import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import AcademyActions from 'src/features/academy/AcademyActions';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
@@ -25,6 +26,8 @@ const defaultCourseConfig: UpdateCourseConfiguration = {
   topLeaderboardDisplay: 100,
   topContestLeaderboardDisplay: 10,
   enableLlmGrading: false,
+  enableExamMode: false,
+  resumeCode: '',
   moduleHelpText: '',
   llmApiKey: '',
   llmModel: '',
@@ -65,7 +68,10 @@ function AdminPanel() {
       topContestLeaderboardDisplay: session.topContestLeaderboardDisplay,
       enableLlmGrading: session.enableLlmGrading,
       enablePixelbot: session.enablePixelbot,
+      enableExamMode: session.enableExamMode,
+      resumeCode: session.resumeCode,
       moduleHelpText: session.moduleHelpText,
+      isOfficialCourse: session.isOfficialCourse,
       llmModel: session.llmModel,
       llmApiUrl: session.llmApiUrl,
       llmCourseLevelPrompt: session.llmCourseLevelPrompt,
@@ -84,6 +90,9 @@ function AdminPanel() {
       session.enableGame,
       session.enableLlmGrading,
       session.enablePixelbot,
+      session.enableExamMode,
+      session.resumeCode,
+      session.isOfficialCourse,
       session.moduleHelpText,
       session.viewable,
       session.llmModel,
@@ -122,6 +131,10 @@ function AdminPanel() {
   // Changes made to users are handled separately.
   const submitHandler = useCallback(() => {
     if (hasChangesCourseConfig) {
+      if (courseConfiguration.enableExamMode && !courseConfiguration.resumeCode) {
+        showWarningMessage('Resume code cannot be empty when exam mode is enabled.');
+        return;
+      }
       dispatch(SessionActions.updateCourseConfig(courseConfiguration));
       setHasChangesCourseConfig(false);
     }
