@@ -1,10 +1,11 @@
-import { H5, NonIdealState, Spinner } from '@blueprintjs/core';
+import { Checkbox, H5, NonIdealState, Spinner } from '@blueprintjs/core';
 import classNames from 'classnames';
 
 type Props = {
   comments: string[];
   isLoading: boolean;
-  onSelect: (comment: string) => void;
+  selectedIndices: number[];
+  onToggle: (index: number) => void;
 };
 
 function GradingCommentSelector(props: Props) {
@@ -22,28 +23,36 @@ function GradingCommentSelector(props: Props) {
         <NonIdealState icon={<Spinner />} />
       ) : (
         <div>
-          {' '}
           {props.comments.length > 0 ? (
-            props.comments.map((el, index) => {
+            props.comments.map((comment, index) => {
+              const isSelected = props.selectedIndices.includes(index);
+
               return (
-                <button
+                <div
                   key={index}
                   className={classNames(
-                    'm-0.5 p-1.5 w-full cursor-pointer rounded',
-                    'bg-(--cadet-color-2) border border-(--cadet-color-3)',
-                    'hover:bg-(--cadet-color-3)',
+                    'm-0.5 p-1.5 w-full rounded border',
+                    isSelected
+                      ? 'bg-(--cadet-color-3) border-(--cadet-color-4)'
+                      : 'bg-(--cadet-color-2) border-(--cadet-color-3)',
                   )}
-                  onClick={() => {
-                    props.onSelect(el);
-                  }}
                 >
-                  {el}
-                </button>
+                  <div className="flex items-start gap-2 text-left">
+                    <Checkbox
+                      checked={isSelected}
+                      onChange={() => props.onToggle(index)}
+                      className="m-0"
+                    />
+                    <div className="flex-1 cursor-pointer" onClick={() => props.onToggle(index)}>
+                      {comment}
+                    </div>
+                  </div>
+                </div>
               );
             })
           ) : (
             <span>No Comments Generated</span>
-          )}{' '}
+          )}
         </div>
       )}
     </div>

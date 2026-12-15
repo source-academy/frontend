@@ -11,17 +11,18 @@ import {
   Pre,
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactMdeProps } from 'react-mde';
 import ReactMde from 'react-mde';
 import type { AutogradingResult, LLMPrompt } from 'src/commons/assessment/AssessmentTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useTokens } from 'src/commons/hooks/useTokens';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 
 import SessionActions from '../../../../commons/application/actions/SessionActions';
 import NavigationPrompt from '../../../../commons/navigation/NavigationPrompt';
-import { postGenerateComments, saveFinalComment } from '../../../../commons/sagas/RequestsSaga';
+import { postGenerateComments, saveChosenComments } from '../../../../commons/sagas/RequestsSaga';
 import ControlButton from '../../../../commons/ui/ControlButton';
 import Markdown from '../../../../commons/ui/Markdown';
 import { getPrettyDate } from '../../../../commons/utils/DateHelper';
@@ -32,6 +33,7 @@ import {
 } from '../../../../commons/utils/notifications/NotificationsHelper';
 import { convertParamToInt } from '../../../../commons/utils/ParamParseHelper';
 import GradingCommentSelector from './GradingCommentSelector';
+import LLMFeedbackButton from './LLMFeedbackButton';
 
 type GradingSaveFunction = (
   submissionId: number,
@@ -44,6 +46,7 @@ type Props = {
   prompts: LLMPrompt[];
   answer_id: number;
   solution: number | string | null;
+  assessmentId: number;
   questionId: number;
   submissionId: number;
   initialXp: number;
@@ -58,14 +61,122 @@ type Props = {
   studentAnswer: string | null;
   graderName?: string;
   gradedAt?: string;
-  ai_comments?: string[];
+  ai_comments?: {
+    comments: string[];
+    selectedIndices: number[];
+    selectedEdits: Record<number, string>;
+  };
 };
 
 const gradingEditorButtonClass = 'grading-editor-button';
+const EMPTY_SELECTION_SAVE_KEY = JSON.stringify({ selected_indices: [], edits: {} });
+
+type SelectedComment = {
+  originalIndex: number;
+  text: string;
+  isEdited: boolean;
+};
+
+/** What the backend last stored for the AI comment selection of this answer. */
+type PersistedAiSelectionState = {
+  selectionKey: string;
+  selectedComments: SelectedComment[];
+  suggestions: string[];
+};
+
+const normalizeCommentText = (text: string): string => text.replace(/^\n+/, '');
+
+const hydrateSelectedComments = (
+  sourceSuggestions: string[],
+  persistedSelectedIndices: number[],
+  persistedSelectedEdits: Record<number, string>,
+): SelectedComment[] => {
+  const validSelectedIndices = [...new Set(persistedSelectedIndices)]
+    .filter(index => index >= 0 && index < sourceSuggestions.length)
+    .sort((a, b) => a - b);
+
+  return validSelectedIndices.map(index => {
+    const original = sourceSuggestions[index] ?? '';
+    const text = normalizeCommentText(persistedSelectedEdits[index] ?? original);
+    return {
+      originalIndex: index,
+      text,
+      isEdited: text !== original,
+    };
+  });
+};
+
+const buildSelectionPayload = (selected: SelectedComment[], sourceSuggestions: string[]) => {
+  const sorted = [...selected].sort((a, b) => a.originalIndex - b.originalIndex);
+  const selectedIndices = sorted.map(comment => comment.originalIndex);
+  const changedEdits: Record<number, string> = {};
+
+  sorted.forEach(comment => {
+    const original = sourceSuggestions[comment.originalIndex] ?? '';
+    if (comment.text !== original) {
+      changedEdits[comment.originalIndex] = comment.text;
+    }
+  });
+
+  return { selectedIndices, changedEdits };
+};
+
+const buildSelectionKey = (selected: SelectedComment[], sourceSuggestions: string[]) => {
+  const payload = buildSelectionPayload(selected, sourceSuggestions);
+  return JSON.stringify({
+    selected_indices: payload.selectedIndices,
+    edits: payload.changedEdits,
+  });
+};
+
+const buildPersistedSelection = (
+  selected: SelectedComment[],
+  sourceSuggestions: string[],
+): PersistedAiSelectionState => {
+  const sanitizedSelectedComments = selected
+    .filter(
+      comment => comment.originalIndex >= 0 && comment.originalIndex < sourceSuggestions.length,
+    )
+    .map(comment => {
+      const original = sourceSuggestions[comment.originalIndex] ?? '';
+      const text = normalizeCommentText(comment.text);
+      return { originalIndex: comment.originalIndex, text, isEdited: text !== original };
+    })
+    .sort((a, b) => a.originalIndex - b.originalIndex);
+
+  return {
+    selectionKey: buildSelectionKey(sanitizedSelectedComments, sourceSuggestions),
+    selectedComments: sanitizedSelectedComments,
+    suggestions: [...sourceSuggestions],
+  };
+};
+
+/** The AI comments of an answer, as stored in the database. */
+const getInitialAiState = (aiComments: Props['ai_comments']) => {
+  const suggestions = aiComments?.comments || [];
+  const selectedComments = hydrateSelectedComments(
+    suggestions,
+    aiComments?.selectedIndices || [],
+    aiComments?.selectedEdits || {},
+  );
+  return {
+    suggestions,
+    selectedComments,
+    persistedSelection: buildPersistedSelection(selectedComments, suggestions),
+    selectionKey: buildSelectionKey(selectedComments, suggestions),
+  };
+};
 
 function GradingEditor(props: Props) {
   const dispatch = useAppDispatch();
   const tokens = useTokens();
+  const prompts = props.prompts ?? [];
+  const hasPrompts = prompts.length > 0;
+  const gradingSaveResult = useAppSelector(state => state.session.gradingSaveResult);
+  const currentGrading = useAppSelector(state => state.session.gradings[props.submissionId]);
+  // Read while waiting for the save to finish, which outlives the render that started it
+  const gradingSaveResultRef = useRef(gradingSaveResult);
+  const aiCommentTextareaRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
   const { handleGradingSave, handleGradingSaveAndContinue, handleReautogradeAnswer } = useMemo(
     () =>
       ({
@@ -90,10 +201,7 @@ function GradingEditor(props: Props) {
   const [xpAdjustmentInput, setXpAdjustmentInput] = useState<string | null>(
     props.xpAdjustment.toString(),
   );
-  /**
-   * The text in the react-mde editor, that will be saved
-   * to a comment displayed below the numerical XP */
-  const [editorValue, setEditorValue] = useState(props.comments);
+  const [userText, setUserText] = useState(props.comments);
   /**
    * The selected tab for the react-mde editor (either 'write' or 'preview')
    */
@@ -104,36 +212,49 @@ function GradingEditor(props: Props) {
    * 'Save and Continue' button from activating the prompt
    * in cases where navigation occurs before Redux has
    * updated the props of the Editor component
-   *
-   * This may pose a problem if the user clicks 'Save and Continue'
-   * and the saving process fails. The prompt would no longer
-   * appear although there exist unsaved changes
    */
   const [currentlySaving, setCurrentlySaving] = useState(false);
+  const [isSaveInFlight, setIsSaveInFlight] = useState(false);
 
-  const getCommentSuggestions = async () => {
-    const resp = await postGenerateComments(tokens, props.answer_id);
-    return resp;
-  };
-
-  const onSelectGeneratedComments = (comment: string) => {
-    if (!selectedSuggestions.includes(comment)) {
-      setSelectedSuggestions([comment, ...selectedSuggestions]);
-    }
-
-    setEditorValue(editorValue + comment);
-  };
-
-  const postSaveFinalComment = async (comment: string) => {
-    const resp = await saveFinalComment(tokens, props.answer_id, comment);
-    return resp;
-  };
-
-  const [suggestions, setSuggestions] = useState<string[]>(props.ai_comments || []);
-  const [selectedSuggestions, setSelectedSuggestions] = useState<string[]>([]);
+  const [initialAiState] = useState(() => getInitialAiState(props.ai_comments));
+  const [suggestions, setSuggestions] = useState<string[]>(initialAiState.suggestions);
+  const [selectedComments, setSelectedComments] = useState<SelectedComment[]>(
+    initialAiState.selectedComments,
+  );
+  /** What the backend last stored, to roll back to if saving the grading fails. */
+  const [persistedSelection, setPersistedSelection] = useState<PersistedAiSelectionState>(
+    initialAiState.persistedSelection,
+  );
+  /** The selection that counts as "no unsaved changes". */
+  const [cleanSelectionKey, setCleanSelectionKey] = useState(initialAiState.selectionKey);
+  /** The selection last sent to the backend; repeated saves of it are skipped. */
+  const [lastSavedSelectionKey, setLastSavedSelectionKey] = useState(initialAiState.selectionKey);
   const [hasClickedGenerate, setHasClickedGenerate] = useState<boolean>(false);
   const [isViewLLMPromptOpen, setIsViewLLMPromptOpen] = useState<boolean>(false);
+  //If generate comments button has been pressed
+  const [hasGenerated, setHasGenerated] = useState<boolean>(suggestions.length > 0);
 
+  useEffect(() => {
+    gradingSaveResultRef.current = gradingSaveResult;
+  }, [gradingSaveResult]);
+
+  const resetEditorState = () => {
+    const aiState = getInitialAiState(props.ai_comments);
+    setXpAdjustmentInput(props.xpAdjustment.toString());
+    setSelectedTab('write');
+    setCurrentlySaving(false);
+    setIsSaveInFlight(false);
+    setUserText(props.comments);
+    setSuggestions(aiState.suggestions);
+    // Lock the button if we already have comments for this submission
+    setHasGenerated(aiState.suggestions.length > 0);
+    setSelectedComments(aiState.selectedComments);
+    setPersistedSelection(aiState.persistedSelection);
+    setCleanSelectionKey(aiState.selectionKey);
+    setLastSavedSelectionKey(aiState.selectionKey);
+  };
+
+  // Start over when another submission or question is shown
   const [previousQuestion, setPreviousQuestion] = useState({
     submissionId: props.submissionId,
     questionId: props.questionId,
@@ -143,12 +264,144 @@ function GradingEditor(props: Props) {
     previousQuestion.questionId !== props.questionId
   ) {
     setPreviousQuestion({ submissionId: props.submissionId, questionId: props.questionId });
-    setXpAdjustmentInput(props.xpAdjustment.toString());
-    setEditorValue(props.comments);
-    setSelectedTab('write');
-    setCurrentlySaving(false);
-    setSuggestions(props.ai_comments || []);
+    resetEditorState();
   }
+
+  useEffect(() => {
+    selectedComments.forEach(comment => {
+      const textarea = aiCommentTextareaRefs.current[comment.originalIndex];
+      if (!textarea) {
+        return;
+      }
+
+      textarea.style.height = '0px';
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    });
+  }, [selectedComments]);
+
+  const syncAiCommentsToStore = (selected: SelectedComment[], sourceSuggestions: string[]) => {
+    if (!currentGrading) {
+      return;
+    }
+
+    const { selectedIndices, changedEdits } = buildSelectionPayload(selected, sourceSuggestions);
+    const updatedAnswers = currentGrading.answers.map(answer => {
+      if (answer.question.id !== props.questionId) {
+        return answer;
+      }
+
+      return {
+        ...answer,
+        ai_comments: {
+          comments: sourceSuggestions,
+          selectedIndices,
+          selectedEdits: changedEdits,
+        },
+      };
+    });
+
+    dispatch(
+      SessionActions.updateGrading(props.submissionId, {
+        ...currentGrading,
+        answers: updatedAnswers,
+      }),
+    );
+  };
+
+  const waitForGradingSaveResult = (saveAndContinue: boolean) => {
+    const lastRequestId = gradingSaveResultRef.current?.requestId ?? 0;
+    return new Promise<boolean>(resolve => {
+      const startedAt = Date.now();
+      const maxWaitMs = 15000;
+      const pollIntervalMs = 100;
+      const interval = window.setInterval(() => {
+        const result = gradingSaveResultRef.current;
+        const timedOut = Date.now() - startedAt >= maxWaitMs;
+
+        if (
+          result &&
+          result.submissionId === props.submissionId &&
+          result.questionId === props.questionId &&
+          result.saveAndContinue === saveAndContinue &&
+          result.requestId > lastRequestId
+        ) {
+          window.clearInterval(interval);
+          resolve(result.success);
+          return;
+        }
+
+        if (timedOut) {
+          window.clearInterval(interval);
+          resolve(false);
+        }
+      }, pollIntervalMs);
+    });
+  };
+
+  const onToggleComment = (index: number) => {
+    setSelectedComments(prev => {
+      const alreadySelected = prev.some(comment => comment.originalIndex === index);
+      if (alreadySelected) {
+        return prev.filter(comment => comment.originalIndex !== index);
+      }
+
+      const original = suggestions[index] ?? '';
+      return [
+        ...prev,
+        { originalIndex: index, text: normalizeCommentText(original), isEdited: false },
+      ].sort((a, b) => a.originalIndex - b.originalIndex);
+    });
+  };
+
+  const onSelectedCommentTextChange = (originalIndex: number, text: string) => {
+    const normalizedText = normalizeCommentText(text);
+    setSelectedComments(prev =>
+      prev.map(comment => {
+        if (comment.originalIndex !== originalIndex) {
+          return comment;
+        }
+        const original = suggestions[originalIndex] ?? '';
+        return { ...comment, text: normalizedText, isEdited: normalizedText !== original };
+      }),
+    );
+
+    window.requestAnimationFrame(() => {
+      const textarea = aiCommentTextareaRefs.current[originalIndex];
+      if (!textarea) {
+        return;
+      }
+
+      textarea.style.height = '0px';
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    });
+  };
+
+  const postSaveChosenComments = async (): Promise<boolean> => {
+    // Only persist AI selections when this answer has generated suggestions.
+    if (!props.is_llm || suggestions.length === 0) {
+      return true;
+    }
+
+    const { selectedIndices, changedEdits } = buildSelectionPayload(selectedComments, suggestions);
+    const currentSelectionKey = buildSelectionKey(selectedComments, suggestions);
+
+    // Avoid rewriting identical selection state on repeated saves.
+    if (currentSelectionKey === lastSavedSelectionKey) {
+      return true;
+    }
+
+    const resp = await saveChosenComments(tokens, props.answer_id, selectedIndices, changedEdits);
+
+    if (!resp || !resp.ok) {
+      showWarningMessage('Failed to save selected AI comments. Please try again.');
+      return false;
+    }
+
+    setLastSavedSelectionKey(currentSelectionKey);
+    setPersistedSelection(buildPersistedSelection(selectedComments, suggestions));
+
+    return true;
+  };
 
   /**
    * A custom icons provider. It uses a bulky mapping function
@@ -162,42 +415,95 @@ function GradingEditor(props: Props) {
   }
 
   /**
-   * Makes sure that the XP values are permissible before
-   * returning the relevant saving function (for the 'Save Draft'
-   * and 'Submit and Continue' buttons)
+   * Saves the chosen AI comments, then the grading itself ('Save Draft' and
+   * 'Submit and Continue' buttons), after making sure the XP values are permissible.
+   * The AI selection is rolled back if saving the grading fails.
    */
-  const validateXpBeforeSave =
-    (handleSaving: GradingSaveFunction): (() => void) =>
-    async () => {
-      const newXpAdjustmentInput = convertParamToInt(xpAdjustmentInput || undefined) || undefined;
-      const xp = props.initialXp + (newXpAdjustmentInput || 0);
-      await postSaveFinalComment(editorValue);
-      if (xp < 0 || xp > props.maxXp) {
-        showWarningMessage(
-          `XP ${xp.toString()} is out of bounds. Maximum xp is ${props.maxXp.toString()}.`,
-        );
-        return;
-      } else {
-        handleSaving(props.submissionId, props.questionId, newXpAdjustmentInput, editorValue);
-      }
-    };
+  const onSave = async (saveAndContinue: boolean) => {
+    if (isSaveInFlight) {
+      return;
+    }
 
-  /**
-   * Sets the state currentlySaving to true to disable
-   * the 'You have unsaved changes' prompt
-   */
-  const onClickSaveAndContinue: GradingSaveFunction = (
-    submissionId: number,
-    questionId: number,
-    xpAdjustment: number | undefined,
-    comments?: string,
-  ) => {
-    const callback = (): void => {
-      handleGradingSaveAndContinue(submissionId, questionId, xpAdjustment, comments!);
-    };
+    const newXpAdjustmentInput = convertParamToInt(xpAdjustmentInput || undefined) || undefined;
+    const xp = props.initialXp + (newXpAdjustmentInput || 0);
+
+    if (xp < 0 || xp > props.maxXp) {
+      showWarningMessage(
+        `XP ${xp.toString()} is out of bounds. Maximum xp is ${props.maxXp.toString()}.`,
+      );
+      return;
+    }
+
+    // Suppresses the unsaved changes prompt while the save navigates away
     setCurrentlySaving(true);
-    // TODO: Check (not sure how) if this results in a regression.
-    callback();
+    setIsSaveInFlight(true);
+
+    const previousPersistedSelection = persistedSelection;
+    const { selectedIndices: previousSelectedIndices, changedEdits: previousChangedEdits } =
+      buildSelectionPayload(
+        previousPersistedSelection.selectedComments,
+        previousPersistedSelection.suggestions,
+      );
+
+    const hasSavedChosenComments = await postSaveChosenComments();
+    if (!hasSavedChosenComments) {
+      setIsSaveInFlight(false);
+      setCurrentlySaving(false);
+      return;
+    }
+
+    // Keep the in-memory grading state aligned with the latest saved AI selection
+    // so leaving and re-entering preserves selected comments and edits.
+    syncAiCommentsToStore(selectedComments, suggestions);
+
+    const save = saveAndContinue ? handleGradingSaveAndContinue : handleGradingSave;
+    save(props.submissionId, props.questionId, newXpAdjustmentInput, userText);
+
+    const gradingSaved = await waitForGradingSaveResult(saveAndContinue);
+    setIsSaveInFlight(false);
+
+    if (gradingSaved) {
+      // Mark AI selection as clean after full grading save succeeds.
+      const currentSelectionKey = buildSelectionKey(selectedComments, suggestions);
+      setCleanSelectionKey(currentSelectionKey);
+      setLastSavedSelectionKey(currentSelectionKey);
+      if (saveAndContinue) {
+        // Navigation resets the editor; unlock it anyway if nothing navigated.
+        window.setTimeout(() => setCurrentlySaving(false), 15000);
+      } else {
+        setCurrentlySaving(false);
+      }
+      return;
+    }
+
+    setCurrentlySaving(false);
+    const currentSelectionKey = buildSelectionKey(selectedComments, suggestions);
+    if (currentSelectionKey === previousPersistedSelection.selectionKey) {
+      return;
+    }
+
+    const rollbackResp = await saveChosenComments(
+      tokens,
+      props.answer_id,
+      previousSelectedIndices,
+      previousChangedEdits,
+    );
+    if (rollbackResp && rollbackResp.ok) {
+      setLastSavedSelectionKey(previousPersistedSelection.selectionKey);
+      setCleanSelectionKey(previousPersistedSelection.selectionKey);
+      setPersistedSelection(previousPersistedSelection);
+      syncAiCommentsToStore(
+        previousPersistedSelection.selectedComments,
+        previousPersistedSelection.suggestions,
+      );
+      showWarningMessage(
+        'Failed to save grading. Reverted AI comment selection to last saved state.',
+      );
+    } else {
+      showWarningMessage(
+        'Failed to save grading, and failed to rollback AI comment selection. Please refresh and retry.',
+      );
+    }
   };
 
   const onClickReautogradeAnswer = async () => {
@@ -222,9 +528,7 @@ function GradingEditor(props: Props) {
    */
   const discardChanges = (): void => {
     if (!checkHasUnsavedChanges() || window.confirm('This will reset the editor. Are you sure?')) {
-      setXpAdjustmentInput(props.xpAdjustment!.toString());
-      setEditorValue(props.comments);
-      // TODO: Check (not sure how) if this results in a regression.
+      resetEditorState();
       showSuccessMessage('Discarded!', BRIEF_NOTIFICATION_TIMEOUT_MS);
     }
   };
@@ -241,7 +545,10 @@ function GradingEditor(props: Props) {
 
   const checkHasUnsavedChanges = () => {
     const newXpAdjustmentInput = convertParamToInt(xpAdjustmentInput || undefined);
-    return props.xpAdjustment !== newXpAdjustmentInput || props.comments !== editorValue;
+    const hasTextChanges = props.comments !== userText;
+    const hasSelectionChanges =
+      buildSelectionKey(selectedComments, suggestions) !== cleanSelectionKey;
+    return props.xpAdjustment !== newXpAdjustmentInput || hasTextChanges || hasSelectionChanges;
   };
 
   const checkIsNewQuestion = () => {
@@ -261,7 +568,7 @@ function GradingEditor(props: Props) {
 
   const copyComposedPromptToClipboard = () => {
     navigator.clipboard.writeText(
-      props.prompts
+      prompts
         .map(prompt => {
           return `**${prompt.role} Prompt**\n\n${prompt.content}`;
         })
@@ -276,16 +583,19 @@ function GradingEditor(props: Props) {
   const saveButtonOpts = {
     intent: hasUnsavedChanges || isNewQuestion ? Intent.WARNING : Intent.NONE,
     minimal: !hasUnsavedChanges && !isNewQuestion,
+    disabled: isSaveInFlight,
     className: gradingEditorButtonClass,
   };
   const discardButtonOpts = {
     intent: hasUnsavedChanges ? Intent.DANGER : Intent.NONE,
     minimal: !hasUnsavedChanges,
+    disabled: isSaveInFlight,
     className: gradingEditorButtonClass,
   };
   const saveAndContinueButtonOpts = {
     intent: hasUnsavedChanges || isNewQuestion ? Intent.SUCCESS : Intent.NONE,
     minimal: !hasUnsavedChanges && !isNewQuestion,
+    disabled: isSaveInFlight,
     className: gradingEditorButtonClass,
   };
   const onTabChange = (tab: ReactMdeProps['selectedTab']) => setSelectedTab(tab);
@@ -296,10 +606,51 @@ function GradingEditor(props: Props) {
     props.maxXp - props.initialXp
   }`;
 
+  const handleGenerate = async (force: boolean = false) => {
+    if (force) {
+      const confirm = await showSimpleConfirmDialog({
+        contents: (
+          <>
+            <p>Are you sure? Doing so will result in the previous prompt results being lost.</p>
+            <p>
+              <b>Note: This will incur additional LLM token costs.</b>
+            </p>
+          </>
+        ),
+        positiveLabel: 'Re-generate',
+        positiveIntent: Intent.DANGER,
+      });
+
+      if (!confirm) {
+        return;
+      }
+    }
+
+    setHasClickedGenerate(true);
+
+    try {
+      const resp = await postGenerateComments(tokens, props.answer_id, force);
+
+      if (resp && resp.comments) {
+        setSuggestions(resp.comments);
+        setHasGenerated(true);
+        setSelectedComments([]);
+        setPersistedSelection(buildPersistedSelection([], resp.comments));
+        setCleanSelectionKey(EMPTY_SELECTION_SAVE_KEY);
+
+        showSuccessMessage(force ? 'Comments re-generated!' : 'Comments generated!');
+      }
+    } catch (error) {
+      showWarningMessage('Failed to generate comments. Please try again.');
+    } finally {
+      setHasClickedGenerate(false);
+    }
+  };
+
   return (
     <div className="GradingEditor">
       <NavigationPrompt
-        when={!currentlySaving && hasUnsavedChanges}
+        when={!currentlySaving && !isSaveInFlight && hasUnsavedChanges}
         message={'You have unsaved changes. Are you sure you want to leave?'}
       />
 
@@ -365,73 +716,86 @@ function GradingEditor(props: Props) {
 
       {props.is_llm && (
         <>
-          <Dialog
-            title="Full Composed LLM Prompt"
-            icon={IconNames.WRENCH}
-            isOpen={isViewLLMPromptOpen}
-            onClose={() => setIsViewLLMPromptOpen(false)}
-          >
-            <div className="llm-prompt-dialog">
-              <div className="forenote-section">
-                <span className="forenote">
-                  <b>Note:</b> The titles here are provided merely to distinguish the different
-                  sections. They are not included in the final prompt.
-                </span>
-                <Button
-                  onClick={() => {
-                    copyComposedPromptToClipboard();
-                  }}
-                >
-                  <Icon icon={IconNames.Clipboard} />
-                </Button>
+          {hasPrompts && (
+            <Dialog
+              title="Full Composed LLM Prompt"
+              icon={IconNames.WRENCH}
+              isOpen={isViewLLMPromptOpen}
+              onClose={() => setIsViewLLMPromptOpen(false)}
+            >
+              <div className="llm-prompt-dialog">
+                <div className="forenote-section">
+                  <span className="forenote">
+                    <b>Note:</b> The titles here are provided merely to distinguish the different
+                    sections. They are not included in the final prompt.
+                  </span>
+                  <Button
+                    onClick={() => {
+                      copyComposedPromptToClipboard();
+                    }}
+                  >
+                    <Icon icon={IconNames.Clipboard} />
+                  </Button>
+                </div>
+                {prompts.map(prompt => {
+                  return (
+                    <>
+                      <H3>{prompt.role} Level Prompt</H3>
+                      <Divider />
+                      {prompt.content}
+                    </>
+                  );
+                })}
               </div>
-              {props.prompts.map(prompt => {
-                return (
-                  <>
-                    <H3>{prompt.role} Level Prompt</H3>
-                    <Divider />
-                    {prompt.content}
-                  </>
-                );
-              })}
-            </div>
-          </Dialog>
+            </Dialog>
+          )}
           <div style={{ marginBottom: '10px' }}>
             <GradingCommentSelector
-              onSelect={onSelectGeneratedComments}
+              onToggle={onToggleComment}
               isLoading={hasClickedGenerate}
               comments={suggestions}
+              selectedIndices={selectedComments.map(comment => comment.originalIndex)}
             />
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <Button
-                style={{ marginRight: '1rem' }}
-                onClick={async () => {
-                  setIsViewLLMPromptOpen(true);
-                }}
-              >
-                View Prompt
-              </Button>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem' }}>
+              {hasPrompts && (
+                <Button
+                  onClick={async () => {
+                    setIsViewLLMPromptOpen(true);
+                  }}
+                >
+                  View Prompt
+                </Button>
+              )}
 
-              <Button
-                intent="primary"
-                onClick={async () => {
-                  setHasClickedGenerate(true);
-                  const resp = await getCommentSuggestions();
-                  setHasClickedGenerate(false);
-                  setSuggestions(resp ? resp.comments : []);
-                }}
-              >
-                Generate Comments
-              </Button>
+              {hasPrompts && (
+                <Button
+                  intent={hasGenerated ? Intent.NONE : Intent.PRIMARY}
+                  loading={hasClickedGenerate}
+                  disabled={hasClickedGenerate}
+                  onClick={() => handleGenerate(hasGenerated)}
+                >
+                  {hasGenerated ? 'Re-generate Comments' : 'Generate Comments'}
+                </Button>
+              )}
+
+              <LLMFeedbackButton
+                tokens={tokens}
+                assessmentId={props.assessmentId}
+                questionId={props.questionId}
+              />
             </div>
           </div>
         </>
       )}
 
-      <div className="react-mde-parent">
+      <div
+        className={`react-mde-parent grading-editor-writing-surface${
+          selectedComments.length > 0 ? ' with-ai-comments' : ''
+        }`}
+      >
         <ReactMde
-          value={editorValue}
-          onChange={setEditorValue}
+          value={userText}
+          onChange={setUserText}
           selectedTab={selectedTab}
           onTabChange={onTabChange}
           generateMarkdownPreview={generateMarkdownPreview}
@@ -440,6 +804,36 @@ function GradingEditor(props: Props) {
           minPreviewHeight={240}
           getIcon={blueprintIconProvider}
         />
+
+        {selectedComments.length > 0 && (
+          <div className="grading-editor-ai-comment-blocks">
+            {selectedComments
+              .slice()
+              .sort((a, b) => a.originalIndex - b.originalIndex)
+              .map(comment => (
+                <textarea
+                  className="grading-editor-ai-comment-input"
+                  ref={node => {
+                    aiCommentTextareaRefs.current[comment.originalIndex] = node;
+                  }}
+                  key={comment.originalIndex}
+                  value={comment.text}
+                  onChange={event =>
+                    onSelectedCommentTextChange(comment.originalIndex, event.target.value)
+                  }
+                  rows={1}
+                  style={{
+                    outline: 'none',
+                    resize: 'none',
+                    margin: 0,
+                    display: 'block',
+                    width: '100%',
+                    overflow: 'hidden',
+                  }}
+                />
+              ))}
+          </div>
+        )}
       </div>
 
       {selectedTab === 'write' && (
@@ -448,7 +842,7 @@ function GradingEditor(props: Props) {
             <ControlButton
               label="Save Changes"
               icon={IconNames.FLOPPY_DISK}
-              onClick={validateXpBeforeSave(handleGradingSave)}
+              onClick={() => onSave(false)}
               options={saveButtonOpts}
             />
           </div>
@@ -466,7 +860,7 @@ function GradingEditor(props: Props) {
         <ControlButton
           label="Save and Continue"
           icon={IconNames.UPDATED}
-          onClick={validateXpBeforeSave(onClickSaveAndContinue)}
+          onClick={() => onSave(true)}
           options={saveAndContinueButtonOpts}
         />
       </div>
