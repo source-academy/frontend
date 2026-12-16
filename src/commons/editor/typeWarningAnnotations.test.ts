@@ -28,4 +28,21 @@ describe('typeWarningAnnotations', () => {
   test('nothing published shows none', () => {
     expect(typeWarningAnnotations(undefined, 'x = 1')).toEqual([]);
   });
+
+  test('a prepend that the editor does not show is skipped, and its warnings are not shown', () => {
+    const prepended = {
+      source: 'a = 1\nb = 2\nx: int = "a"\n',
+      warnings: [
+        { message: 'in prepend', line: 2, column: 0, endLine: 2, endColumn: 1 },
+        { message: 'in program', line: 3, column: 9, endLine: 3, endColumn: 12 },
+      ],
+    };
+    expect(typeWarningAnnotations(prepended, 'x: int = "a"\n')).toEqual([
+      { row: 0, column: 9, text: 'in program', type: 'warning' },
+    ]);
+  });
+
+  test('text that is only the end of a line of the checked program shows none', () => {
+    expect(typeWarningAnnotations(published, '"a"\nprint(x)\n')).toEqual([]);
+  });
 });

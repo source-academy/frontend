@@ -23,7 +23,6 @@ export type TypeWarnings = {
 type Entry = { readonly published: TypeWarnings; readonly owner: symbol };
 
 const entries = new Map<string, Entry>();
-const currentOwners = new Map<string, symbol>();
 const listeners = new Map<string, Set<() => void>>();
 
 function emit(evaluatorPath: string): void {
@@ -48,9 +47,9 @@ function subscribe(evaluatorPath: string | undefined, listener: () => void): () 
 }
 
 /**
- * Publishes the warnings of one concrete evaluator instance, as the editor commands are (see
- * `createEditorCommandsPublisher`): an older instance, torn down while a newer one is prepared,
- * must not clear or overwrite what the newer one has published.
+ * Publishes the warnings of one concrete evaluator instance. Any instance may publish: the one that
+ * runs the program is not the newest (a spare is prepared after each run, and may load this plugin
+ * first). An instance that is torn down clears only what it published itself.
  */
 export function createTypeWarningsPublisher(tabService: ITabService) {
   const evaluatorPath = getAutocompleteEvaluatorPath(tabService);
@@ -58,19 +57,12 @@ export function createTypeWarningsPublisher(tabService: ITabService) {
     throw new Error('Type warnings tab service is not associated with an evaluator');
   }
   const owner = Symbol(evaluatorPath);
-  currentOwners.set(evaluatorPath, owner);
   return {
     publish(published: TypeWarnings): void {
-      if (currentOwners.get(evaluatorPath) !== owner) {
-        return;
-      }
       entries.set(evaluatorPath, { published, owner });
       emit(evaluatorPath);
     },
     dispose(): void {
-      if (currentOwners.get(evaluatorPath) === owner) {
-        currentOwners.delete(evaluatorPath);
-      }
       if (entries.get(evaluatorPath)?.owner !== owner) {
         return;
       }

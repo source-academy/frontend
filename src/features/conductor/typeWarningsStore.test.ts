@@ -27,14 +27,20 @@ describe('type warnings store', () => {
     expect(result.current).toBeUndefined();
   });
 
-  test('an older instance cannot overwrite or clear the newer one', () => {
-    const older = publisherFor('store/b');
-    const newer = publisherFor('store/b');
+  test('an instance that never published cannot clear what another published', () => {
+    const running = publisherFor('store/b');
+    const spare = publisherFor('store/b');
     const { result } = renderHook(() => useTypeWarnings('store/b'));
-    act(() => older.publish({ source: 'old', warnings: [] }));
-    expect(result.current).toBeUndefined();
-    act(() => newer.publish(warnings));
-    act(() => older.dispose());
+    act(() => running.publish(warnings));
+    act(() => spare.dispose());
+    expect(result.current).toBe(warnings);
+  });
+
+  test('the instance that runs the program publishes even if a newer one was prepared', () => {
+    const running = publisherFor('store/c');
+    publisherFor('store/c');
+    const { result } = renderHook(() => useTypeWarnings('store/c'));
+    act(() => running.publish(warnings));
     expect(result.current).toBe(warnings);
   });
 });
