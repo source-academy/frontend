@@ -1,10 +1,9 @@
 import type { Ace } from 'ace-builds';
 
 // Compared by screen row, so that a long line that wraps counts as several lines.
-export const isOnFirstLine = (editor: Ace.Editor): boolean =>
-  editor.getCursorPositionScreen().row === 0;
+const isOnFirstLine = (editor: Ace.Editor): boolean => editor.getCursorPositionScreen().row === 0;
 
-export const isOnLastLine = (editor: Ace.Editor): boolean =>
+const isOnLastLine = (editor: Ace.Editor): boolean =>
   editor.getCursorPositionScreen().row >= editor.session.getScreenLength() - 1;
 
 /**
