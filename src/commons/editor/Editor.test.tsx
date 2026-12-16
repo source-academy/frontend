@@ -1,9 +1,9 @@
+import { render } from '@testing-library/react';
+import type { Ace } from 'ace-builds';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { renderTree } from 'src/commons/utils/TestUtils';
-import { render } from '@testing-library/react';
-import type { Ace } from 'ace-builds';
 import { expect, test, vi } from 'vitest';
 
 import Editor, { type EditorProps } from './Editor';
