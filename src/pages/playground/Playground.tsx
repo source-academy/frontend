@@ -424,6 +424,13 @@ function Playground(props: PlaygroundProps) {
   const selectedEvaluatorId = useAppSelector(state => state.languageDirectory.selectedEvaluatorId);
   const languageDirectory = useAppSelector(state => state.languageDirectory);
 
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const handleEditorShare = useCallback(() => {
+    dispatch(generateLzString());
+    dispatch(resetShareLink());
+    setIsShareOpen(true);
+  }, [dispatch]);
+
   const shareButton = useMemo(() => {
     const qs = isSicpEditor
       ? Links.playground +
@@ -438,6 +445,8 @@ function Playground(props: PlaygroundProps) {
         queryString={qs}
         shareLink={shareLink}
         isSicp={isSicpEditor}
+        isOpen={isShareOpen}
+        onOpenChange={setIsShareOpen}
         key="share"
       />
     );
@@ -448,6 +457,7 @@ function Playground(props: PlaygroundProps) {
     languageDirectory,
     queryString,
     shareLink,
+    isShareOpen,
   ]);
 
   // Language Directory's foldersEnabled (defaults to true when the field is
@@ -764,6 +774,7 @@ function Playground(props: PlaygroundProps) {
     onSelectionChange: onSelectionChangeMethod,
     onLoad: isSicpEditor && props.prependLength ? onLoadMethod : undefined,
     handleEditorValueChange: onEditorValueChange,
+    handleEditorShare,
     handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
     setUsers,
   };
