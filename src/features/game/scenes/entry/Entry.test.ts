@@ -1,18 +1,10 @@
-import { afterAll, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import Entry from './Entry';
 
 const { game, start, text } = vi.hoisted(() => {
   const start = vi.fn();
   const text = vi.fn();
-  vi.stubGlobal('Phaser', {
-    Scene: class Scene {
-      scene = { start };
-      add = { text };
-      load = { image: vi.fn(), text: vi.fn(), bitmapFont: vi.fn() };
-    },
-    GameObjects: { BitmapText: { ALIGN_CENTER: 1 } },
-  });
   return {
     start,
     text,
@@ -28,10 +20,16 @@ const { game, start, text } = vi.hoisted(() => {
   };
 });
 
+vi.mock('phaser', () => ({
+  Scene: class Scene {
+    scene = { start };
+    add = { text };
+    load = { image: vi.fn(), text: vi.fn(), bitmapFont: vi.fn() };
+  },
+  GameObjects: { BitmapText: { ALIGN_CENTER: 1 } },
+}));
 vi.mock('../../SourceAcademyGame', () => ({ default: { getInstance: () => game } }));
 vi.mock('../../effects/LoadingScreen', () => ({ addLoadingScreen: vi.fn() }));
-
-afterAll(() => vi.unstubAllGlobals());
 
 test('waits for loading and stops scene creation visibly when the save is invalid', async () => {
   let finishLoading!: () => void;
