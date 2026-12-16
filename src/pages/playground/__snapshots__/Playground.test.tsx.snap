@@ -708,6 +708,19 @@ exports[`Playground tests > Playground renders correctly 1`] = `
                             
 
                             <p>
+                              In the editor, three 
+                              <a
+                                href="https://docs.sourceacademy.org/python/python_editor_shortcuts.pdf"
+                                rel="noopener noreferrer"
+                                target="_blank"
+                              >
+                                shortcuts for names
+                              </a>
+                               bring you to a declaration, modify all occurrences of a name, and highlight a scope.
+                            </p>
+                            
+
+                            <p>
                               You have chosen the 
                               <strong>
                                 Py2JS
@@ -1708,6 +1721,19 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
                                 JavaScript §2
                               </strong>
                               , matching SICP JS §2.
+                            </p>
+                            
+
+                            <p>
+                              In the editor, three 
+                              <a
+                                href="https://docs.sourceacademy.org/javascript/javascript_editor_shortcuts.pdf"
+                                rel="noopener noreferrer"
+                                target="_blank"
+                              >
+                                shortcuts for names
+                              </a>
+                               bring you to a declaration, modify all occurrences of a name, and highlight a scope.
                             </p>
                             
 
