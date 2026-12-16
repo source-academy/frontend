@@ -45,6 +45,7 @@ import ControlBarEvalButton from '../../commons/controlBar/ControlBarEvalButton'
 import ControlBarGoogleDriveButtons from '../../commons/controlBar/ControlBarGoogleDriveButtons';
 import ControlBarSessionButtons from '../../commons/controlBar/ControlBarSessionButton';
 import ControlBarShareButton from '../../commons/controlBar/ControlBarShareButton';
+import ControlBarShortcutsButton from '../../commons/controlBar/controlBarShortcutsButton/ControlBarShortcutsButton';
 import ControlBarToggleFolderModeButton from '../../commons/controlBar/ControlBarToggleFolderModeButton';
 import ControlBarGitHubButtons from '../../commons/controlBar/github/ControlBarGitHubButtons';
 import { type NormalEditorContainerProps } from '../../commons/editor/EditorContainer';
@@ -838,6 +839,7 @@ function Playground(props: PlaygroundProps) {
       editorButtons: [
         autorunButtons,
         shareButton,
+        <ControlBarShortcutsButton withShare key="shortcuts" />,
         chapterSelectButton,
         isSicpEditor ? null : sessionButtons,
         toggleFolderModeButton,
