@@ -259,7 +259,7 @@ class GameAwardsManager implements DashboardPageManager {
     obj: string,
     xPos: number,
     yPos: number,
-    callback: any,
+    callback: () => void,
     completed: boolean,
   ) {
     const button = createButton(this.scene, {
