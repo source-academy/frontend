@@ -57,6 +57,8 @@ export type EditorProps = DispatchProps & EditorStateProps & EditorTabStateProps
 
 type DispatchProps = {
   handleEditorEval: () => void;
+  /** Opens the share link. When given, the editor binds the share hotkey. */
+  handleEditorShare?: () => void;
   handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) => void;
   handleEditorUpdateBreakpoints: (editorTabIndex: number, newBreakpoints: string[]) => void;
   handlePromptAutocomplete: (
@@ -333,6 +335,7 @@ function EditorBase({
   newCursorPosition,
   editorBinding,
   handleEditorEval,
+  handleEditorShare,
   handleEditorValueChange,
   handleUpdateHasUnsavedChanges,
   ...eventProps
@@ -465,6 +468,11 @@ function EditorBase({
     handleEditorEvalRef.current = handleEditorEval;
   }, [handleEditorEval]);
 
+  const handleEditorShareRef = useRef(handleEditorShare);
+  useLayoutEffect(() => {
+    handleEditorShareRef.current = handleEditorShare;
+  }, [handleEditorShare]);
+
   useLayoutEffect(() => {
     if (!reactAceRef.current) {
       return;
@@ -585,6 +593,15 @@ function EditorBase({
       bindKey: keyBindings.highlightScope,
       exec: () => highlighting.keyBindings?.highlightScope?.(),
     },
+    ...(handleEditorShare
+      ? [
+          {
+            name: 'share',
+            bindKey: keyBindings.share,
+            exec: () => handleEditorShareRef.current?.(),
+          },
+        ]
+      : []),
   ];
   let aceEditorProps: IAceEditorProps = {
     ...baseEditorProps,

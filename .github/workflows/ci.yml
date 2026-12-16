@@ -3,7 +3,7 @@ name: Run CI
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
@@ -50,7 +50,7 @@ jobs:
         run: yarn run ${{ matrix.commands }}
       - name: Coveralls - Upload test coverage report
         if: matrix.commands == 'test-coveralls'
-        uses: coverallsapp/github-action@master
+        uses: coverallsapp/github-action@v2
         with:
           path-to-lcov: coverage/lcov.info
           github-token: ${{ secrets.GITHUB_TOKEN }}

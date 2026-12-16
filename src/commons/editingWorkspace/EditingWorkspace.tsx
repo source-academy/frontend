@@ -88,6 +88,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     isRunning,
     output,
     replValue,
+    replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
@@ -693,6 +694,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
       handleReplValueChange: handleReplValueChange,
       output: output,
       replValue: replValue,
+      browseIndex: replHistory.browseIndex,
       replButtons: replButtons(),
     },
   };
