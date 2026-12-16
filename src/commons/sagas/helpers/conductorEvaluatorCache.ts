@@ -16,6 +16,7 @@ import { DeferredConductorTabService } from '../../../features/conductor/deferre
 import type EditorCommandsPlugin from '../../../features/conductor/EditorCommandsPlugin';
 import { importAndRegisterWebPlugin } from '../../../features/conductor/importExternalWebPlugin';
 import { registry } from '../../../features/conductor/Registry';
+import type TypeWarningsPlugin from '../../../features/conductor/TypeWarningsPlugin';
 import type { OverallState } from '../../application/ApplicationTypes';
 import { store } from '../../application/store';
 import sideContentManager from '../../sideContent/SideContentManager';
@@ -150,6 +151,11 @@ function releasePreparedConductor(conductor: PreparedConductor): void {
     ).dispose();
   } catch {
     // the evaluator never loaded the editor commands plugin
+  }
+  try {
+    (conductor.conduit.lookupPlugin('__type_warnings_plugin_web') as TypeWarningsPlugin).dispose();
+  } catch {
+    // the evaluator never loaded the type warnings plugin
   }
   try {
     conductor.conduit.terminate();
