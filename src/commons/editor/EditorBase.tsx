@@ -35,6 +35,7 @@ import { moveCursor } from './moveCursor';
 // Ideally, hooks should be specified by the parent component instead.
 import type { SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
 import useEditorCommands from './UseEditorCommands';
+import useTypeWarningsInEditor from './UseTypeWarnings';
 import useHighlighting from './UseHighlighting';
 import { loadAceModule } from './ace/loadAceModules';
 import { useActiveAceMode } from './useActiveAceMode';
@@ -546,6 +547,7 @@ function EditorBase({
   };
   const highlighting = useHighlighting(hookProps, baseEditorProps, reactAceRef);
   useEditorCommands(hookProps, baseEditorProps, reactAceRef);
+  useTypeWarningsInEditor(hookProps, baseEditorProps, reactAceRef);
   useShareAce(hookProps, baseEditorProps, reactAceRef);
   const onChange = highlighting.editorProps?.onChange;
 

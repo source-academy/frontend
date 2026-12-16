@@ -6,11 +6,9 @@ import type {
 import { Range as AceRange } from 'ace-builds';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
-import { createAnalysisCommandsProvider } from '../../features/conductor/analysisCommands';
-import type { EditorCommandsProvider } from '../../features/conductor/editorCommandsStore';
 import { useLanguageDocumentation } from '../../features/directory/useLanguageDocumentation';
 import type { EditorHook } from './Editor';
-import { bindableKeys, isDeclared, useLanguageEditorCommands } from './languageEditorCommands';
+import { bindableKeys, useLanguageEditorCommands } from './languageEditorCommands';
 import { moveCursor } from './moveCursor';
 import { captureAnalysisRequest } from './useAnalysis';
 
@@ -42,12 +40,9 @@ function documentationPage(languageDocsUrl: string | undefined, name?: string): 
  * The keyboard shortcuts that the selected language adds to the editor (see
  * `common-editor-commands`): bound for the commands that its evaluator declares, and removed when
  * another evaluator is selected. The editor needs no name of a language to know them.
- *
- * An evaluator that declares none but answers the analysis requests has the three commands of
- * those (see `createAnalysisCommandsProvider`).
  */
 const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
-  const { source, commands } = useLanguageEditorCommands();
+  const { provider: declared, commands } = useLanguageEditorCommands();
   const documentation = useLanguageDocumentation();
   const documentationRef = useRef(documentation);
   useLayoutEffect(() => {
@@ -63,10 +58,10 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
   );
 
   // A ref, so that the commands bound once still run with the current evaluator's.
-  const sourceRef = useRef(source);
+  const providerRef = useRef(declared);
   useLayoutEffect(() => {
-    sourceRef.current = source;
-  }, [source]);
+    providerRef.current = declared;
+  }, [declared]);
 
   // False once the editor has gone: an answer that comes then is for nothing.
   const mounted = useRef(true);
@@ -87,14 +82,11 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
   const run = useCallback(
     async (command: EditorCommandDescriptor) => {
       const editor = reactAceRef.current?.editor;
-      if (!editor || !sourceRef.current) {
+      if (!editor || !providerRef.current) {
         return;
       }
-      const request = captureAnalysisRequest(editor, sourceRef);
-      const captured = request.provider!;
-      const provider: EditorCommandsProvider = isDeclared(captured)
-        ? captured
-        : createAnalysisCommandsProvider(captured, documentationUrlAt);
+      const request = captureAnalysisRequest(editor, providerRef);
+      const provider = request.provider!;
       const selected = editor.getSelectionRange();
       const selection = selected.isEmpty()
         ? null
@@ -106,12 +98,11 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
       // The evaluator answers too late for a browser to let a page open a tab (it allows that for a
       // moment after a key press), so the tab is opened now, and either given the page or closed
       // when the answer is known.
-      // A command that opens the documentation gets one only for a name that has a page; one that
-      // opens any page gets one unless its provider knows better.
-      const mayOpenPage = command.opensPage
-        ? (provider.mayOpenPage?.(command.id, request.position) ?? true)
-        : command.opensDocumentation === true && documentationUrlAt(request.position) !== undefined;
-      const tab = mayOpenPage ? window.open('', '_blank') : null;
+      // A command that opens the documentation gets a tab only for a name that has a page.
+      const reserveTab =
+        command.opensPage ||
+        (command.opensDocumentation === true && documentationUrlAt(request.position) !== undefined);
+      const tab = reserveTab ? window.open('', '_blank') : null;
 
       let effects: EditorCommandEffect[];
       try {
@@ -198,7 +189,7 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
       editor.off('changeSession', clearMarkers);
       clearMarkers();
     };
-  }, [reactAceRef, clearMarkers, source]);
+  }, [reactAceRef, clearMarkers, declared]);
 
   // Ace's own props bind commands once, when the editor mounts: these change with the evaluator.
   useEffect(() => {
