@@ -1,24 +1,17 @@
-import {
-  analysisCommands,
-  type EditorCommandDescriptor,
-  type EditorCommandEffect,
-  type EditorPosition,
-  toBindKey,
+import type {
+  EditorCommandDescriptor,
+  EditorCommandEffect,
+  EditorPosition,
 } from '@sourceacademy/common-editor-commands';
 import { Range as AceRange } from 'ace-builds';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { createAnalysisCommandsProvider } from '../../features/conductor/analysisCommands';
-import { type AnalysisProvider, useAnalysisProvider } from '../../features/conductor/analysisStore';
-import {
-  type EditorCommandsProvider,
-  useEditorCommandsProvider,
-} from '../../features/conductor/editorCommandsStore';
+import type { EditorCommandsProvider } from '../../features/conductor/editorCommandsStore';
 import { useLanguageDocumentation } from '../../features/directory/useLanguageDocumentation';
 import type { EditorHook } from './Editor';
-import { keyBindings as coreKeyBindings } from './EditorHotkeys';
+import { bindableKeys, isDeclared, useLanguageEditorCommands } from './languageEditorCommands';
 import { moveCursor } from './moveCursor';
-import { useActiveEvaluatorPath } from './useActiveAceMode';
 import { captureAnalysisRequest } from './useAnalysis';
 
 type Token = { type: string; value: string } | null;
@@ -37,38 +30,6 @@ function documentationUrl(languageDocsUrl: string | undefined, token: Token): st
   return undefined;
 }
 
-/** Whether the evaluator declares commands (as opposed to answering the analysis requests). */
-function isDeclared(
-  source: EditorCommandsProvider | AnalysisProvider,
-): source is EditorCommandsProvider {
-  return 'run' in source;
-}
-
-/** The keys that the editor's own commands use, which a language's commands may not take. */
-const coreKeys = {
-  win: new Set(Object.values(coreKeyBindings).map(binding => binding.win.toLowerCase())),
-  mac: new Set(Object.values(coreKeyBindings).map(binding => binding.mac.toLowerCase())),
-};
-
-/**
- * The keys of a command that the editor may bind: those that are valid, and that no command of the
- * editor's own uses. A language suggests its keys and the editor decides.
- */
-function bindableKeys(command: EditorCommandDescriptor): { win: string; mac: string } | undefined {
-  const win: string[] = [];
-  const mac: string[] = [];
-  for (const key of command.keys) {
-    const bound = toBindKey(key);
-    if (coreKeys.win.has(bound.win.toLowerCase()) || coreKeys.mac.has(bound.mac.toLowerCase())) {
-      console.warn(`The editor command "${command.id}" asks for ${key}, which the editor uses.`);
-      continue;
-    }
-    win.push(bound.win);
-    mac.push(bound.mac);
-  }
-  return win.length === 0 ? undefined : { win: win.join('|'), mac: mac.join('|') };
-}
-
 /**
  * The keyboard shortcuts that the selected language adds to the editor (see
  * `common-editor-commands`): bound for the commands that its evaluator declares, and removed when
@@ -78,9 +39,7 @@ function bindableKeys(command: EditorCommandDescriptor): { win: string; mac: str
  * those (see `createAnalysisCommandsProvider`).
  */
 const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
-  const evaluatorPath = useActiveEvaluatorPath();
-  const declared = useEditorCommandsProvider(evaluatorPath);
-  const analysis = useAnalysisProvider(evaluatorPath);
+  const { source, commands } = useLanguageEditorCommands();
   const documentation = useLanguageDocumentation();
   const documentationRef = useRef(documentation);
   useLayoutEffect(() => {
@@ -95,12 +54,6 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
     [reactAceRef],
   );
 
-  // What the evaluator offers: the commands that it declares or, failing that, its analysis.
-  const source = declared ?? analysis;
-  const commands = useMemo(
-    () => (declared ? declared.commands : analysis ? analysisCommands(analysis.capabilities) : []),
-    [declared, analysis],
-  );
   // A ref, so that the commands bound once still run with the current evaluator's.
   const sourceRef = useRef(source);
   useLayoutEffect(() => {
@@ -235,10 +188,13 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
     }
     const names: string[] = [];
     for (const command of commands) {
-      const bindKey = bindableKeys(command);
-      if (!bindKey) {
+      const keys = bindableKeys(command, key =>
+        console.warn(`The editor command "${command.id}" asks for ${key}, which the editor uses.`),
+      );
+      if (keys.win.length === 0) {
         continue;
       }
+      const bindKey = { win: keys.win.join('|'), mac: keys.mac.join('|') };
       const name = `language:${command.id}`;
       editor.commands.addCommand({ name, bindKey, exec: () => run(command) });
       names.push(name);
