@@ -10,6 +10,7 @@ import type { OutputProps } from './ReplTypes';
 export type ReplProps = {
   output: InterpreterOutput[];
   replValue: string;
+  browseIndex: number | null;
   hidden?: boolean;
   inputHidden?: boolean;
   disableScrolling?: boolean;
