@@ -68,3 +68,18 @@ test('keeps simulator settings in memory without loading or overwriting the remo
   expect(loadData).not.toHaveBeenCalled();
   expect(saveData).not.toHaveBeenCalled();
 });
+
+test.each([1.5, 2])('saves supported volume %s without changing progress', async volume => {
+  const manager = new GameSaveManager();
+  vi.mocked(loadData).mockResolvedValue(structuredClone(emptySave));
+  await manager.loadLastSaveState();
+  const settings = { bgmVolume: volume, sfxVolume: volume, skipConfirm: false };
+
+  await manager.saveSettings(settings);
+
+  expect(manager.getSettings()).toEqual(settings);
+  expect(saveData).toHaveBeenCalledExactlyOnceWith({
+    ...emptySave,
+    userSaveState: { ...emptySave.userSaveState, settings },
+  });
+});

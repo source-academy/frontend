@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { GamePhaseType } from '../phase/GamePhaseTypes';
 import type { FullSaveState } from './GameSaveTypes';
 
+const VolumeSchema = z.number().min(0).max(2);
+
 export const GameSettingsSchema = z.object({
-  bgmVolume: z.number().min(0).max(1),
-  sfxVolume: z.number().min(0).max(1),
+  bgmVolume: VolumeSchema,
+  sfxVolume: VolumeSchema,
   skipConfirm: z.boolean(),
 });
 

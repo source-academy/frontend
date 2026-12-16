@@ -28,6 +28,33 @@ test('loads complete saves and retains progress and the new-player sentinel', ()
   expect(parseGameSaveResponse({ courseRegistration: { gameStates: save } })).toEqual(save);
 });
 
+test.each([0, 0.25, 0.5, 1, 1.5, 2])(
+  'loads saved volume choice %s without changing progress',
+  volume => {
+    const gameStates = {
+      ...save,
+      userSaveState: {
+        ...save.userSaveState,
+        settings: { ...save.userSaveState.settings, bgmVolume: volume, sfxVolume: volume },
+      },
+    };
+    expect(parseGameSaveResponse({ courseRegistration: { gameStates } })).toEqual(gameStates);
+  },
+);
+
+test.each(['bgmVolume', 'sfxVolume'] as const)('rejects invalid %s values', setting => {
+  for (const volume of [-0.1, 2.01, NaN, Infinity, -Infinity, '1.5']) {
+    const gameStates = {
+      ...save,
+      userSaveState: {
+        ...save.userSaveState,
+        settings: { ...save.userSaveState.settings, [setting]: volume },
+      },
+    };
+    expect(() => parseGameSaveResponse({ courseRegistration: { gameStates } })).toThrow();
+  }
+});
+
 test.each([null, {}])('accepts the empty-save sentinel %j', gameStates => {
   expect(parseGameSaveResponse({ courseRegistration: { gameStates } })).toBeUndefined();
 });
@@ -41,7 +68,7 @@ test.each([
     ...save,
     userSaveState: {
       ...save.userSaveState,
-      settings: { bgmVolume: 2, sfxVolume: 1, skipConfirm: true },
+      settings: { bgmVolume: 2.01, sfxVolume: 1, skipConfirm: true },
     },
   },
 ])('rejects malformed saves without mutating them', gameStates => {
