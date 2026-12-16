@@ -122,6 +122,7 @@ function Playground(props: PlaygroundProps) {
     isRunning,
     output,
     replValue,
+    replHistory,
     sharedbConnected,
     isFolderModeEnabled,
     activeEditorTabIndex,
@@ -422,16 +423,20 @@ function Playground(props: PlaygroundProps) {
 
   const selectedLanguageId = useAppSelector(state => state.languageDirectory.selectedLanguageId);
   const selectedEvaluatorId = useAppSelector(state => state.languageDirectory.selectedEvaluatorId);
+  const languageDirectory = useAppSelector(state => state.languageDirectory);
+
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const handleEditorShare = useCallback(() => {
+    dispatch(generateLzString());
+    dispatch(resetShareLink());
+    setIsShareOpen(true);
+  }, [dispatch]);
 
   const shareButton = useMemo(() => {
     const qs = isSicpEditor
       ? Links.playground +
         '#' +
-        snippetShareHash(
-          props.initialEditorValueHash ?? '',
-          selectedLanguageId,
-          selectedEvaluatorId,
-        )
+        snippetShareHash(props.initialEditorValueHash ?? '', languageDirectory)
       : queryString;
     return (
       <ControlBarShareButton
@@ -441,6 +446,8 @@ function Playground(props: PlaygroundProps) {
         queryString={qs}
         shareLink={shareLink}
         isSicp={isSicpEditor}
+        isOpen={isShareOpen}
+        onOpenChange={setIsShareOpen}
         key="share"
       />
     );
@@ -448,10 +455,10 @@ function Playground(props: PlaygroundProps) {
     dispatch,
     isSicpEditor,
     props.initialEditorValueHash,
+    languageDirectory,
     queryString,
-    selectedEvaluatorId,
-    selectedLanguageId,
     shareLink,
+    isShareOpen,
   ]);
 
   // Language Directory's foldersEnabled (defaults to true when the field is
@@ -768,6 +775,8 @@ function Playground(props: PlaygroundProps) {
     onSelectionChange: onSelectionChangeMethod,
     onLoad: isSicpEditor && props.prependLength ? onLoadMethod : undefined,
     handleEditorValueChange: onEditorValueChange,
+    // On a mobile layout the Share button sits in the closed cog menu, so there is no popover to open
+    handleEditorShare: !isVscode && isMobileBreakpoint ? undefined : handleEditorShare,
     handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
     setUsers,
   };
@@ -785,6 +794,7 @@ function Playground(props: PlaygroundProps) {
   const replProps = {
     output,
     replValue,
+    browseIndex: replHistory.browseIndex,
     handleReplEval,
     handleBrowseHistoryDown: replHandlers.handleBrowseHistoryDown,
     handleBrowseHistoryUp: replHandlers.handleBrowseHistoryUp,

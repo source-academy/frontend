@@ -2,6 +2,7 @@ import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist
 
 import type { Library } from '../../commons/assessment/AssessmentTypes';
 import { deriveLanguageFromChapter } from './chapterLanguage';
+import { resolveLegacyIds } from './legacyLanguageIds';
 
 /**
  * The language and evaluator that a library (of a question: the user's, or the frontend grader's)
@@ -24,9 +25,10 @@ export function resolveLibraryLanguage(
   if (!library.language) {
     return deriveLanguageFromChapter(languages, library.chapter);
   }
-  const language = languages.find(l => l.id === library.language);
-  const evaluator = library.evaluator
-    ? language?.evaluators.find(e => e.id === library.evaluator)
+  const named = resolveLegacyIds(languages, library.language, library.evaluator);
+  const language = languages.find(l => l.id === named.languageId);
+  const evaluator = named.evaluatorId
+    ? language?.evaluators.find(e => e.id === named.evaluatorId)
     : language?.evaluators[0];
   return language && evaluator ? { languageId: language.id, evaluatorId: evaluator.id } : undefined;
 }

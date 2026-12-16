@@ -1,5 +1,5 @@
 import type { Store } from '@reduxjs/toolkit';
-import { plugins } from '@sourceacademy/plugin-directory';
+import { plugins } from '@sourceacademy/language-directory';
 import { render } from '@testing-library/react';
 import { compressToEncodedURIComponent } from 'lz-string';
 import qs from 'query-string';
@@ -97,7 +97,7 @@ describe('Playground tests', () => {
 
     expect(getEditorValueFromStore(mockStore)).toBe("display('hello!');");
     // The chapter of a legacy link selects the directory's Source language of that name.
-    expect(mockStore.getState().languageDirectory.selectedLanguageId).toBe('source2');
+    expect(mockStore.getState().languageDirectory.selectedLanguageId).toBe('javascript2');
     // And the use of the compatibility path is counted.
     expect(recordLegacyUsage).toHaveBeenCalledExactlyOnceWith('share-link-chapter');
   });
