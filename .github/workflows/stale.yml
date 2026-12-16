@@ -11,6 +11,7 @@ on:
         default: true
 
 permissions:
+  actions: write
   issues: write
   pull-requests: write
 
