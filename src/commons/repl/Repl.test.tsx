@@ -25,7 +25,7 @@ const mockCodeOutput: CodeOutput = {
 
 const mockResultOutput: ResultOutput = {
   type: 'result',
-  value: 42,
+  value: '42',
   consoleLogs: [],
 };
 
