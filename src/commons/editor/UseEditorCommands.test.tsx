@@ -337,7 +337,8 @@ describe('the commands that an evaluator declares', () => {
 
     test('is not acted on if the code or the cursor has changed while the evaluator answered', async () => {
       const answer = deferred<EditorCommandEffect[]>();
-      declared = declare([jump], { run: vi.fn(() => answer.promise) });
+      const run = vi.fn(() => answer.promise);
+      declared = declare([jump], { run });
       const ace = fakeAce('const x = 1;\nx;', { row: 1, column: 0 });
       const { press } = setup(ace);
 
@@ -349,8 +350,9 @@ describe('the commands that an evaluator declares', () => {
 
       ace.state.value = 'const x = 1;\nx;';
       const second = deferred<EditorCommandEffect[]>();
-      declared = declare([jump], { run: vi.fn(() => second.promise) });
+      run.mockImplementation(() => second.promise);
       const again = press('language:jump');
+      expect(run).toHaveBeenCalledTimes(2);
       ace.state.cursor = { row: 0, column: 0 };
       second.resolve(toStart);
       await again;
