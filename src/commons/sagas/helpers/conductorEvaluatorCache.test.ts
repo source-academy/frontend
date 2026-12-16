@@ -6,6 +6,7 @@ vi.mock('../../../features/conductor/createConductor', () => ({
   createConductor: vi.fn(),
 }));
 
+import { getAutocompleteEvaluatorPath } from '../../../features/conductor/autocompleteModeStore';
 import { createConductor } from '../../../features/conductor/createConductor';
 import { DeferredConductorTabService } from '../../../features/conductor/deferredConductorTabService';
 import { getPreparedConductorSaga, preloadConductorEvaluatorSaga } from './conductorEvaluatorCache';
@@ -72,6 +73,21 @@ describe('conductorEvaluatorCache', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  test('a built-in plugin gets its tab service associated with the evaluator, whichever plugin is loaded first', async () => {
+    const fake = mockCreateConductorOnce();
+    const registerPlugin = vi.fn();
+    Object.assign(fake.hostPlugin, { registerPlugin });
+    const env = makeEnv(() => 'python1');
+    await runSaga(env, preloadConductorEvaluatorSaga, '/evaluators/commands-only.js').toPromise();
+
+    // The runner asks for the editor commands plugin, and never for the autocomplete plugin.
+    const loadPlugin = createConductorMock.mock.calls[0][2] as (id: string) => Promise<void>;
+    await loadPlugin('__editor_commands_plugin_web');
+
+    const tabService = registerPlugin.mock.calls[0][1];
+    expect(getAutocompleteEvaluatorPath(tabService)).toBe('/evaluators/commands-only.js');
   });
 
   test('selecting the same evaluator path twice within a session reuses the identical conductor', async () => {

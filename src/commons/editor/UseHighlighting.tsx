@@ -66,32 +66,6 @@ const useHighlighting: EditorHook = (inProps, outProps, reactAceRef) => {
     }, 10);
   }, [reactAceRef, analysis, clearMarkers]);
 
-  const handleHighlightScope = useCallback(async () => {
-    if (!reactAceRef.current || !analysis.current?.capabilities.scope) {
-      return;
-    }
-    const editor = reactAceRef.current.editor;
-    const asked = captureAnalysisRequest(editor, analysis);
-
-    const ranges = await asked.provider!.scope(asked.code, asked.position);
-
-    // The ranges are for the editor as it was asked: not for what is there now (the cursor may
-    // have moved on, and the markers of the old position have been replaced).
-    if (!reactAceRef.current || !asked.isCurrent()) {
-      return;
-    }
-    ranges.forEach(({ start, end }) => {
-      // Highlight the scope ranges
-      markerIdsRef.current.push(
-        editor.session.addMarker(
-          new AceRange(start.line, start.character, end.line, end.character),
-          'ace_selection',
-          'text',
-        ),
-      );
-    });
-  }, [reactAceRef, analysis]);
-
   const { onChange: prevOnChange, onCursorChange: prevOnCursorChange } = outProps;
   const onChange = useCallback(
     (value: string, event?: unknown) => {
@@ -107,10 +81,7 @@ const useHighlighting: EditorHook = (inProps, outProps, reactAceRef) => {
     },
     [handleVariableHighlighting, prevOnCursorChange],
   );
-  return {
-    editorProps: { onChange, onCursorChange },
-    keyBindings: { highlightScope: handleHighlightScope },
-  };
+  return { editorProps: { onChange, onCursorChange } };
 };
 
 export default useHighlighting;
