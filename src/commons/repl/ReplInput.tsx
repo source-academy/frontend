@@ -21,6 +21,8 @@ export type ReplInputProps = {
   onFocus?: (editor: Ace.Editor) => void;
   onBlur?: () => void;
   replValue: string;
+  /** Where in the history the input is browsing, or null if it is not. */
+  browseIndex: number | null;
   disableScrolling?: boolean;
   replButtons: Array<React.ReactElement | null>;
 };
@@ -33,20 +35,18 @@ export function ReplInput(props: ReplInputProps) {
 
   const { isDesktopBreakpoint } = useResponsive();
 
-  // The recalled entry is set through the value prop, which react-ace applies by restoring the
-  // old cursor position. After browsing, the cursor belongs at the end of the entry.
-  const cursorToEndAfterBrowse = useRef(false);
+  // A recalled entry is set through the value prop, which react-ace applies by restoring the old
+  // cursor position. After browsing, the cursor belongs at the end of the entry. The history
+  // position says that an entry was recalled, which its text cannot: the history can hold the
+  // same text twice, and browsing that does not move leaves the position alone.
+  const previousBrowseIndex = useRef(props.browseIndex);
 
   const browse = (editor: Ace.Editor, direction: 'up' | 'down') => {
-    const handler =
-      direction === 'up' ? props.handleBrowseHistoryUp : props.handleBrowseHistoryDown;
-    browseHistoryOrMove(editor, direction, () => {
-      cursorToEndAfterBrowse.current = true;
-      handler();
-      setTimeout(() => {
-        cursorToEndAfterBrowse.current = false;
-      }, 0);
-    });
+    browseHistoryOrMove(
+      editor,
+      direction,
+      direction === 'up' ? props.handleBrowseHistoryUp : props.handleBrowseHistoryDown,
+    );
   };
   const execEvaluate = () => {
     props.handleReplEval();
@@ -73,11 +73,11 @@ export function ReplInput(props: ReplInputProps) {
   });
 
   useEffect(() => {
-    if (cursorToEndAfterBrowse.current) {
-      cursorToEndAfterBrowse.current = false;
+    if (previousBrowseIndex.current !== props.browseIndex) {
+      previousBrowseIndex.current = props.browseIndex;
       replInput.current?.editor.navigateFileEnd();
     }
-  }, [props.replValue]);
+  }, [props.browseIndex]);
 
   useEffect(() => {
     if (!replInputBottom.current || props.disableScrolling) {

@@ -49,4 +49,26 @@ describe('ReplInput', () => {
     expect(editor.getValue()).toBe('aZbc');
     expect(editor.getCursorPosition().column).toBe(2);
   });
+
+  test('a repeated history entry still puts the cursor at the end of the entry', () => {
+    const { container } = render(
+      <Provider store={mockInitialStore()}>
+        <ReplInputHarness history={['two\nlines', 'two\nlines']} initial="" />
+      </Provider>,
+    );
+    const editor = editorOf(container);
+
+    act(() => {
+      editor.commands.exec('browseHistoryUp', editor, undefined);
+    });
+    expect(editor.getCursorPosition()).toEqual({ row: 1, column: 'lines'.length });
+
+    // The second Up recalls the same text, so only the history position changes.
+    editor.moveCursorTo(0, 0);
+    act(() => {
+      editor.commands.exec('browseHistoryUp', editor, undefined);
+    });
+    expect(editor.getValue()).toBe('two\nlines');
+    expect(editor.getCursorPosition()).toEqual({ row: 1, column: 'lines'.length });
+  });
 });

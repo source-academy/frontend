@@ -51,6 +51,7 @@ test('Repl renders correctly', async () => {
     handleReplEval: () => {},
     output: [mockResultOutput, mockCodeOutput, mockErrorOutput, mockRunningOutput],
     replValue: '',
+    browseIndex: null,
     replButtons: [],
   };
   const { asFragment } = render(
