@@ -30,10 +30,12 @@ const EVALUATOR = 'source3Js';
 let currentToken: { access_token: string } | null = { access_token: 'token' };
 let tokenClientConfig: google.accounts.oauth2.TokenClientConfig;
 const requestAccessToken = vi.fn();
+let driveGranted = true;
 
 beforeEach(() => {
   currentToken = { access_token: 'token' };
   requestAccessToken.mockReset();
+  driveGranted = true;
 });
 
 beforeAll(() => {
@@ -45,6 +47,7 @@ beforeAll(() => {
           tokenClientConfig = config;
           return { requestAccessToken: () => requestAccessToken() };
         },
+        hasGrantedAllScopes: () => driveGranted,
       },
     },
   } as any;
@@ -137,6 +140,40 @@ describe('LOGIN_GOOGLE', () => {
     request.mockRestore();
   });
 
+  test('warns, and discards the token, when Drive access was not granted', async () => {
+    currentToken = null;
+    driveGranted = false;
+    requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('new'), 0));
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .call(
+        ...([
+          showWarningMessage,
+          'Could not log in to Google: access to Google Drive is needed to open and save files.',
+          BRIEF_NOTIFICATION_TIMEOUT_MS,
+        ] as [any, ...any[]]),
+      )
+      .not.put(actions.setGoogleUser(USER_EMAIL))
+      .dispatch(actions.loginGoogle())
+      .silentRun(100);
+    expect(currentToken).toBeNull();
+  });
+
+  test('a popup that completes after LOGOUT_GOOGLE does not log the user back in', async () => {
+    currentToken = null;
+    requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('late'), 40));
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .not.put(actions.setGoogleUser(USER_EMAIL))
+      .not.put(actions.setGoogleAccessToken('late'))
+      .not.call(...(warning('Could not log in to Google.') as [any, ...any[]]))
+      .dispatch(actions.loginGoogle())
+      .delay(10)
+      .dispatch(actions.logoutGoogle())
+      .silentRun(150);
+    expect(currentToken).toBeNull();
+  });
+
   test('callers that ask while a request is out share it', async () => {
     currentToken = null;
     requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('new'), 30));
@@ -182,6 +219,30 @@ describe('PERSISTENCE_INITIALISE', () => {
       .dispatch(actions.logoutGoogle())
       .silentRun(150);
     expect(currentToken).toBeNull();
+    request.mockRestore();
+  });
+});
+
+describe('PERSISTENCE_OPEN_PICKER with a stored token', () => {
+  test('does not wait for a slow profile before asking for a new token', async () => {
+    const request = vi
+      .spyOn(window.gapi.client, 'request')
+      .mockImplementation(() => new Promise(() => {}) as any);
+    let pickerOpened = false;
+    await expectSaga(PersistenceSaga)
+      .provide({
+        call(effect, next) {
+          if (effect.fn.name === 'pickFile') {
+            pickerOpened = true;
+            return { picked: false };
+          }
+          return next();
+        },
+      })
+      .dispatch(actions.persistenceOpenPicker())
+      .silentRun(2500);
+    expect(pickerOpened).toBe(true);
+    expect(requestAccessToken).not.toHaveBeenCalled();
     request.mockRestore();
   });
 });

@@ -27,7 +27,11 @@ const DISCOVERY_DOCS = ['https://www.googleapis.com/discovery/v1/apis/drive/v3/r
 const SCOPES =
   'profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
 const UPLOAD_PATH = 'https://www.googleapis.com/upload/drive/v3/files';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const USER_INFO_PATH = 'https://www.googleapis.com/oauth2/v3/userinfo';
+// A browser only opens a popup shortly after a click, so the check of a stored token must not take
+// long before the popup that renews it
+const TOKEN_CHECK_TIMEOUT_MS = 1500;
 
 // Special ID value for the Google Drive API.
 const ROOT_ID = 'root';
@@ -45,6 +49,11 @@ type TokenRequest = {
   };
 };
 
+/** Thrown into whoever waits for a token request that LOGOUT_GOOGLE abandoned. */
+class TokenRequestCancelledError extends Error {}
+/** Thrown when the user signed in but did not allow access to Google Drive. */
+class DriveAccessDeniedError extends Error {}
+
 // GIS has a single callback for all requests, so there is one pending request that every caller shares
 let pendingTokenRequest: TokenRequest | undefined;
 
@@ -52,6 +61,8 @@ const PersistenceSaga = combineSagaHandlers({
   [actions.logoutGoogle.type]: {
     takeLatest: function* () {
       yield put(actions.playgroundUpdatePersistenceFile(undefined));
+      // A popup that is still open must not log the user back in when it completes
+      cancelTokenRequest();
       yield call(ensureInitialised);
       yield call(gapi.client.setToken, null);
       yield put(actions.removeGoogleUserAndAccessToken());
@@ -63,10 +74,15 @@ const PersistenceSaga = combineSagaHandlers({
         yield call(ensureInitialised);
         yield call(getToken);
       } catch (ex) {
+        if (ex instanceof TokenRequestCancelledError) {
+          return;
+        }
         console.error(ex);
         yield call(
           showWarningMessage,
-          'Could not log in to Google.',
+          ex instanceof DriveAccessDeniedError
+            ? 'Could not log in to Google: access to Google Drive is needed to open and save files.'
+            : 'Could not log in to Google.',
           BRIEF_NOTIFICATION_TIMEOUT_MS,
         );
       }
@@ -359,11 +375,18 @@ async function initialise() {
     client_id: Constants.googleClientId!,
     scope: SCOPES,
     callback: resp => {
-      if (resp.error !== undefined) {
-        pendingTokenRequest?.settle.reject(resp);
+      if (!pendingTokenRequest) {
+        // The request was abandoned (the user logged out): drop the token GIS has set on gapi.client
+        gapi.client.setToken(null);
+      } else if (resp.error !== undefined) {
+        pendingTokenRequest.settle.reject(resp);
+      } else if (!google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)) {
+        // The user may allow the profile but decline Drive; Open and Save would then fail
+        gapi.client.setToken(null);
+        pendingTokenRequest.settle.reject(new DriveAccessDeniedError());
       } else {
         // GIS has already set the new token on gapi.client by this point
-        pendingTokenRequest?.settle.resolve(resp);
+        pendingTokenRequest.settle.resolve(resp);
       }
     },
     // The popup was closed or could not be opened: the callback above is not called then
@@ -394,6 +417,13 @@ function requestAccessToken(): Promise<google.accounts.oauth2.TokenResponse> {
     settle.reject(err);
   }
   return promise;
+}
+
+/** Abandons the pending token request, if any: its waiters are rejected and a late response is dropped. */
+function cancelTokenRequest() {
+  const request = pendingTokenRequest;
+  pendingTokenRequest = undefined;
+  request?.settle.reject(new TokenRequestCancelledError());
 }
 
 /**
@@ -437,11 +467,24 @@ function* ensureInitialisedAndAuthorised() {
     yield call(getToken);
     return;
   }
-  // The loaded token may have expired
-  const email: string | undefined = yield call(getUserProfileDataEmail);
-  if (!email) {
+  // The loaded token may have expired. If Google is slow to say, trust the token rather than wait:
+  // by the time the answer arrives the click is too old for the browser to allow the renewal popup.
+  const email: string | undefined | null = yield call(
+    getUserProfileDataEmailWithin,
+    TOKEN_CHECK_TIMEOUT_MS,
+  );
+  if (email === undefined) {
     yield call(getToken);
   }
+}
+
+/** The email, undefined if Google rejected the token, or null if it did not answer in time. */
+function getUserProfileDataEmailWithin(ms: number): Promise<string | undefined | null> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<null>(resolve => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([getUserProfileDataEmail(), timeout]).finally(() => clearTimeout(timer));
 }
 
 function getUserProfileDataEmail(): Promise<string | undefined> {
