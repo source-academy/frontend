@@ -2,12 +2,14 @@ import { Menu, MenuItem, Popover, Position } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useSession } from 'src/commons/hooks/useSession';
 
 import { logOut } from '../application/actions/CommonsActions';
 import { Role } from '../application/ApplicationTypes';
 import Profile from '../profile/Profile';
 import ControlButton from '../ui/ControlButton';
+import Constants from '../utils/Constants';
 import DropdownAbout from './DropdownAbout';
 import DropdownCourses from './DropdownCourses';
 import DropdownCreateCourse from './DropdownCreateCourse';
@@ -21,8 +23,12 @@ function Dropdown() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMyCoursesOpen, setIsMyCoursesOpen] = useState(false);
   const [isCreateCourseOpen, setIsCreateCourseOpen] = useState(false);
+  const [isPreviewExamMode] = useLocalStorageState(
+    Constants.isPreviewExamModeLocalStorageKey,
+    false,
+  );
 
-  const { isLoggedIn, name, courses, courseId } = useSession();
+  const { isLoggedIn, name, courses, courseId, enableExamMode, role } = useSession();
   const dispatch = useAppDispatch();
   const handleLogOut = () => dispatch(logOut());
 
@@ -48,8 +54,12 @@ function Dropdown() {
   ) : null;
 
   // Shown only to admins of at least one course. Whether creating a course is allowed is still
-  // decided by the backend.
-  const canCreateCourse = isLoggedIn && courses.some(course => course.role === Role.Admin);
+  // decided by the backend. Students cannot create courses during an exam.
+  const canCreateCourse =
+    isLoggedIn &&
+    !isPreviewExamMode &&
+    courses.some(course => course.role === Role.Admin) &&
+    (!enableExamMode || role !== Role.Student);
 
   const createCourse = canCreateCourse ? (
     <MenuItem icon={IconNames.ADD} onClick={toggleCreateCourseOpen} text={'Create Course'} />

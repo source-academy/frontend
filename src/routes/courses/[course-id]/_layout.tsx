@@ -2,6 +2,7 @@ import { Card, Classes, NonIdealState, Spinner, SpinnerSize } from '@blueprintjs
 import classNames from 'classnames';
 import { useEffect } from 'react';
 import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
+import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import ResearchAgreementPrompt from 'src/commons/researchAgreementPrompt/ResearchAgreementPrompt';
@@ -34,7 +35,9 @@ function Academy() {
 function CourseSelectingAcademy() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { courseId } = useSession();
+  const { courseId, enableExamMode, role } = useSession();
+  // Students cannot switch courses during an exam
+  const isExamLocked = enableExamMode && role === Role.Student;
   const { courseId: routeCourseIdStr } = useParams<{ courseId?: string }>();
   const routeCourseId = routeCourseIdStr != null ? parseInt(routeCourseIdStr, 10) : undefined;
 
@@ -46,9 +49,13 @@ function CourseSelectingAcademy() {
     }
 
     if (routeCourseId !== undefined && !Number.isNaN(routeCourseId) && courseId !== routeCourseId) {
-      dispatch(SessionActions.updateLatestViewedCourse(routeCourseId));
+      if (isExamLocked && courseId !== undefined) {
+        navigate(`/courses/${courseId}`, { replace: true });
+      } else {
+        dispatch(SessionActions.updateLatestViewedCourse(routeCourseId));
+      }
     }
-  }, [courseId, dispatch, routeCourseId, navigate, routeCourseIdStr]);
+  }, [courseId, dispatch, routeCourseId, navigate, routeCourseIdStr, isExamLocked]);
 
   return Number.isNaN(routeCourseId) ? (
     <Navigate to="/" />

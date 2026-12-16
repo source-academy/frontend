@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
+import disableDevtool from 'disable-devtool';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router';
+import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useOrientationChangeHandler } from 'src/commons/hooks/useOrientationChangeHandler';
 import { useSession } from 'src/commons/hooks/useSession';
+import PauseAcademyOverlay from 'src/commons/pauseAcademyOverlay/PauseAcademyOverlay';
 import Messages, {
   type MessageType,
   MessageTypeNames,
@@ -14,6 +17,10 @@ import SessionActions from '../commons/application/actions/SessionActions';
 import VscodeActions from '../commons/application/actions/VscodeActions';
 import NavigationBar from '../commons/navigationBar/NavigationBar';
 import Constants from '../commons/utils/Constants';
+import {
+  showDangerMessage,
+  showWarningMessage,
+} from '../commons/utils/notifications/NotificationsHelper';
 import WorkspaceActions from '../commons/workspace/WorkspaceActions';
 import {
   defaultWorkspaceSettings,
@@ -24,12 +31,20 @@ const VSCODE_WEBVIEW_ORIGIN_PREFIX = 'vscode-webview://';
 
 function RootLayout() {
   const dispatch = useAppDispatch();
-  const { isLoggedIn } = useSession();
+  const { isLoggedIn, isPaused, enableExamMode, role } = useSession();
 
   const [workspaceSettings, setWorkspaceSettings] = useLocalStorageState(
     Constants.workspaceSettingsLocalStorageKey,
     defaultWorkspaceSettings,
   );
+
+  const [isPreviewExamMode] = useLocalStorageState(
+    Constants.isPreviewExamModeLocalStorageKey,
+    false,
+  );
+  const [pauseAcademy, setPauseAcademy] = useState(false);
+  const [pauseAcademyReason, setPauseAcademyReason] = useState('');
+  const hasSentPauseUserRequest = useRef(false);
 
   // Effect to fetch the latest user info and course configurations from the backend on refresh,
   // if the user was previously logged in
@@ -119,14 +134,96 @@ function RootLayout() {
     return () => window.removeEventListener('message', handleMessage);
   }, [dispatch]);
 
+  // Effect for dev tools blocking and focus detection when exam mode is enabled
+  useEffect(() => {
+    if (role !== Role.Student && !isPreviewExamMode) {
+      return;
+    }
+    if (!enableExamMode && !isPreviewExamMode) {
+      return;
+    }
+
+    const showPauseAcademyOverlay = (reason: string) => {
+      setPauseAcademy(true);
+      setPauseAcademyReason(reason);
+      if (!hasSentPauseUserRequest.current) {
+        dispatch(SessionActions.pauseUser());
+        hasSentPauseUserRequest.current = true;
+      }
+    };
+
+    dispatch(SessionActions.reportFocusRegain());
+
+    if (isPaused) {
+      showPauseAcademyOverlay('Browser was refreshed when Source Academy was paused');
+    } else {
+      hasSentPauseUserRequest.current = false;
+    }
+
+    disableDevtool({
+      ondevtoolopen: () => showPauseAcademyOverlay('Developer tools detected'),
+    });
+
+    const handleContextMenu = (event: MouseEvent) => event.preventDefault();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === 'F12' ||
+        ((event.key === 'I' || event.key === 'J' || event.key === 'C') &&
+          event.ctrlKey &&
+          event.shiftKey)
+      ) {
+        event.preventDefault();
+      }
+    };
+    // Detect when the Source Academy tab is hidden (e.g. the user switches tab during the exam)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        dispatch(SessionActions.reportFocusLost());
+      } else {
+        showDangerMessage('Source Academy was out of focus.', 5000);
+        dispatch(SessionActions.reportFocusRegain());
+      }
+    };
+
+    document.addEventListener('contextmenu', handleContextMenu);
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('contextmenu', handleContextMenu);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [dispatch, enableExamMode, isPaused, role, isPreviewExamMode]);
+
+  const resumeCodeSubmitHandler = (resumeCode: string) => {
+    if (!resumeCode) {
+      showWarningMessage('Resume code cannot be empty.');
+      return;
+    }
+    dispatch(
+      SessionActions.validateResumeCode(resumeCode, (isResumeCodeValid: boolean) => {
+        if (isResumeCodeValid) {
+          setPauseAcademy(false);
+          hasSentPauseUserRequest.current = false;
+        } else {
+          showWarningMessage('Resume code is invalid.');
+        }
+      }),
+    );
+  };
+
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
-      <div className="Application">
-        <NavigationBar />
-        <div className="Application__main">
-          <Outlet />
+      {pauseAcademy ? (
+        <PauseAcademyOverlay reason={pauseAcademyReason} onSubmit={resumeCodeSubmitHandler} />
+      ) : (
+        <div className="Application">
+          <NavigationBar />
+          <div className="Application__main">
+            <Outlet />
+          </div>
         </div>
-      </div>
+      )}
     </WorkspaceSettingsContext.Provider>
   );
 }

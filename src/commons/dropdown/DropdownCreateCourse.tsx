@@ -38,6 +38,7 @@ function DropdownCreateCourse(props: Props) {
     enableGame: true,
     enableAchievements: true,
     enableLlmGrading: false,
+    enableExamMode: false,
     sourceChapter: 1,
     moduleHelpText: '',
     llmApiKey: '',
