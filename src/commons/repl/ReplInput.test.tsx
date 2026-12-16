@@ -1,28 +1,12 @@
 import { act, render } from '@testing-library/react';
 import type { Ace } from 'ace-builds';
-import { useState } from 'react';
 import { Provider } from 'react-redux';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { describe, expect, test } from 'vitest';
 
-import { ReplInput } from './ReplInput';
+import ReplInputHarness from './ReplInputHarness';
 
 const history = ['first\nsecond line', 'older'];
-
-function Harness({ initial }: { initial: string }) {
-  const [value, setValue] = useState(initial);
-  return (
-    <ReplInput
-      handleBrowseHistoryUp={() => setValue(history[0])}
-      handleBrowseHistoryDown={() => {}}
-      handleReplValueChange={setValue}
-      handleReplEval={() => {}}
-      replValue={value}
-      replButtons={[]}
-      disableScrolling
-    />
-  );
-}
 
 const editorOf = (container: HTMLElement): Ace.Editor =>
   (container.querySelector('.ace_editor') as unknown as { env: { editor: Ace.Editor } }).env.editor;
@@ -31,7 +15,7 @@ describe('ReplInput', () => {
   test('after browsing to an entry the cursor is at the end of its last line', () => {
     const { container } = render(
       <Provider store={mockInitialStore()}>
-        <Harness initial="x = 1" />
+        <ReplInputHarness history={history} initial="x = 1" />
       </Provider>,
     );
     const editor = editorOf(container);
@@ -48,7 +32,7 @@ describe('ReplInput', () => {
   test('typing after a browse that changed nothing does not move the cursor to the end', async () => {
     const { container } = render(
       <Provider store={mockInitialStore()}>
-        <Harness initial="abc" />
+        <ReplInputHarness history={history} initial="abc" />
       </Provider>,
     );
     const editor = editorOf(container);
