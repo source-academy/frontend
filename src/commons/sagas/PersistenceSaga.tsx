@@ -37,8 +37,16 @@ const MIME_SOURCE = 'text/plain';
 
 // Google Identity Services token client; set once in initialise()
 let tokenClient: google.accounts.oauth2.TokenClient;
-// Settles the pending requestAccessToken() call; GIS has a single callback for all requests
-let onTokenResponse: (resp: google.accounts.oauth2.TokenResponse) => void = () => {};
+type TokenRequest = {
+  promise: Promise<google.accounts.oauth2.TokenResponse>;
+  settle: {
+    resolve: (resp: google.accounts.oauth2.TokenResponse) => void;
+    reject: (reason: unknown) => void;
+  };
+};
+
+// GIS has a single callback for all requests, so there is one pending request that every caller shares
+let pendingTokenRequest: TokenRequest | undefined;
 
 const PersistenceSaga = combineSagaHandlers({
   [actions.logoutGoogle.type]: {
@@ -301,8 +309,10 @@ const PersistenceSaga = combineSagaHandlers({
     const accessToken: string | undefined = yield select(
       (state: OverallState) => state.session.googleAccessToken,
     );
-    if (accessToken && !gapi.client.getToken()) {
-      yield call(gapi.client.setToken, { access_token: accessToken });
+    if (accessToken) {
+      if (!gapi.client.getToken()) {
+        yield call(gapi.client.setToken, { access_token: accessToken });
+      }
       yield call(handleUserChanged, accessToken);
     }
   },
@@ -348,43 +358,71 @@ async function initialise() {
   tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: Constants.googleClientId!,
     scope: SCOPES,
-    callback: resp => onTokenResponse(resp),
+    callback: resp => {
+      if (resp.error !== undefined) {
+        pendingTokenRequest?.settle.reject(resp);
+      } else {
+        // GIS has already set the new token on gapi.client by this point
+        pendingTokenRequest?.settle.resolve(resp);
+      }
+    },
+    // The popup was closed or could not be opened: the callback above is not called then
+    error_callback: err => pendingTokenRequest?.settle.reject(err),
   });
+}
+
+/** Asks the user for a token; callers that ask while a request is out wait for that one. */
+function requestAccessToken(): Promise<google.accounts.oauth2.TokenResponse> {
+  if (pendingTokenRequest) {
+    return pendingTokenRequest.promise;
+  }
+  let settle!: TokenRequest['settle'];
+  const promise = new Promise<google.accounts.oauth2.TokenResponse>((resolve, reject) => {
+    settle = { resolve, reject };
+  });
+  const request: TokenRequest = { promise, settle };
+  pendingTokenRequest = request;
+  const clear = () => {
+    if (pendingTokenRequest === request) {
+      pendingTokenRequest = undefined;
+    }
+  };
+  promise.then(clear, clear);
+  try {
+    tokenClient.requestAccessToken();
+  } catch (err) {
+    settle.reject(err);
+  }
+  return promise;
 }
 
 /**
- * Stores the user's email and token in the session if the token works. A stored token is only
- * valid for about an hour, so an expired one is discarded and the user has to log in again.
+ * Stores the user's email and token in the session if the token works, and says whether it did. A
+ * stored token is only valid for about an hour, so an expired one is discarded and the user has to
+ * log in again. A token that is no longer the client's by the time the profile arrives (the user
+ * logged out, or asked for a newer one) is left alone: the answer is not for the current session.
  */
-function* handleUserChanged(accessToken: string | undefined) {
+function* handleUserChanged(accessToken: string | undefined): Generator<any, boolean, any> {
   const email: string | undefined = accessToken ? yield call(getUserProfileDataEmail) : undefined;
+  if (accessToken && gapi.client.getToken()?.access_token !== accessToken) {
+    return false;
+  }
   if (!accessToken || !email) {
     yield call(gapi.client.setToken, null);
     yield put(actions.removeGoogleUserAndAccessToken());
-    return;
+    return false;
   }
   yield put(actions.setGoogleUser(email));
   yield put(actions.setGoogleAccessToken(accessToken));
+  return true;
 }
 
 function* getToken() {
-  yield new Promise<google.accounts.oauth2.TokenResponse>((resolve, reject) => {
-    try {
-      // Settle this promise in the response callback for requestAccessToken()
-      onTokenResponse = resp => {
-        if (resp.error !== undefined) {
-          reject(resp);
-        } else {
-          // GIS has already set the new token on gapi.client by this point
-          resolve(resp);
-        }
-      };
-      tokenClient.requestAccessToken();
-    } catch (err) {
-      reject(err);
-    }
-  });
-  yield call(handleUserChanged, gapi.client.getToken()?.access_token);
+  yield call(requestAccessToken);
+  const valid: boolean = yield call(handleUserChanged, gapi.client.getToken()?.access_token);
+  if (!valid) {
+    throw new Error('Google did not accept the access token.');
+  }
 }
 
 function* ensureInitialised() {
