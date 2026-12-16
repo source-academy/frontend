@@ -16,7 +16,7 @@ import { DeferredConductorTabService } from '../../../features/conductor/deferre
 import type EditorCommandsPlugin from '../../../features/conductor/EditorCommandsPlugin';
 import { importAndRegisterWebPlugin } from '../../../features/conductor/importExternalWebPlugin';
 import { registry } from '../../../features/conductor/Registry';
-import type TypeWarningsPlugin from '../../../features/conductor/TypeWarningsPlugin';
+import TypeWarningsPlugin from '../../../features/conductor/TypeWarningsPlugin';
 import type { OverallState } from '../../application/ApplicationTypes';
 import { store } from '../../application/store';
 import sideContentManager from '../../sideContent/SideContentManager';
@@ -32,6 +32,8 @@ type PreparedConductor = {
   conduit: IConduit;
   tabService: DeferredConductorTabService;
   moduleLoaderPlugin: ModuleLoaderWebPlugin;
+  /** The type warnings plugins that this conductor's runner asked for, to dispose of on release. */
+  typeWarningsPlugins: TypeWarningsPlugin[];
   setFiles: (files: Record<string, string>) => void;
   // Allocation transfers the live conduit to a REPL session. It may keep executing chunks,
   // but must never be allocated again. Tabs can outlive that session until this resource is released.
@@ -152,11 +154,9 @@ function releasePreparedConductor(conductor: PreparedConductor): void {
   } catch {
     // the evaluator never loaded the editor commands plugin
   }
-  try {
-    (conductor.conduit.lookupPlugin('__type_warnings_plugin_web') as TypeWarningsPlugin).dispose();
-  } catch {
-    // the evaluator never loaded the type warnings plugin
-  }
+  // Not through lookupPlugin, which throws once the REPL session has terminated the conduit.
+  conductor.typeWarningsPlugins.forEach(plugin => plugin.dispose());
+  conductor.typeWarningsPlugins.length = 0;
   try {
     conductor.conduit.terminate();
   } catch {
@@ -220,13 +220,17 @@ async function loadWebPlugin(
   pluginId: string,
   tabService: DeferredConductorTabService,
   moduleLoaderPlugin: ModuleLoaderWebPlugin,
+  typeWarningsPlugins: TypeWarningsPlugin[],
 ): Promise<void> {
   if (!hostPlugin) {
     return;
   }
   const builtInPlugin = registry.get(pluginId);
   if (builtInPlugin) {
-    hostPlugin.registerPlugin(builtInPlugin, tabService);
+    const plugin = hostPlugin.registerPlugin(builtInPlugin, tabService);
+    if (plugin instanceof TypeWarningsPlugin) {
+      typeWarningsPlugins.push(plugin);
+    }
     return;
   }
   const url = await resolveWebPluginUrl(pluginId, moduleLoaderPlugin);
@@ -252,6 +256,7 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
   let currentFiles: Record<string, string> = {};
   let hostPluginRef: BrowserHostPlugin | undefined = undefined;
   const tabService = new DeferredConductorTabService(path);
+  const typeWarningsPlugins: TypeWarningsPlugin[] = [];
   // Before any plugin loads: the built-in plugins that publish per evaluator (autocomplete, editor
   // commands) find their evaluator through it, and either may be the first that the runner asks for.
   associateAutocompleteEvaluator(tabService, path);
@@ -259,11 +264,12 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
     evaluatorUrl,
     async (fileName: string) => currentFiles[fileName],
     (pluginName: string) =>
-      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin),
+      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin, typeWarningsPlugins),
   );
   hostPluginRef = hostPlugin;
 
   return {
+    typeWarningsPlugins,
     path,
     evaluatorUrl,
     hostPlugin,

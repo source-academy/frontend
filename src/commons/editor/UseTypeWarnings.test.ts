@@ -5,8 +5,10 @@ import type { TypeWarnings } from '../../features/conductor/typeWarningsStore';
 import useTypeWarningsInEditor from './UseTypeWarnings';
 
 let published: TypeWarnings | undefined;
+let prepend = '';
 vi.mock('../../features/conductor/typeWarningsStore', () => ({
   useTypeWarnings: () => published,
+  getRunPrepend: () => prepend,
 }));
 vi.mock('./useActiveAceMode', () => ({ useActiveEvaluatorPath: () => 'evaluator' }));
 
@@ -75,5 +77,17 @@ describe('useTypeWarningsInEditor', () => {
     editor.session.text = 'x = 12\n';
     editor.emit('change');
     expect(editor.session.annotations).toEqual([]);
+  });
+
+  test('the prepend of the run is skipped', () => {
+    prepend = 'a = 1';
+    published = {
+      source: 'a = 1\nx = 1\n',
+      warnings: [{ ...warning, line: 2 }],
+    };
+    const editor = fakeEditor('x = 1\n');
+    run(editor);
+    expect(editor.session.annotations).toMatchObject([{ row: 0 }]);
+    prepend = '';
   });
 });

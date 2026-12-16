@@ -3,7 +3,12 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import { associateAutocompleteEvaluator } from './autocompleteModeStore';
-import { createTypeWarningsPublisher, useTypeWarnings } from './typeWarningsStore';
+import {
+  createTypeWarningsPublisher,
+  getRunPrepend,
+  recordRunPrepend,
+  useTypeWarnings,
+} from './typeWarningsStore';
 
 const publisherFor = (evaluatorPath: string) => {
   const tabService = {} as ITabService;
@@ -42,5 +47,14 @@ describe('type warnings store', () => {
     const { result } = renderHook(() => useTypeWarnings('store/c'));
     act(() => running.publish(warnings));
     expect(result.current).toBe(warnings);
+  });
+});
+
+describe('the prepend of a run', () => {
+  test('is the one that the latest run recorded', () => {
+    recordRunPrepend('a = 1');
+    expect(getRunPrepend()).toBe('a = 1');
+    recordRunPrepend('');
+    expect(getRunPrepend()).toBe('');
   });
 });

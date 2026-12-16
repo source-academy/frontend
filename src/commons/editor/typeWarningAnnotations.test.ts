@@ -29,7 +29,7 @@ describe('typeWarningAnnotations', () => {
     expect(typeWarningAnnotations(undefined, 'x = 1')).toEqual([]);
   });
 
-  test('a prepend that the editor does not show is skipped, and its warnings are not shown', () => {
+  test('the prepend of the run is skipped, and its warnings are not shown', () => {
     const prepended = {
       source: 'a = 1\nb = 2\nx: int = "a"\n',
       warnings: [
@@ -37,12 +37,22 @@ describe('typeWarningAnnotations', () => {
         { message: 'in program', line: 3, column: 9, endLine: 3, endColumn: 12 },
       ],
     };
-    expect(typeWarningAnnotations(prepended, 'x: int = "a"\n')).toEqual([
+    expect(typeWarningAnnotations(prepended, 'x: int = "a"\n', 'a = 1\nb = 2')).toEqual([
       { row: 0, column: 9, text: 'in program', type: 'warning' },
     ]);
   });
 
-  test('text that is only the end of a line of the checked program shows none', () => {
-    expect(typeWarningAnnotations(published, '"a"\nprint(x)\n')).toEqual([]);
+  test('a prepend that the run did not have is no match', () => {
+    const prepended = { source: 'a = 1\nx = 2\n', warnings: [] };
+    expect(typeWarningAnnotations(prepended, 'x = 2\n')).toEqual([]);
+    expect(typeWarningAnnotations(prepended, 'x = 2\n', 'a = 1')).toEqual([]);
+  });
+
+  test('deleting the first lines of the checked program shows none', () => {
+    const checked = {
+      source: 'x: str = "a"\nx + 1\n',
+      warnings: [{ message: 'w', line: 2, column: 0, endLine: 2, endColumn: 5 }],
+    };
+    expect(typeWarningAnnotations(checked, 'x + 1\n')).toEqual([]);
   });
 });

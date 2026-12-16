@@ -20,6 +20,20 @@ export type TypeWarnings = {
   readonly warnings: readonly TypeWarning[];
 };
 
+let runPrepend = '';
+
+/**
+ * The text that a run puts before the editor's program (the prepend of an assessment), which is part
+ * of what the evaluator checks: an editor holds the checked program only with it.
+ */
+export function recordRunPrepend(prepend: string): void {
+  runPrepend = prepend;
+}
+
+export function getRunPrepend(): string {
+  return runPrepend;
+}
+
 type Entry = { readonly published: TypeWarnings; readonly owner: symbol };
 
 const entries = new Map<string, Entry>();

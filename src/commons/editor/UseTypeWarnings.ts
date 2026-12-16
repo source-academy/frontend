@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { useTypeWarnings } from '../../features/conductor/typeWarningsStore';
+import { getRunPrepend, useTypeWarnings } from '../../features/conductor/typeWarningsStore';
 import type { EditorHook } from './Editor';
 import { typeWarningAnnotations } from './typeWarningAnnotations';
 import { useActiveEvaluatorPath } from './useActiveAceMode';
@@ -20,7 +20,9 @@ const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) =
       return;
     }
     const show = () => {
-      editor.session.setAnnotations(typeWarningAnnotations(published, editor.session.getValue()));
+      editor.session.setAnnotations(
+        typeWarningAnnotations(published, editor.session.getValue(), getRunPrepend()),
+      );
     };
     show();
     editor.on('changeSession', show);

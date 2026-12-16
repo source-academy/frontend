@@ -7,27 +7,23 @@ import type { TypeWarnings } from '../../features/conductor/typeWarningsStore';
  * program: the lines of a warning are lines of the checked text, so an edit (or another file) shows
  * none. A trailing newline is not a difference.
  *
- * The checked text may start with lines that are not in the editor (the prepend of an assessment):
- * the editor's text is then the end of it, from a line start, and the warnings in those lines are
- * not shown.
+ * A run may put `prepend` before the editor's text (the prepend of an assessment, joined with a
+ * newline): the checked text is then `prepend`, a newline and the editor's text, and the warnings in
+ * the lines of the prepend are not shown.
  */
 export function typeWarningAnnotations(
   published: TypeWarnings | undefined,
   code: string,
+  prepend = '',
 ): Ace.Annotation[] {
   if (!published) {
     return [];
   }
-  const checked = published.source.trimEnd();
-  const shown = code.trimEnd();
-  if (!checked.endsWith(shown)) {
+  const expected = prepend === '' ? code : `${prepend}\n${code}`;
+  if (published.source.trimEnd() !== expected.trimEnd()) {
     return [];
   }
-  const prefix = checked.slice(0, checked.length - shown.length);
-  if (prefix !== '' && !prefix.endsWith('\n')) {
-    return [];
-  }
-  const skipped = prefix.split('\n').length - 1;
+  const skipped = prepend === '' ? 0 : prepend.split('\n').length;
   return published.warnings
     .filter(warning => warning.line > skipped)
     .map(warning => ({
