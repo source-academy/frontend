@@ -122,6 +122,7 @@ function Playground(props: PlaygroundProps) {
     isRunning,
     output,
     replValue,
+    replHistory,
     sharedbConnected,
     isFolderModeEnabled,
     activeEditorTabIndex,
@@ -793,6 +794,7 @@ function Playground(props: PlaygroundProps) {
   const replProps = {
     output,
     replValue,
+    browseIndex: replHistory.browseIndex,
     handleReplEval,
     handleBrowseHistoryDown: replHandlers.handleBrowseHistoryDown,
     handleBrowseHistoryUp: replHandlers.handleBrowseHistoryUp,
