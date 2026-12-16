@@ -10,6 +10,7 @@ import ReactAce from 'react-ace/lib/ace';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 
 import { useActiveAceMode } from '../editor/useActiveAceMode';
+import { browseHistoryOrMove } from './replHistoryNavigation';
 // source mode and chapter imported in Editor.tsx
 
 export type ReplInputProps = {
@@ -32,8 +33,21 @@ export function ReplInput(props: ReplInputProps) {
 
   const { isDesktopBreakpoint } = useResponsive();
 
-  const execBrowseHistoryDown: () => void = props.handleBrowseHistoryDown;
-  const execBrowseHistoryUp: () => void = props.handleBrowseHistoryUp;
+  // The recalled entry is set through the value prop, which react-ace applies by restoring the
+  // old cursor position. After browsing, the cursor belongs at the end of the entry.
+  const cursorToEndAfterBrowse = useRef(false);
+
+  const browse = (editor: Ace.Editor, direction: 'up' | 'down') => {
+    const handler =
+      direction === 'up' ? props.handleBrowseHistoryUp : props.handleBrowseHistoryDown;
+    browseHistoryOrMove(editor, direction, () => {
+      cursorToEndAfterBrowse.current = true;
+      handler();
+      setTimeout(() => {
+        cursorToEndAfterBrowse.current = false;
+      }, 0);
+    });
+  };
   const execEvaluate = () => {
     props.handleReplEval();
     if (replInputBottom.current && !props.disableScrolling) {
@@ -57,6 +71,13 @@ export function ReplInput(props: ReplInputProps) {
       editor.on('blur', onBlur);
     }
   });
+
+  useEffect(() => {
+    if (cursorToEndAfterBrowse.current) {
+      cursorToEndAfterBrowse.current = false;
+      replInput.current?.editor.navigateFileEnd();
+    }
+  }, [props.replValue]);
 
   useEffect(() => {
     if (!replInputBottom.current || props.disableScrolling) {
@@ -99,7 +120,7 @@ export function ReplInput(props: ReplInputProps) {
               win: 'Down',
               mac: 'Down',
             },
-            exec: execBrowseHistoryDown,
+            exec: editor => browse(editor, 'down'),
           },
           {
             name: 'browseHistoryUp',
@@ -107,7 +128,7 @@ export function ReplInput(props: ReplInputProps) {
               win: 'Up',
               mac: 'Up',
             },
-            exec: execBrowseHistoryUp,
+            exec: editor => browse(editor, 'up'),
           },
           {
             name: 'evaluate',

@@ -1,0 +1,68 @@
+import { act, render } from '@testing-library/react';
+import type { Ace } from 'ace-builds';
+import { useState } from 'react';
+import { Provider } from 'react-redux';
+import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
+import { describe, expect, test } from 'vitest';
+
+import { ReplInput } from './ReplInput';
+
+const history = ['first\nsecond line', 'older'];
+
+function Harness({ initial }: { initial: string }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <ReplInput
+      handleBrowseHistoryUp={() => setValue(history[0])}
+      handleBrowseHistoryDown={() => {}}
+      handleReplValueChange={setValue}
+      handleReplEval={() => {}}
+      replValue={value}
+      replButtons={[]}
+      disableScrolling
+    />
+  );
+}
+
+const editorOf = (container: HTMLElement): Ace.Editor =>
+  (container.querySelector('.ace_editor') as unknown as { env: { editor: Ace.Editor } }).env.editor;
+
+describe('ReplInput', () => {
+  test('after browsing to an entry the cursor is at the end of its last line', () => {
+    const { container } = render(
+      <Provider store={mockInitialStore()}>
+        <Harness initial="x = 1" />
+      </Provider>,
+    );
+    const editor = editorOf(container);
+    editor.moveCursorTo(0, 0);
+
+    act(() => {
+      editor.commands.exec('browseHistoryUp', editor, undefined);
+    });
+
+    expect(editor.getValue()).toBe(history[0]);
+    expect(editor.getCursorPosition()).toEqual({ row: 1, column: 'second line'.length });
+  });
+
+  test('typing after a browse that changed nothing does not move the cursor to the end', async () => {
+    const { container } = render(
+      <Provider store={mockInitialStore()}>
+        <Harness initial="abc" />
+      </Provider>,
+    );
+    const editor = editorOf(container);
+    // Down with no history to browse: the value stays the same.
+    editor.moveCursorTo(0, 1);
+    act(() => {
+      editor.commands.exec('browseHistoryDown', editor, undefined);
+    });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    editor.moveCursorTo(0, 1);
+    await act(async () => {
+      editor.insert('Z');
+    });
+    expect(editor.getValue()).toBe('aZbc');
+    expect(editor.getCursorPosition().column).toBe(2);
+  });
+});
