@@ -5,12 +5,12 @@ import { useIsMac, useShortcutRows } from '../../editor/languageEditorCommands';
 import ControlButton from '../../ui/ControlButton';
 import ShortcutRows from './ShortcutRows';
 
-type ControlBarShortcutsButtonProps = {
+type Props = {
   /** Whether the editor binds the share hotkey, so that the list shows it. */
   withShare?: boolean;
 };
 
-function ControlBarShortcutsButton({ withShare = false }: ControlBarShortcutsButtonProps) {
+function ControlBarShortcutsButton({ withShare = false }: Props) {
   const { core, language } = useShortcutRows(withShare);
   const isMac = useIsMac();
 
