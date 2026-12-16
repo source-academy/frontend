@@ -214,16 +214,12 @@ async function loadWebPlugin(
   pluginId: string,
   tabService: DeferredConductorTabService,
   moduleLoaderPlugin: ModuleLoaderWebPlugin,
-  evaluatorPath: string,
 ): Promise<void> {
   if (!hostPlugin) {
     return;
   }
   const builtInPlugin = registry.get(pluginId);
   if (builtInPlugin) {
-    if (pluginId === WEB_PLUGIN_ID) {
-      associateAutocompleteEvaluator(tabService, evaluatorPath);
-    }
     hostPlugin.registerPlugin(builtInPlugin, tabService);
     return;
   }
@@ -250,11 +246,14 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
   let currentFiles: Record<string, string> = {};
   let hostPluginRef: BrowserHostPlugin | undefined = undefined;
   const tabService = new DeferredConductorTabService(path);
+  // Before any plugin loads: the built-in plugins that publish per evaluator (autocomplete, editor
+  // commands) find their evaluator through it, and either may be the first that the runner asks for.
+  associateAutocompleteEvaluator(tabService, path);
   const { hostPlugin, conduit, moduleLoaderPlugin } = createConductor(
     evaluatorUrl,
     async (fileName: string) => currentFiles[fileName],
     (pluginName: string) =>
-      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin, path),
+      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin),
   );
   hostPluginRef = hostPlugin;
 

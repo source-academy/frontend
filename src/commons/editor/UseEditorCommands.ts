@@ -107,6 +107,15 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
     sourceRef.current = source;
   }, [source]);
 
+  // False once the editor has gone: an answer that comes then is for nothing.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   // What a `highlight` effect marked, with the session that it was marked in.
   const markers = useRef<{ session: { removeMarker(id: number): void }; id: number }[]>([]);
   const clearMarkers = useCallback(() => {
@@ -149,8 +158,9 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
         return;
       }
 
-      // The answer is for the editor as it was asked: not for what is there now.
-      if (!request.isCurrent()) {
+      // The answer is for the editor as it was asked: not for what is there now, and not for an
+      // editor that has gone.
+      if (!mounted.current || reactAceRef.current?.editor !== editor || !request.isCurrent()) {
         tab?.close();
         return;
       }

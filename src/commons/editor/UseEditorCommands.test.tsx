@@ -319,6 +319,42 @@ describe('the commands of an evaluator that answers the analysis requests', () =
       expect(ace.selection.addRange).not.toHaveBeenCalled();
     });
 
+    test('is not acted on if the editor has gone when the evaluator answers, and the tab is closed', async () => {
+      const open = vi.spyOn(window, 'open');
+      const tab = { location: { href: '' }, close: vi.fn() };
+      open.mockImplementation(() => tab as unknown as Window);
+      const answer =
+        deferred<{ type: 'moveCursor'; position: { line: number; character: number } }[]>();
+      declared = {
+        commands: [
+          { id: 'jump', title: 'Jump', description: 'Jump.', keys: ['Mod-J'], opensPage: true },
+        ],
+        run: vi.fn(() => answer.promise),
+      };
+      const ace = fakeAce();
+      const { press, unmount } = setup(ace);
+
+      const pressing = press('language:jump');
+      unmount();
+      answer.resolve([{ type: 'moveCursor', position: { line: 0, character: 0 } }]);
+      await pressing;
+
+      expect(ace.editor.moveCursorToPosition).not.toHaveBeenCalled();
+      expect(tab.close).toHaveBeenCalled();
+      open.mockRestore();
+    });
+
+    test('is not acted on if the editor is another Ace editor by the time the evaluator answers', async () => {
+      const answer = deferred<AnalysisRange[]>();
+      analysis = analysisOf({ occurrences: vi.fn(() => answer.promise) });
+      const ace = fakeAce();
+      const modifying = setup(ace).press(MODIFY);
+      ace.ref.current = { editor: fakeAce().editor } as typeof ace.ref.current;
+      answer.resolve([range(0, 6, 7)]);
+      await modifying;
+      expect(ace.selection.addRange).not.toHaveBeenCalled();
+    });
+
     test('is not acted on if another evaluator is selected when the evaluator answers', async () => {
       const answer = deferred<AnalysisRange[]>();
       analysis = analysisOf({ occurrences: vi.fn(() => answer.promise) });
