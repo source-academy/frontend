@@ -1,12 +1,7 @@
-import {
-  analysisCommands,
-  type EditorCommandDescriptor,
-  toBindKey,
-} from '@sourceacademy/common-editor-commands';
+import { type EditorCommandDescriptor, toBindKey } from '@sourceacademy/common-editor-commands';
 import { require as acequire } from 'ace-builds/src-noconflict/ace';
 import { useMemo } from 'react';
 
-import { type AnalysisProvider, useAnalysisProvider } from '../../features/conductor/analysisStore';
 import {
   type EditorCommandsProvider,
   useEditorCommandsProvider,
@@ -17,32 +12,15 @@ import { useActiveEvaluatorPath } from './useActiveAceMode';
 /** Whether the editor takes the Mac's keys (Command) rather than Windows and Linux's (Ctrl). */
 export const useIsMac = (): boolean => Boolean(acequire('ace/lib/useragent').isMac);
 
-/** Whether the evaluator declares commands (as opposed to answering the analysis requests). */
-export function isDeclared(
-  source: EditorCommandsProvider | AnalysisProvider,
-): source is EditorCommandsProvider {
-  return 'run' in source;
-}
+const noCommands: readonly EditorCommandDescriptor[] = [];
 
-/**
- * What the selected evaluator offers the editor: the commands that it declares or, failing that,
- * its analysis, which has the three commands of the analysis requests (see
- * `createAnalysisCommandsProvider`). `undefined` source and no commands for an evaluator that
- * offers nothing.
- */
+/** What the selected evaluator offers the editor: the commands that it declares, if any. */
 export function useLanguageEditorCommands(): {
-  source: EditorCommandsProvider | AnalysisProvider | undefined;
+  provider: EditorCommandsProvider | undefined;
   commands: readonly EditorCommandDescriptor[];
 } {
-  const evaluatorPath = useActiveEvaluatorPath();
-  const declared = useEditorCommandsProvider(evaluatorPath);
-  const analysis = useAnalysisProvider(evaluatorPath);
-  const source = declared ?? analysis;
-  const commands = useMemo(
-    () => (declared ? declared.commands : analysis ? analysisCommands(analysis.capabilities) : []),
-    [declared, analysis],
-  );
-  return { source, commands };
+  const provider = useEditorCommandsProvider(useActiveEvaluatorPath());
+  return { provider, commands: provider?.commands ?? noCommands };
 }
 
 /** The keys that the editor's own commands use, which a language's commands may not take. */

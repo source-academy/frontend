@@ -2,18 +2,13 @@ import type { EditorCommandDescriptor } from '@sourceacademy/common-editor-comma
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { AnalysisProvider } from '../../features/conductor/analysisStore';
 import type { EditorCommandsProvider } from '../../features/conductor/editorCommandsStore';
 import { bindableKeys, useLanguageEditorCommands, useShortcutRows } from './languageEditorCommands';
 
 let declared: EditorCommandsProvider | undefined;
-let analysis: AnalysisProvider | undefined;
 vi.mock('./useActiveAceMode', () => ({ useActiveEvaluatorPath: () => 'evaluator' }));
 vi.mock('../../features/conductor/editorCommandsStore', () => ({
   useEditorCommandsProvider: () => declared,
-}));
-vi.mock('../../features/conductor/analysisStore', () => ({
-  useAnalysisProvider: () => analysis,
 }));
 
 const shout: EditorCommandDescriptor = {
@@ -23,16 +18,8 @@ const shout: EditorCommandDescriptor = {
   keys: ['Mod-Shift-U'],
 };
 
-const analysisOf = (): AnalysisProvider => ({
-  capabilities: { occurrences: true, definition: true, scope: true },
-  occurrences: async () => [],
-  definition: async () => null,
-  scope: async () => [],
-});
-
 beforeEach(() => {
   declared = undefined;
-  analysis = undefined;
 });
 
 describe('bindableKeys', () => {
@@ -54,28 +41,17 @@ describe('bindableKeys', () => {
 });
 
 describe('useLanguageEditorCommands', () => {
-  test('offers nothing for an evaluator that offers nothing', () => {
+  test('offers nothing for an evaluator that declares nothing', () => {
     const { result } = renderHook(() => useLanguageEditorCommands());
-    expect(result.current.source).toBeUndefined();
+    expect(result.current.provider).toBeUndefined();
     expect(result.current.commands).toEqual([]);
   });
 
-  test('the commands that the evaluator declares come before its analysis', () => {
-    analysis = analysisOf();
+  test('offers the commands that the evaluator declares', () => {
     declared = { commands: [shout], run: async () => [] };
     const { result } = renderHook(() => useLanguageEditorCommands());
-    expect(result.current.source).toBe(declared);
+    expect(result.current.provider).toBe(declared);
     expect(result.current.commands).toEqual([shout]);
-  });
-
-  test('an evaluator that answers the analysis requests has their three commands', () => {
-    analysis = analysisOf();
-    const { result } = renderHook(() => useLanguageEditorCommands());
-    expect(result.current.commands.map(command => command.id)).toEqual([
-      'bring-to-declaration',
-      'modify-occurrences',
-      'highlight-scope',
-    ]);
   });
 });
 
