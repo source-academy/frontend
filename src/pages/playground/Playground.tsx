@@ -774,7 +774,8 @@ function Playground(props: PlaygroundProps) {
     onSelectionChange: onSelectionChangeMethod,
     onLoad: isSicpEditor && props.prependLength ? onLoadMethod : undefined,
     handleEditorValueChange: onEditorValueChange,
-    handleEditorShare,
+    // On a mobile layout the Share button sits in the closed cog menu, so there is no popover to open
+    handleEditorShare: !isVscode && isMobileBreakpoint ? undefined : handleEditorShare,
     handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
     setUsers,
   };
