@@ -1,5 +1,8 @@
 import type { AnalysisRange } from '@sourceacademy/common-autocomplete';
-import type { EditorCommandDescriptor } from '@sourceacademy/common-editor-commands';
+import type {
+  EditorCommandDescriptor,
+  EditorCommandEffect,
+} from '@sourceacademy/common-editor-commands';
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -515,6 +518,71 @@ describe('the commands that an evaluator declares', () => {
       declared = declare([shout]);
       await setup(fakeAce()).press('language:shout');
       expect(open).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('that open the documentation', () => {
+    let open: ReturnType<typeof vi.spyOn>;
+    let tab: { location: { href: string }; close: ReturnType<typeof vi.fn> };
+    beforeEach(() => {
+      tab = { location: { href: '' }, close: vi.fn() };
+      open = vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window);
+    });
+    afterEach(() => open.mockRestore());
+
+    const bring = { ...shout, opensDocumentation: true };
+    const library = { type: 'support.function', value: 'display' };
+
+    test('open the tab at once for a name that has a page, and give it the page of the name', async () => {
+      const answer = deferred<{ type: 'openDocumentation'; name: string }[]>();
+      declared = declare([bring], { run: vi.fn(() => answer.promise) });
+      const pressing = setup(fakeAce('display(1);', { row: 0, column: 2 }, library)).press(
+        'language:shout',
+      );
+      expect(open).toHaveBeenCalledWith('', '_blank');
+      answer.resolve([{ type: 'openDocumentation', name: 'display' }]);
+      await pressing;
+      expect(tab.location.href).toBe('https://docs.example/global.html#display');
+      expect(tab.close).not.toHaveBeenCalled();
+    });
+
+    test('open the start of the documentation if no name is given', async () => {
+      declared = declare([bring], {
+        run: vi.fn(async (): Promise<EditorCommandEffect[]> => [{ type: 'openDocumentation' }]),
+      });
+      await setup(
+        fakeAce('const x = 1;', { row: 0, column: 1 }, { type: 'storage.type', value: 'const' }),
+      ).press('language:shout');
+      expect(tab.location.href).toBe('https://docs.example/');
+    });
+
+    test('open no tab for a name that has no page, and move the cursor as the evaluator says', async () => {
+      declared = declare([bring], {
+        run: vi.fn(async (): Promise<EditorCommandEffect[]> => [
+          { type: 'moveCursor', position: { line: 0, character: 6 } },
+        ]),
+      });
+      const ace = fakeAce();
+      await setup(ace).press('language:shout');
+      expect(open).not.toHaveBeenCalled();
+      expect(ace.editor.moveCursorToPosition).toHaveBeenCalled();
+    });
+
+    test('close the tab if the evaluator opens nothing', async () => {
+      declared = declare([bring], { run: vi.fn(async () => []) });
+      await setup(fakeAce('display(1);', { row: 0, column: 2 }, library)).press('language:shout');
+      expect(tab.close).toHaveBeenCalledTimes(1);
+    });
+
+    test('open the page as before if no tab could be opened ahead', async () => {
+      open.mockImplementationOnce(() => null);
+      declared = declare([bring], {
+        run: vi.fn(async (): Promise<EditorCommandEffect[]> => [
+          { type: 'openDocumentation', name: 'display' },
+        ]),
+      });
+      await setup(fakeAce('display(1);', { row: 0, column: 2 }, library)).press('language:shout');
+      expect(open).toHaveBeenLastCalledWith('https://docs.example/global.html#display');
     });
   });
 

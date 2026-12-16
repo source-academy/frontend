@@ -22,12 +22,20 @@ function documentationUrl(languageDocsUrl: string | undefined, token: Token): st
     return undefined;
   }
   if (/\bsupport.function\b/.test(token.type) || /\bbuiltinconsts\b/.test(token.type)) {
-    return `${languageDocsUrl}global.html#${token.value}`; // a builtin library name
+    return documentationPage(languageDocsUrl, token.value); // a builtin library name
   }
   if (/\bstorage.type\b/.test(token.type)) {
     return languageDocsUrl;
   }
   return undefined;
+}
+
+/** The page of the language's documentation for a name of its library, or its start. */
+function documentationPage(languageDocsUrl: string | undefined, name?: string): string | undefined {
+  if (!languageDocsUrl) {
+    return undefined;
+  }
+  return name ? `${languageDocsUrl}global.html#${name}` : languageDocsUrl;
 }
 
 /**
@@ -98,8 +106,11 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
       // The evaluator answers too late for a browser to let a page open a tab (it allows that for a
       // moment after a key press), so the tab is opened now, and either given the page or closed
       // when the answer is known.
-      const mayOpenPage =
-        command.opensPage && (provider.mayOpenPage?.(command.id, request.position) ?? true);
+      // A command that opens the documentation gets one only for a name that has a page; one that
+      // opens any page gets one unless its provider knows better.
+      const mayOpenPage = command.opensPage
+        ? (provider.mayOpenPage?.(command.id, request.position) ?? true)
+        : command.opensDocumentation === true && documentationUrlAt(request.position) !== undefined;
       const tab = mayOpenPage ? window.open('', '_blank') : null;
 
       let effects: EditorCommandEffect[];
@@ -145,14 +156,23 @@ const useEditorCommands: EditorHook = (_inProps, _outProps, reactAceRef) => {
             );
             break;
           case 'openUrl':
+          case 'openDocumentation': {
+            const url =
+              effect.type === 'openUrl'
+                ? effect.url
+                : documentationPage(documentationRef.current?.languageDocsUrl, effect.name);
+            if (!url) {
+              break;
+            }
             if (tab && !opened) {
-              tab.location.href = effect.url;
+              tab.location.href = url;
             } else {
               // The tab could not be reserved (a blocked popup, say): try as it was done before.
-              window.open(effect.url);
+              window.open(url);
             }
             opened = true;
             break;
+          }
         }
       }
       if (!opened) {
