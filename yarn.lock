@@ -3807,6 +3807,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@sourceacademy/common-editor-commands@npm:^0.0.1":
+  version: 0.0.1
+  resolution: "@sourceacademy/common-editor-commands@npm:0.0.1"
+  checksum: 10c0/de1cccafca70bab4fdf085cfbed0998a8524eca2921c209726f0bb005eaabdcb97c7adb55d843b0554f75565cbf210a26059a02533211fbec082e7c73d2b88fa
+  languageName: node
+  linkType: hard
+
 "@sourceacademy/common-tabs@npm:^0.2.0":
   version: 0.2.0
   resolution: "@sourceacademy/common-tabs@npm:0.2.0"
@@ -3861,6 +3868,17 @@ __metadata:
   peerDependencies:
     "@sourceacademy/conductor": ^0.8.0
   checksum: 10c0/c76034a357eb936df4d98e060aebb18838c3bd1367689f3d2109dbb0c2325898a4216bad90525a2e19b85e119337a406803d27558d69fcf8655a03c6b0964a4d
+  languageName: node
+  linkType: hard
+
+"@sourceacademy/web-editor-commands@npm:^0.0.1":
+  version: 0.0.1
+  resolution: "@sourceacademy/web-editor-commands@npm:0.0.1"
+  dependencies:
+    "@sourceacademy/common-editor-commands": "npm:^0.0.1"
+  peerDependencies:
+    "@sourceacademy/conductor": ^0.8.0
+  checksum: 10c0/3260c9fd349d446bd26605547053c5ed85e56c77a9042a739a0777225e7f3f4151ef39745dee6398dce3dd35ff4618783b6b44dd9898f90a0a7a0976f363d37c
   languageName: node
   linkType: hard
 
@@ -7634,12 +7652,14 @@ __metadata:
     "@rsdoctor/rspack-plugin": "npm:^1.5.18"
     "@sentry/react": "npm:^11.0.0"
     "@sourceacademy/common-autocomplete": "npm:^0.0.3"
+    "@sourceacademy/common-editor-commands": "npm:^0.0.1"
     "@sourceacademy/common-tabs": "npm:^0.2.0"
     "@sourceacademy/conductor": "npm:^0.8.3"
     "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.0"
     "@sourceacademy/sharedb-ace": "npm:2.1.1"
     "@sourceacademy/sling-client": "npm:^0.1.0"
     "@sourceacademy/web-autocomplete": "npm:^0.0.3"
+    "@sourceacademy/web-editor-commands": "npm:^0.0.1"
     "@sourceacademy/web-module-loader": "npm:^0.0.2"
     "@sourceacademy/web-test": "npm:^0.0.2"
     "@szhsin/react-menu": "npm:^4.0.0"
