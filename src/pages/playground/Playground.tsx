@@ -213,7 +213,7 @@ function Playground(props: PlaygroundProps) {
       return;
     }
     sessionId.current = initSession('playground', {
-      // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+      // TODO(#2455): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
       editorValue: editorTabs[0]?.value ?? '',
       chapter: languagePosition,
     });
@@ -384,7 +384,7 @@ function Playground(props: PlaygroundProps) {
   ]);
 
   const getEditorValue = useCallback(
-    // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+    // TODO(#2455): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
     () => store.getState().workspaces[workspaceLocation].editorTabs[0].value,
     [store, workspaceLocation],
   );

@@ -324,12 +324,12 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         break;
     }
 
-    // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+    // TODO(#2455): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
     handleEditorUpdateBreakpoints(0, []);
     handleUpdateCurrentAssessmentId(assessmentId, questionId);
     const resetWorkspaceOptions = assertType<WorkspaceState>()({
       autogradingResults: options.autogradingResults ?? [],
-      // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+      // TODO(#2455): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
       editorTabs: [
         {
           value: options.editorValue ?? '',
@@ -384,7 +384,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       }
     }
     if (options.editorValue) {
-      // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+      // TODO(#2455): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
       handleEditorValueChange(0, options.editorValue);
     } else {
       handleEditorValueChange(0, '');
@@ -431,7 +431,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   const onChangeMethod = useCallback(
     (newCode: string, delta: CodeDelta) => {
       handleUpdateHasUnsavedChanges?.(true);
-      // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+      // TODO(#2455): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
       handleEditorValueChange(0, newCode);
 
       const input: Input = {
@@ -513,7 +513,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     const isContestVoting = question?.type === QuestionTypes.voting;
     const isPublished = assessmentOverview?.isPublished;
     const handleContestEntryClick = (_submissionId: number, answer: string) => {
-      // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+      // TODO(#2455): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
       handleEditorValueChange(0, answer);
       // Hacky way to view the editor, might cause issues
       const breakpoints = editorTabs[0]?.breakpoints ?? [];
@@ -760,7 +760,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
           }
         }
       }
-      // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+      // TODO(#2455): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
       handleSave(question.id, editorTabs[0].value);
       setTimeout(() => {
         handleAssessmentFetch(props.assessmentId);
@@ -1009,7 +1009,7 @@ It is safe to close this window.`}
               label="Confirm"
               onClick={() => {
                 closeOverlay();
-                // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+                // TODO(#2455): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
                 handleEditorValueChange(
                   0,
                   (assessment!.questions[questionId] as IProgrammingQuestion).solutionTemplate,
