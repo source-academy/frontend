@@ -92,7 +92,6 @@ function GradingWorkspace(props: Props) {
   // The test cases run under the language of the submission shown (see gradingLanguage.ts).
   useSelectGradingLanguage(grading);
   const courseId = useAppSelector(state => state.session.courseId);
-  const llm_grading = useAppSelector(state => state.session.enableLlmGrading);
   const {
     autogradingResults,
     isFolderModeEnabled,
@@ -335,9 +334,19 @@ function GradingWorkspace(props: Props) {
         /* Render an editor with the xp given to the current question. */
         body: (
           <GradingEditor
+            // Remount for each question, so that a save still running for the previous question
+            // cannot write into this question's state
+            key={`${props.submissionId}-${questionId}`}
             answer_id={grading!.answers[questionId].id}
-            ai_comments={grading!.answers[questionId].ai_comments || []}
+            ai_comments={
+              grading!.answers[questionId].ai_comments || {
+                comments: [],
+                selectedIndices: [],
+                selectedEdits: {},
+              }
+            }
             solution={grading!.answers[questionId].question.solution}
+            assessmentId={grading!.assessment.id}
             questionId={grading!.answers[questionId].question.id}
             prompts={grading!.answers[questionId].prompts}
             submissionId={props.submissionId}
@@ -358,7 +367,10 @@ function GradingWorkspace(props: Props) {
                 ? [grading!.answers[questionId].student.username]
                 : grading!.answers[questionId].team!.map(member => member.username)
             }
-            is_llm={!!llm_grading && grading!.answers[questionId].question.type == 'programming'}
+            is_llm={
+              !!grading!.enable_llm_grading &&
+              grading!.answers[questionId].question.type == 'programming'
+            }
             comments={grading!.answers[questionId].grade.comments ?? ''}
             graderName={
               grading!.answers[questionId].grade.grader

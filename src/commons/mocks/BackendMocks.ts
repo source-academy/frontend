@@ -325,41 +325,62 @@ export function* mockBackendSaga(): SagaIterator {
     action: ReturnType<typeof actions.submitGrading | typeof actions.submitGradingAndContinue>,
   ): any {
     const role: Role = yield select((state: OverallState) => state.session.role!);
+    const { submissionId, questionId, xpAdjustment, comments, aiComments } = action.payload;
+
     if (role === Role.Student) {
-      return yield call(showWarningMessage, 'Only staff can submit answers.');
+      yield call(showWarningMessage, 'Only staff can submit answers.');
+      return false;
     }
 
-    const { submissionId, questionId, xpAdjustment, comments } = action.payload;
-    // Now, update the grade for the question in the Grading in the store
-    const grading: GradingQuery = yield select(
+    // Now, update the grade (and AI comment selection, if provided) in the store
+    const grading: GradingQuery | undefined = yield select(
       (state: OverallState) => state.session.gradings[submissionId],
     );
-    const newGrading = grading.answers.slice().map((gradingQuestion: GradingQuestion) => {
-      if (gradingQuestion.question.id === questionId) {
-        gradingQuestion.grade = {
-          xpAdjustment,
-          xp: gradingQuestion.grade.xp,
-          comments,
-          gradedAt: new Date().toISOString(),
-        };
-      }
-      return gradingQuestion;
-    });
-    yield put(
-      actions.updateGrading(submissionId, {
-        answers: newGrading,
-        assessment: grading.assessment,
-        enable_llm_grading: false,
-      }),
-    );
+    if (grading) {
+      const newGrading = grading.answers.map((gradingQuestion: GradingQuestion) => {
+        if (gradingQuestion.question.id === questionId) {
+          return {
+            ...gradingQuestion,
+            grade: {
+              ...gradingQuestion.grade,
+              xpAdjustment,
+              xp: gradingQuestion.grade.xp,
+              comments,
+              gradedAt: new Date().toISOString(),
+            },
+            ...(aiComments !== undefined
+              ? {
+                  ai_comments: {
+                    comments: gradingQuestion.ai_comments?.comments ?? [],
+                    selectedIndices: aiComments.selectedIndices,
+                    selectedEdits: aiComments.edits,
+                  },
+                }
+              : {}),
+          };
+        }
+        return gradingQuestion;
+      });
+      yield put(
+        actions.updateGrading(submissionId, {
+          answers: newGrading,
+          assessment: grading.assessment,
+          enable_llm_grading: grading.enable_llm_grading,
+        }),
+      );
+    }
     yield call(showSuccessMessage, 'Submitted!', 1000);
+    return true;
   };
 
   const sendGradeAndContinue = function* (
     action: ReturnType<typeof actions.submitGradingAndContinue>,
   ): any {
+    const didSave: boolean = yield* sendGrade(action);
+    if (!didSave) {
+      return;
+    }
     const { submissionId } = action.payload;
-    yield* sendGrade(action);
 
     const [currentQuestion, courseId] = yield select((state: OverallState) => [
       state.workspaces.grading.currentQuestion,

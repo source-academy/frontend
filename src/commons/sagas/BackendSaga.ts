@@ -618,80 +618,127 @@ const newBackendSagaOne = combineSagaHandlers({
     yield call(showSuccessMessage, 'Unpublish grading successful', BRIEF_NOTIFICATION_TIMEOUT_MS);
     yield put(actions.updateGradingOverviews({ count: totalPossibleEntries, data: newOverviews }));
   },
-  [SessionActions.submitGrading.type]: sendGrade,
+  [SessionActions.submitGrading.type]: sendGradeHandler,
   [SessionActions.submitGradingAndContinue.type]: sendGradeAndContinue,
 });
+
+function* sendGradeHandler(action: ReturnType<typeof actions.submitGrading>) {
+  yield* sendGrade(action);
+}
 
 function* sendGrade(
   action:
     | ReturnType<typeof actions.submitGrading>
     | ReturnType<typeof actions.submitGradingAndContinue>,
+  keepInFlightOnSuccess: boolean = false,
 ): any {
   const role: Role = yield select((state: OverallState) => state.session.role!);
+  const { submissionId, questionId, xpAdjustment, comments, aiComments } = action.payload;
+
   if (role === Role.Student) {
-    return yield call(showWarningMessage, 'Only staff can submit answers.');
+    yield call(showWarningMessage, 'Only staff can submit answers.');
+    return false;
   }
 
-  const { submissionId, questionId, xpAdjustment, comments } = action.payload;
-  const tokens: Tokens = yield selectTokens();
+  yield put(actions.setGradingSaveInFlight(submissionId, questionId, true));
+  let didSave = false;
 
-  const resp: Response | null = yield postGrading(
-    submissionId,
-    questionId,
-    xpAdjustment,
-    tokens,
-    comments,
-  );
-  if (!resp || !resp.ok) {
-    return yield handleResponseError(resp);
-  }
+  try {
+    const tokens: Tokens = yield selectTokens();
 
-  yield call(showSuccessMessage, 'Submitted!', BRIEF_NOTIFICATION_TIMEOUT_MS);
-
-  // Now, update the grade for the question in the Grading in the store
-  const grading: GradingQuery = yield select(
-    (state: OverallState) => state.session.gradings[submissionId],
-  );
-  const newGrading = grading.answers.slice().map((gradingQuestion: GradingQuestion) => {
-    if (gradingQuestion.question.id === questionId) {
-      gradingQuestion.grade = {
-        xpAdjustment,
-        xp: gradingQuestion.grade.xp,
-        comments,
-        gradedAt: new Date().toISOString(),
-      };
+    const resp: Response | null =
+      aiComments !== undefined
+        ? yield call(
+            postGrading,
+            submissionId,
+            questionId,
+            xpAdjustment,
+            tokens,
+            comments,
+            aiComments,
+          )
+        : yield call(postGrading, submissionId, questionId, xpAdjustment, tokens, comments);
+    if (!resp || !resp.ok) {
+      yield handleResponseError(resp);
+      return false;
     }
-    return gradingQuestion;
-  });
 
-  yield put(
-    actions.updateGrading(submissionId, {
-      answers: newGrading,
-      assessment: grading.assessment,
-      enable_llm_grading: false,
-    }),
-  );
+    yield call(showSuccessMessage, 'Submitted!', BRIEF_NOTIFICATION_TIMEOUT_MS);
+
+    // Now, update the grade (and AI comment selection, if provided) in the store
+    const grading: GradingQuery | undefined = yield select(
+      (state: OverallState) => state.session.gradings[submissionId],
+    );
+    if (grading) {
+      const newGrading = grading.answers.map((gradingQuestion: GradingQuestion) => {
+        if (gradingQuestion.question.id === questionId) {
+          return {
+            ...gradingQuestion,
+            grade: {
+              ...gradingQuestion.grade,
+              xpAdjustment,
+              xp: gradingQuestion.grade.xp,
+              comments,
+              gradedAt: new Date().toISOString(),
+            },
+            ...(aiComments !== undefined
+              ? {
+                  ai_comments: {
+                    comments: gradingQuestion.ai_comments?.comments ?? [],
+                    selectedIndices: aiComments.selectedIndices,
+                    selectedEdits: aiComments.edits,
+                  },
+                }
+              : {}),
+          };
+        }
+        return gradingQuestion;
+      });
+
+      yield put(
+        actions.updateGrading(submissionId, {
+          answers: newGrading,
+          assessment: grading.assessment,
+          enable_llm_grading: grading.enable_llm_grading,
+        }),
+      );
+    }
+
+    didSave = true;
+    return true;
+  } finally {
+    if (!didSave || !keepInFlightOnSuccess) {
+      yield put(actions.setGradingSaveInFlight(submissionId, questionId, false));
+    }
+  }
 }
 
 function* sendGradeAndContinue(action: ReturnType<typeof actions.submitGradingAndContinue>) {
-  yield* sendGrade(action);
+  const { submissionId, questionId } = action.payload;
+  const didSave: boolean = yield* sendGrade(action, true);
+  if (!didSave) {
+    return;
+  }
 
-  const { submissionId } = action.payload;
-  const [currentQuestion, courseId]: [number | undefined, number] = yield select(
-    (state: OverallState) => [state.workspaces.grading.currentQuestion, state.session.courseId!],
-  );
+  try {
+    const [currentQuestion, courseId]: [number | undefined, number] = yield select(
+      (state: OverallState) => [state.workspaces.grading.currentQuestion, state.session.courseId!],
+    );
 
-  /**
-   * Move to next question for grading: this only works because the
-   * SUBMIT_GRADING_AND_CONTINUE Redux action is currently only
-   * used in the Grading Workspace
-   *
-   * If the questionId is out of bounds, the componentDidUpdate callback of
-   * GradingWorkspace will cause a redirect back to '/academy/grading'
-   */
-  yield routerNavigate(
-    `/courses/${courseId}/grading/${submissionId}/${(currentQuestion || 0) + 1}`,
-  );
+    /**
+     * Move to next question for grading: this only works because the
+     * SUBMIT_GRADING_AND_CONTINUE Redux action is currently only
+     * used in the Grading Workspace
+     *
+     * If the questionId is out of bounds, the componentDidUpdate callback of
+     * GradingWorkspace will cause a redirect back to '/academy/grading'
+     */
+    yield routerNavigate(
+      `/courses/${courseId}/grading/${submissionId}/${(currentQuestion || 0) + 1}`,
+    );
+  } finally {
+    yield put(actions.setGradingSaveInFlight(submissionId, questionId, false));
+  }
 }
 
 const newBackendSagaTwo = combineSagaHandlers({

@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 import type { Tokens } from '../application/types/SessionTypes';
 import { useAppSelector } from './useAppSelector';
 
@@ -15,8 +17,12 @@ type UseTokens = {
 export const useTokens: UseTokens = ({ throwWhenEmpty = true } = {}) => {
   const accessToken = useAppSelector(state => state.session.accessToken);
   const refreshToken = useAppSelector(state => state.session.refreshToken);
+  const tokens = useMemo(
+    () => ({ accessToken, refreshToken }) as Tokens,
+    [accessToken, refreshToken],
+  );
   if (throwWhenEmpty && (!accessToken || !refreshToken)) {
     throw new Error('No access token or refresh token found');
   }
-  return { accessToken, refreshToken } as Tokens;
+  return tokens;
 };

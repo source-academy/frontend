@@ -59,6 +59,14 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
     .addCase(SessionActions.updateGrading, (state, action) => {
       state.gradings[action.payload.submissionId] = action.payload.grading;
     })
+    .addCase(SessionActions.setGradingSaveInFlight, (state, action) => {
+      const key = `${action.payload.submissionId}-${action.payload.questionId}`;
+      if (action.payload.inFlight) {
+        state.savingGradings[key] = true;
+      } else {
+        delete state.savingGradings[key];
+      }
+    })
     .addCase(SessionActions.updateGradingOverviews, (state, action) => {
       state.gradingOverviews = action.payload;
     })

@@ -38,6 +38,7 @@ export type SessionState = {
   readonly enableAchievements?: boolean;
   readonly enableLlmGrading?: boolean;
   readonly enablePixelbot?: boolean;
+  readonly hasLlmContent?: boolean;
   readonly llmModel?: string;
   readonly llmApiUrl?: string;
   readonly llmCourseLevelPrompt?: string;
@@ -56,6 +57,9 @@ export type SessionState = {
   readonly assessmentConfigurations?: AssessmentConfiguration[];
   readonly userCourseRegistrations?: AdminPanelCourseRegistration[];
 
+  readonly llmInputCost?: number | null;
+  readonly llmOutputCost?: number | null;
+
   // For research data collection
   readonly agreedToResearch?: boolean | null;
   readonly sessionId: number;
@@ -67,12 +71,18 @@ export type SessionState = {
   readonly teamFormationOverview?: TeamFormationOverview;
   readonly teamFormationOverviews?: TeamFormationOverview[];
   readonly gradings: { [id: number]: GradingQuery };
+  readonly savingGradings: Record<string, boolean>;
   readonly notifications: Notification[];
   readonly googleUser?: string;
   readonly githubOctokitObject: { octokit: Octokit | undefined };
   readonly githubAccessToken?: string;
   readonly remoteExecutionDevices?: Device[];
   readonly remoteExecutionSession?: DeviceSession;
+};
+
+export type GradingAiCommentsPayload = {
+  selectedIndices: number[];
+  edits: Record<number, string>;
 };
 
 export type Tokens = {
@@ -114,6 +124,7 @@ export type CourseConfiguration = {
   enableAchievements: boolean;
   enableLlmGrading?: boolean;
   enablePixelbot?: boolean;
+  hasLlmContent?: boolean;
   enableOverallLeaderboard: boolean;
   enableContestLeaderboard: boolean;
   topLeaderboardDisplay: number;
@@ -128,6 +139,9 @@ export type CourseConfiguration = {
   pixelbotRoutingPrompt?: string;
   pixelbotAnswerPrompt?: string;
   feedbackUrl?: string;
+  //For llm token consumption calc
+  llmInputCost?: number | null;
+  llmOutputCost?: number | null;
 };
 
 export type AdminPanelCourseRegistration = {

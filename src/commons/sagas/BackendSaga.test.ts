@@ -61,6 +61,7 @@ import {
   postAssessment,
   postAuth,
   postCreateCourse,
+  postGrading,
   postReautogradeAnswer,
   postReautogradeSubmission,
   putAssessmentConfigs,
@@ -145,6 +146,8 @@ const mockCourseConfiguration1: CourseConfiguration = {
   enableAchievements: true,
   enableOverallLeaderboard: true,
   enableContestLeaderboard: true,
+  enableLlmGrading: false,
+  hasLlmContent: false,
   topLeaderboardDisplay: 100,
   topContestLeaderboardDisplay: 10,
   sourceChapter: 1,
@@ -179,6 +182,8 @@ const mockCourseConfiguration2: CourseConfiguration = {
   enableContestLeaderboard: true,
   topLeaderboardDisplay: 100,
   topContestLeaderboardDisplay: 10,
+  enableLlmGrading: true,
+  hasLlmContent: true,
   sourceChapter: 4,
   moduleHelpText: 'Help text',
   assetsPrefix: '',
@@ -451,6 +456,35 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
           { user, courseRegistration, courseConfiguration, assessmentConfigurations },
         ],
       ])
+      .dispatch({ type: SessionActions.fetchUserAndCourse.type, payload: true })
+      .silentRun();
+  });
+
+  test('regression: initial fetchUserAndCourse stores hasLlmContent so navbar conditions are correct before visiting admin pages', () => {
+    const courseConfigurationWithLlm = {
+      ...mockCourseConfiguration2,
+      enableLlmGrading: true,
+      hasLlmContent: true,
+    };
+
+    return expectSaga(BackendSaga)
+      .withState({ session: mockTokens })
+      .provide([
+        [
+          call(getUser, mockTokens),
+          {
+            user,
+            courseRegistration,
+            courseConfiguration: courseConfigurationWithLlm,
+            assessmentConfigurations,
+          },
+        ],
+      ])
+      .call(getUser, mockTokens)
+      .put(SessionActions.setUser(user))
+      .put(SessionActions.setCourseRegistration(courseRegistration))
+      .put(SessionActions.setCourseConfiguration(courseConfigurationWithLlm))
+      .put(SessionActions.setAssessmentConfigurations(assessmentConfigurations))
       .dispatch({ type: SessionActions.fetchUserAndCourse.type, payload: true })
       .silentRun();
   });
@@ -952,6 +986,190 @@ describe('Test SUBMIT_ASSESSMENT action', () => {
     return expect(mockStates.session.assessmentOverviews[0].status).not.toEqual(
       AssessmentStatuses.submitted,
     );
+  });
+});
+
+describe('Test SUBMIT_GRADING_AND_CONTINUE action', () => {
+  const submissionId = 999;
+  const questionId = 1234;
+  const xpAdjustment = 10;
+  const comments = 'saved comments';
+
+  const mockStateWithGrading = {
+    ...mockStates,
+    session: {
+      ...mockStates.session,
+      role: Role.Staff,
+      gradings: {
+        [submissionId]: {
+          answers: [
+            {
+              question: { id: questionId },
+              grade: { xpAdjustment: 0, xp: 80, comments: '', gradedAt: '' },
+            },
+          ],
+          assessment: mockAssessment,
+        },
+      },
+    },
+    workspaces: {
+      ...mockStates.workspaces,
+      grading: { currentQuestion: 1 },
+    },
+  } as any;
+
+  test('navigates only after successful save', () => {
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        element: null,
+      },
+    ]);
+
+    return expectSaga(BackendSaga)
+      .withState({ ...mockStateWithGrading, router })
+      .provide([
+        [call(postGrading, submissionId, questionId, xpAdjustment, mockTokens, comments), okResp],
+      ])
+      .call(postGrading, submissionId, questionId, xpAdjustment, mockTokens, comments)
+      .call(showSuccessMessage, 'Submitted!', 1000)
+      .dispatch(
+        SessionActions.submitGradingAndContinue(submissionId, questionId, xpAdjustment, comments),
+      )
+      .silentRun()
+      .then(() => {
+        expect(router.state.location.pathname).toBe('/courses/1/grading/999/2');
+      });
+  });
+
+  test('does not navigate when save fails', () => {
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        element: null,
+      },
+    ]);
+
+    return expectSaga(BackendSaga)
+      .withState({ ...mockStateWithGrading, router })
+      .provide([
+        [call(postGrading, submissionId, questionId, xpAdjustment, mockTokens, comments), null],
+      ])
+      .call(postGrading, submissionId, questionId, xpAdjustment, mockTokens, comments)
+      .dispatch(
+        SessionActions.submitGradingAndContinue(submissionId, questionId, xpAdjustment, comments),
+      )
+      .silentRun()
+      .then(() => {
+        expect(router.state.location.pathname).toBe('/');
+      });
+  });
+
+  test('passes aiComments to postGrading, updates store immutably, and clears in-flight state', () => {
+    const router = createMemoryRouter([{ path: '/', element: null }]);
+    const aiComments = { selectedIndices: [0, 2], edits: { 2: 'edited suggestion' } };
+    const originalAnswer = Object.freeze({
+      question: { id: questionId },
+      grade: Object.freeze({ xpAdjustment: 0, xp: 80, comments: '', gradedAt: '' }),
+      ai_comments: Object.freeze({
+        comments: ['Suggestion 0', 'Suggestion 1', 'Suggestion 2'],
+        selectedIndices: [],
+        selectedEdits: {},
+      }),
+    });
+    const frozenState = {
+      ...mockStateWithGrading,
+      router,
+      session: {
+        ...mockStateWithGrading.session,
+        gradings: {
+          [submissionId]: {
+            answers: [originalAnswer],
+            assessment: mockAssessment,
+            enable_llm_grading: true,
+          },
+        },
+      },
+    };
+
+    return expectSaga(BackendSaga)
+      .withState(frozenState)
+      .provide([
+        [
+          call(
+            postGrading,
+            submissionId,
+            questionId,
+            xpAdjustment,
+            mockTokens,
+            comments,
+            aiComments,
+          ),
+          okResp,
+        ],
+      ])
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, true))
+      .call(postGrading, submissionId, questionId, xpAdjustment, mockTokens, comments, aiComments)
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, false))
+      .dispatch(
+        SessionActions.submitGradingAndContinue(
+          submissionId,
+          questionId,
+          xpAdjustment,
+          comments,
+          aiComments,
+        ),
+      )
+      .silentRun()
+      .then(({ effects }) => {
+        const updateAction = effects.put.find(
+          effect => effect.payload.action.type === SessionActions.updateGrading.type,
+        )?.payload.action;
+        expect(updateAction.payload.grading.answers[0].ai_comments).toEqual({
+          comments: ['Suggestion 0', 'Suggestion 1', 'Suggestion 2'],
+          selectedIndices: [0, 2],
+          selectedEdits: { 2: 'edited suggestion' },
+        });
+        expect(router.state.location.pathname).toBe('/courses/1/grading/999/2');
+      });
+  });
+
+  test('clears in-flight state and does not update store when save with aiComments fails', () => {
+    const router = createMemoryRouter([{ path: '/', element: null }]);
+    const aiComments = { selectedIndices: [0], edits: {} };
+
+    return expectSaga(BackendSaga)
+      .withState({ ...mockStateWithGrading, router })
+      .provide([
+        [
+          call(
+            postGrading,
+            submissionId,
+            questionId,
+            xpAdjustment,
+            mockTokens,
+            comments,
+            aiComments,
+          ),
+          null,
+        ],
+      ])
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, true))
+      .not.put.actionType(SessionActions.updateGrading.type)
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, false))
+      .dispatch(
+        SessionActions.submitGradingAndContinue(
+          submissionId,
+          questionId,
+          xpAdjustment,
+          comments,
+          aiComments,
+        ),
+      )
+      .silentRun()
+      .then(() => {
+        expect(router.state.location.pathname).toBe('/');
+      });
   });
 });
 
