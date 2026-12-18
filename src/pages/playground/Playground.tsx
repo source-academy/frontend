@@ -45,6 +45,7 @@ import ControlBarEvalButton from '../../commons/controlBar/ControlBarEvalButton'
 import ControlBarGoogleDriveButtons from '../../commons/controlBar/ControlBarGoogleDriveButtons';
 import ControlBarSessionButtons from '../../commons/controlBar/ControlBarSessionButton';
 import ControlBarShareButton from '../../commons/controlBar/ControlBarShareButton';
+import ControlBarShortcutsButton from '../../commons/controlBar/controlBarShortcutsButton/ControlBarShortcutsButton';
 import ControlBarToggleFolderModeButton from '../../commons/controlBar/ControlBarToggleFolderModeButton';
 import ControlBarGitHubButtons from '../../commons/controlBar/github/ControlBarGitHubButtons';
 import { type NormalEditorContainerProps } from '../../commons/editor/EditorContainer';
@@ -122,6 +123,7 @@ function Playground(props: PlaygroundProps) {
     isRunning,
     output,
     replValue,
+    replHistory,
     sharedbConnected,
     isFolderModeEnabled,
     activeEditorTabIndex,
@@ -424,6 +426,13 @@ function Playground(props: PlaygroundProps) {
   const selectedEvaluatorId = useAppSelector(state => state.languageDirectory.selectedEvaluatorId);
   const languageDirectory = useAppSelector(state => state.languageDirectory);
 
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const handleEditorShare = useCallback(() => {
+    dispatch(generateLzString());
+    dispatch(resetShareLink());
+    setIsShareOpen(true);
+  }, [dispatch]);
+
   const shareButton = useMemo(() => {
     const qs = isSicpEditor
       ? Links.playground +
@@ -438,6 +447,8 @@ function Playground(props: PlaygroundProps) {
         queryString={qs}
         shareLink={shareLink}
         isSicp={isSicpEditor}
+        isOpen={isShareOpen}
+        onOpenChange={setIsShareOpen}
         key="share"
       />
     );
@@ -448,6 +459,7 @@ function Playground(props: PlaygroundProps) {
     languageDirectory,
     queryString,
     shareLink,
+    isShareOpen,
   ]);
 
   // Language Directory's foldersEnabled (defaults to true when the field is
@@ -764,6 +776,8 @@ function Playground(props: PlaygroundProps) {
     onSelectionChange: onSelectionChangeMethod,
     onLoad: isSicpEditor && props.prependLength ? onLoadMethod : undefined,
     handleEditorValueChange: onEditorValueChange,
+    // On a mobile layout the Share button sits in the closed cog menu, so there is no popover to open
+    handleEditorShare: !isVscode && isMobileBreakpoint ? undefined : handleEditorShare,
     handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
     setUsers,
   };
@@ -781,6 +795,7 @@ function Playground(props: PlaygroundProps) {
   const replProps = {
     output,
     replValue,
+    browseIndex: replHistory.browseIndex,
     handleReplEval,
     handleBrowseHistoryDown: replHandlers.handleBrowseHistoryDown,
     handleBrowseHistoryUp: replHandlers.handleBrowseHistoryUp,
@@ -824,6 +839,7 @@ function Playground(props: PlaygroundProps) {
       editorButtons: [
         autorunButtons,
         shareButton,
+        <ControlBarShortcutsButton withShare key="shortcuts" />,
         chapterSelectButton,
         isSicpEditor ? null : sessionButtons,
         toggleFolderModeButton,

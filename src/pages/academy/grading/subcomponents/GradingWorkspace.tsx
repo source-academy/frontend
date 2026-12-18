@@ -101,6 +101,7 @@ function GradingWorkspace(props: Props) {
     isRunning,
     output,
     replValue,
+    replHistory,
     currentSubmission: storedSubmissionId,
     currentQuestion: storedQuestionId,
     versionHistory,
@@ -570,6 +571,7 @@ function GradingWorkspace(props: Props) {
       handleReplValueChange: handleReplValueChange,
       output: output,
       replValue: replValue,
+      browseIndex: replHistory.browseIndex,
       replButtons: replButtons(),
     },
   };

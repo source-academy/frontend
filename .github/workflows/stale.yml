@@ -1,0 +1,50 @@
+name: Stale
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      debug-only:
+        description: Only log what would happen, without commenting, labelling or closing
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v11
+        with:
+          debug-only: ${{ inputs.debug-only || false }}
+          operations-per-run: 200
+          # A pull request idle for six months is nudged, and closed a month later. A closed
+          # pull request can be reopened, and its branch is never deleted by this workflow.
+          days-before-pr-stale: 180
+          days-before-pr-close: 30
+          stale-pr-label: stale
+          stale-pr-message: >
+            Thank you for this. It has been open for a while and the base has moved on. Is it
+            still wanted? If so, could you rebase it (or tell us what is blocking you)? If we do
+            not hear back in 30 days we will close it with a pointer, and you can reopen it at any
+            time.
+          close-pr-message: >
+            Closing after no activity. Thank you for the work; this pull request can be reopened
+            at any time, and the branch has not been deleted.
+          # An issue idle for a year is nudged, and closed a month later.
+          days-before-issue-stale: 365
+          days-before-issue-close: 30
+          stale-issue-label: stale
+          exempt-issue-labels: good first issue,help wanted,good project,pinned,dependencies
+          stale-issue-message: >
+            This issue has had no activity for a year. Does it still stand? A comment saying so
+            keeps it open. If we do not hear back in 30 days we will close it, and you can reopen
+            it at any time. (Issues labelled "good first issue", "help wanted" or "pinned" are
+            never closed this way.)
+          close-issue-message: >
+            Closing after no activity. If this still applies, please reopen it with a short note.

@@ -79,4 +79,22 @@ describe('ControlBarShareButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     expect(input).toHaveValue(props.queryString);
   });
+
+  test('can be opened and closed by its parent, e.g. from a hotkey', async () => {
+    const props = shareProps();
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <ControlBarShareButton {...props} isOpen={false} onOpenChange={onOpenChange} />,
+    );
+    expect(screen.queryByPlaceholderText('custom string (optional)')).not.toBeInTheDocument();
+
+    rerender(<ControlBarShareButton {...props} isOpen onOpenChange={onOpenChange} />);
+    expect(await screen.findByPlaceholderText('custom string (optional)')).toBeInTheDocument();
+
+    // Blueprint ignores untrusted clicks (all test clicks) on an open popover's button, so only
+    // closing from outside can be checked here
+    onOpenChange.mockClear();
+    fireEvent.mouseDown(document.body);
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+  });
 });

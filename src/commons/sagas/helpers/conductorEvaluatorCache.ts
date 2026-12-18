@@ -1,4 +1,5 @@
 import { WEB_PLUGIN_ID } from '@sourceacademy/common-autocomplete';
+import { WEB_PLUGIN_ID as EDITOR_COMMANDS_WEB_PLUGIN_ID } from '@sourceacademy/common-editor-commands';
 import type { IConduit } from '@sourceacademy/conductor/conduit';
 import { PluginType } from '@sourceacademy/language-directory';
 import { ModuleLoaderWebPlugin } from '@sourceacademy/web-module-loader';
@@ -12,8 +13,10 @@ import type AutoCompletePlugin from '../../../features/conductor/AutocompletePlu
 import type { BrowserHostPlugin } from '../../../features/conductor/BrowserHostPlugin';
 import { createConductor } from '../../../features/conductor/createConductor';
 import { DeferredConductorTabService } from '../../../features/conductor/deferredConductorTabService';
+import type EditorCommandsPlugin from '../../../features/conductor/EditorCommandsPlugin';
 import { importAndRegisterWebPlugin } from '../../../features/conductor/importExternalWebPlugin';
 import { registry } from '../../../features/conductor/Registry';
+import TypeWarningsPlugin from '../../../features/conductor/TypeWarningsPlugin';
 import type { OverallState } from '../../application/ApplicationTypes';
 import { store } from '../../application/store';
 import sideContentManager from '../../sideContent/SideContentManager';
@@ -29,6 +32,8 @@ type PreparedConductor = {
   conduit: IConduit;
   tabService: DeferredConductorTabService;
   moduleLoaderPlugin: ModuleLoaderWebPlugin;
+  /** The type warnings plugins that this conductor's runner asked for, to dispose of on release. */
+  typeWarningsPlugins: TypeWarningsPlugin[];
   setFiles: (files: Record<string, string>) => void;
   // Allocation transfers the live conduit to a REPL session. It may keep executing chunks,
   // but must never be allocated again. Tabs can outlive that session until this resource is released.
@@ -124,7 +129,7 @@ async function fetchEvaluatorObjectUrl(path: string): Promise<string> {
 }
 
 /**
- * Releases the worker, blob URL, and autocomplete plugin exactly once. A REPL session may
+ * Releases the worker, blob URL, and the autocomplete and editor commands plugins exactly once. A REPL session may
  * already have terminated the conduit; that does not prevent releasing the other resources.
  * Tab ownership is handled separately by terminatePreparedConductor.
  */
@@ -142,6 +147,16 @@ function releasePreparedConductor(conductor: PreparedConductor): void {
     // not registered on this conductor instance; nothing to dispose
   }
   autocompletePlugin?.dispose();
+  try {
+    (
+      conductor.conduit.lookupPlugin(EDITOR_COMMANDS_WEB_PLUGIN_ID) as EditorCommandsPlugin
+    ).dispose();
+  } catch {
+    // the evaluator never loaded the editor commands plugin
+  }
+  // Not through lookupPlugin, which throws once the REPL session has terminated the conduit.
+  conductor.typeWarningsPlugins.forEach(plugin => plugin.dispose());
+  conductor.typeWarningsPlugins.length = 0;
   try {
     conductor.conduit.terminate();
   } catch {
@@ -205,17 +220,17 @@ async function loadWebPlugin(
   pluginId: string,
   tabService: DeferredConductorTabService,
   moduleLoaderPlugin: ModuleLoaderWebPlugin,
-  evaluatorPath: string,
+  typeWarningsPlugins: TypeWarningsPlugin[],
 ): Promise<void> {
   if (!hostPlugin) {
     return;
   }
   const builtInPlugin = registry.get(pluginId);
   if (builtInPlugin) {
-    if (pluginId === WEB_PLUGIN_ID) {
-      associateAutocompleteEvaluator(tabService, evaluatorPath);
+    const plugin = hostPlugin.registerPlugin(builtInPlugin, tabService);
+    if (plugin instanceof TypeWarningsPlugin) {
+      typeWarningsPlugins.push(plugin);
     }
-    hostPlugin.registerPlugin(builtInPlugin, tabService);
     return;
   }
   const url = await resolveWebPluginUrl(pluginId, moduleLoaderPlugin);
@@ -241,15 +256,20 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
   let currentFiles: Record<string, string> = {};
   let hostPluginRef: BrowserHostPlugin | undefined = undefined;
   const tabService = new DeferredConductorTabService(path);
+  const typeWarningsPlugins: TypeWarningsPlugin[] = [];
+  // Before any plugin loads: the built-in plugins that publish per evaluator (autocomplete, editor
+  // commands) find their evaluator through it, and either may be the first that the runner asks for.
+  associateAutocompleteEvaluator(tabService, path);
   const { hostPlugin, conduit, moduleLoaderPlugin } = createConductor(
     evaluatorUrl,
     async (fileName: string) => currentFiles[fileName],
     (pluginName: string) =>
-      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin, path),
+      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin, typeWarningsPlugins),
   );
   hostPluginRef = hostPlugin;
 
   return {
+    typeWarningsPlugins,
     path,
     evaluatorUrl,
     hostPlugin,
