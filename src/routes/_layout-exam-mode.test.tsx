@@ -1,0 +1,92 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import disableDevtool from 'disable-devtool';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router';
+import SessionActions from 'src/commons/application/actions/SessionActions';
+import { Role } from 'src/commons/application/ApplicationTypes';
+import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
+import { beforeEach, expect, test, vi } from 'vitest';
+
+import { Component as RootLayout } from './_layout';
+
+vi.mock('disable-devtool', () => ({ default: vi.fn() }));
+vi.mock(
+  '../commons/navigationBar/NavigationBar',
+  () => import('src/commons/utils/__fixtures__/EmptyComponent'),
+);
+
+beforeEach(() => {
+  vi.mocked(disableDevtool).mockClear();
+  window.localStorage.clear();
+});
+
+function renderExam(isPaused = false, enableExamMode = true, role = Role.Student) {
+  const store = mockInitialStore({ session: { isPaused, enableExamMode, role } });
+  const dispatch = vi.spyOn(store, 'dispatch');
+  const view = render(
+    <Provider store={store}>
+      <MemoryRouter>
+        <RootLayout />
+      </MemoryRouter>
+    </Provider>,
+  );
+  const pauseRequests = () =>
+    dispatch.mock.calls.filter(([action]) => action.type === SessionActions.pauseUser.type);
+  const detect = () =>
+    act(() => {
+      const options = vi.mocked(disableDevtool).mock.calls.at(-1)?.[0];
+      options!.ondevtoolopen!(1, vi.fn());
+    });
+
+  return { ...view, dispatch, pauseRequests, detect };
+}
+
+test('restores a persisted pause after refresh without reporting a new detection', () => {
+  const { pauseRequests } = renderExam(true);
+
+  expect(screen.getByText('Source Academy Paused')).toBeInTheDocument();
+  expect(pauseRequests()).toHaveLength(0);
+});
+
+test('reports every detector callback even before a pause request is acknowledged', () => {
+  const { detect, pauseRequests } = renderExam();
+
+  detect();
+  expect(screen.getByText('Source Academy Paused')).toBeInTheDocument();
+  detect();
+  expect(pauseRequests()).toHaveLength(2);
+});
+
+test('reports actual detections while already paused', () => {
+  const { detect, pauseRequests } = renderExam(true);
+
+  detect();
+  detect();
+  expect(pauseRequests()).toHaveLength(2);
+});
+
+test('reports tab visibility changes without pausing', () => {
+  const { dispatch, pauseRequests } = renderExam();
+  const visibility = vi.spyOn(document, 'visibilityState', 'get');
+
+  visibility.mockReturnValue('hidden');
+  fireEvent(document, new Event('visibilitychange'));
+  expect(dispatch).toHaveBeenCalledWith(SessionActions.reportFocusLost());
+
+  dispatch.mockClear();
+  visibility.mockReturnValue('visible');
+  fireEvent(document, new Event('visibilitychange'));
+  expect(dispatch).toHaveBeenCalledWith(SessionActions.reportFocusRegain());
+  expect(pauseRequests()).toHaveLength(0);
+  visibility.mockRestore();
+});
+
+test.each([
+  [false, Role.Student],
+  [true, Role.Staff],
+])('does not monitor outside a student exam (%s, %s)', (enabled, role) => {
+  const { pauseRequests } = renderExam(false, enabled, role);
+
+  expect(disableDevtool).not.toHaveBeenCalled();
+  expect(pauseRequests()).toHaveLength(0);
+});

@@ -1,5 +1,5 @@
 import disableDevtool from 'disable-devtool';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
@@ -44,7 +44,6 @@ function RootLayout() {
   );
   const [pauseAcademy, setPauseAcademy] = useState(false);
   const [pauseAcademyReason, setPauseAcademyReason] = useState('');
-  const hasSentPauseUserRequest = useRef(false);
 
   // Effect to fetch the latest user info and course configurations from the backend on refresh,
   // if the user was previously logged in
@@ -146,22 +145,19 @@ function RootLayout() {
     const showPauseAcademyOverlay = (reason: string) => {
       setPauseAcademy(true);
       setPauseAcademyReason(reason);
-      if (!hasSentPauseUserRequest.current) {
-        dispatch(SessionActions.pauseUser());
-        hasSentPauseUserRequest.current = true;
-      }
     };
 
     dispatch(SessionActions.reportFocusRegain());
 
     if (isPaused) {
       showPauseAcademyOverlay('Browser was refreshed when Source Academy was paused');
-    } else {
-      hasSentPauseUserRequest.current = false;
     }
 
     disableDevtool({
-      ondevtoolopen: () => showPauseAcademyOverlay('Developer tools detected'),
+      ondevtoolopen: () => {
+        showPauseAcademyOverlay('Developer tools detected');
+        dispatch(SessionActions.pauseUser());
+      },
     });
 
     const handleContextMenu = (event: MouseEvent) => event.preventDefault();
@@ -204,7 +200,6 @@ function RootLayout() {
       SessionActions.validateResumeCode(resumeCode, (isResumeCodeValid: boolean) => {
         if (isResumeCodeValid) {
           setPauseAcademy(false);
-          hasSentPauseUserRequest.current = false;
         } else {
           showWarningMessage('Resume code is invalid.');
         }
