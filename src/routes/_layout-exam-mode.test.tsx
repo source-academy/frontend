@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import disableDevtool from 'disable-devtool';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
@@ -27,7 +27,11 @@ function renderExam(isPaused = false, enableExamMode = true, role = Role.Student
   const view = render(
     <Provider store={store}>
       <MemoryRouter>
-        <RootLayout />
+        <Routes>
+          <Route element={<RootLayout />}>
+            <Route index element={<input aria-label="Student work" />} />
+          </Route>
+        </Routes>
       </MemoryRouter>
     </Provider>,
   );
@@ -49,6 +53,25 @@ test('restores a persisted pause after refresh without reporting a new detection
   expect(pauseRequests()).toHaveLength(0);
 });
 
+test('pausing preserves unsaved editor state when the student resumes', () => {
+  const { detect, dispatch } = renderExam();
+  fireEvent.change(screen.getByLabelText('Student work'), { target: { value: 'unsaved draft' } });
+  detect();
+  fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: 'code' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+  const action = dispatch.mock.calls.find(
+    ([request]) => request.type === SessionActions.validateResumeCode.type,
+  )![0] as ReturnType<typeof SessionActions.validateResumeCode>;
+  act(() => action.payload.callback(true));
+  expect(screen.getByLabelText('Student work')).toHaveValue('unsaved draft');
+});
+
+test('a retained pause flag does not block normal use after exam mode ends', () => {
+  renderExam(true, false);
+  expect(screen.queryByText('Source Academy Paused')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Student work')).toBeVisible();
+});
+
 test('reports every detector callback even before a pause request is acknowledged', () => {
   const { detect, pauseRequests } = renderExam();
 
@@ -64,6 +87,13 @@ test('reports actual detections while already paused', () => {
   detect();
   detect();
   expect(pauseRequests()).toHaveLength(2);
+});
+
+test('stale detector callbacks cannot report after exam monitoring stops', () => {
+  const { detect, unmount, pauseRequests } = renderExam();
+  unmount();
+  detect();
+  expect(pauseRequests()).toHaveLength(0);
 });
 
 test('reports tab visibility changes without pausing', () => {

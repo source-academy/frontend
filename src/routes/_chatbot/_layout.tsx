@@ -1,4 +1,5 @@
 import { Outlet, useMatches } from 'react-router';
+import { Role } from 'src/commons/application/ApplicationTypes';
 import { useSession } from 'src/commons/hooks/useSession';
 import Constants from 'src/commons/utils/Constants';
 import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
@@ -25,13 +26,13 @@ function useCurrentAssessment() {
 // `courses/:courseId`, which would change its URL.
 function ChatbotLayout() {
   // Courses that predate `enablePixelbot` report it as undefined; the backend defaults it to true.
-  const { enablePixelbot } = useSession();
+  const { enablePixelbot, enableExamMode, role } = useSession();
   const { assessmentId, questionId } = useCurrentAssessment();
 
   return (
     <>
       <Outlet />
-      {enablePixelbot !== false && (
+      {enablePixelbot !== false && !(enableExamMode && role === Role.Student) && (
         <RagChatbot assessmentId={assessmentId} questionId={questionId} />
       )}
     </>

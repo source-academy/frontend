@@ -29,6 +29,7 @@ function Dropdown() {
   );
 
   const { isLoggedIn, name, courses, courseId, enableExamMode, role } = useSession();
+  const canViewProfile = !(enableExamMode && role === Role.Student);
   const dispatch = useAppDispatch();
   const handleLogOut = () => dispatch(logOut());
 
@@ -44,7 +45,7 @@ function Dropdown() {
   const toggleCreateCourseOpen = () => setIsCreateCourseOpen(oldValue => !oldValue);
 
   const profile =
-    isLoggedIn && courseId != null ? (
+    isLoggedIn && courseId != null && canViewProfile ? (
       // Name is defined when user is logged in
       <MenuItem icon={IconNames.USER} onClick={toggleProfileOpen} text={titleCase(name!)} />
     ) : null;
@@ -100,7 +101,7 @@ function Dropdown() {
           {canCreateCourse ? (
             <DropdownCreateCourse isOpen={isCreateCourseOpen} onClose={toggleCreateCourseOpen} />
           ) : null}
-          <Profile isOpen={isProfileOpen} onClose={toggleProfileOpen} />
+          {canViewProfile && <Profile isOpen={isProfileOpen} onClose={toggleProfileOpen} />}
         </>
       ) : null}
     </>

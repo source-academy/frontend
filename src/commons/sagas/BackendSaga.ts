@@ -193,40 +193,42 @@ const newBackendSagaOne = combineSagaHandlers({
      * - Thus handling navigation in <Login /> allows us to directly access the latest router via `useNavigate`.
      */
   },
-  [SessionActions.fetchUserAndCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
+  [SessionActions.fetchUserAndCourse.type]: {
+    takeLatest: function* () {
+      const tokens: Tokens = yield selectTokens();
 
-    // Note: courseRegistration, courseConfiguration and assessmentConfigurations
-    // are either all null OR all not null
-    const {
-      user,
-      courseRegistration,
-      courseConfiguration,
-      assessmentConfigurations,
-    }: {
-      user: User | null;
-      courseRegistration: CourseRegistration | null;
-      courseConfiguration: CourseConfiguration | null;
-      assessmentConfigurations: AssessmentConfiguration[] | null;
-    } = yield call(getUser, tokens);
+      // Note: courseRegistration, courseConfiguration and assessmentConfigurations
+      // are either all null OR all not null
+      const {
+        user,
+        courseRegistration,
+        courseConfiguration,
+        assessmentConfigurations,
+      }: {
+        user: User | null;
+        courseRegistration: CourseRegistration | null;
+        courseConfiguration: CourseConfiguration | null;
+        assessmentConfigurations: AssessmentConfiguration[] | null;
+      } = yield call(getUser, tokens);
 
-    if (!user) {
-      return;
-    }
+      if (!user) {
+        return;
+      }
 
-    yield put(actions.setUser(user));
+      yield put(actions.setUser(user));
 
-    // Handle case where user does not have a latest viewed course in the backend
-    // but is enrolled in some course (this happens occationally due to e.g. removal from a course)
-    if (courseConfiguration === null && user.courses.length > 0) {
-      yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
-    }
+      // Handle case where user does not have a latest viewed course in the backend
+      // but is enrolled in some course (this happens occationally due to e.g. removal from a course)
+      if (courseConfiguration === null && user.courses.length > 0) {
+        yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
+      }
 
-    if (courseRegistration && courseConfiguration && assessmentConfigurations) {
-      yield put(actions.setCourseRegistration(courseRegistration));
-      yield put(actions.setCourseConfiguration(courseConfiguration));
-      yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
-    }
+      if (courseRegistration && courseConfiguration && assessmentConfigurations) {
+        yield put(actions.setCourseRegistration(courseRegistration));
+        yield put(actions.setCourseConfiguration(courseConfiguration));
+        yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
+      }
+    },
   },
   [SessionActions.fetchCourseConfig.type]: function* () {
     const tokens: Tokens = yield selectTokens();
@@ -627,11 +629,17 @@ const newBackendSagaOne = combineSagaHandlers({
     const { resumeCode, callback } = action.payload;
 
     const isResumeCodeValid = yield call(validateResumeCode, tokens, resumeCode);
+    if (isResumeCodeValid) {
+      yield put(SessionActions.fetchUserAndCourse());
+    }
     callback(isResumeCodeValid);
   },
   [SessionActions.pauseUser.type]: function* () {
     const tokens: Tokens = yield selectTokens();
-    yield call(pauseUser, tokens);
+    const paused: boolean = yield call(pauseUser, tokens);
+    if (paused) {
+      yield put(SessionActions.fetchUserAndCourse());
+    }
   },
   [SessionActions.reportFocusLost.type]: function* () {
     const tokens: Tokens = yield selectTokens();

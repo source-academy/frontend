@@ -29,6 +29,9 @@ import {
 
 const VSCODE_WEBVIEW_ORIGIN_PREFIX = 'vscode-webview://';
 
+// The detector initializes once and retains its callback across layout effects.
+let reportDevtoolsDetection: (() => void) | undefined;
+
 function RootLayout() {
   const dispatch = useAppDispatch();
   const { isLoggedIn, isPaused, enableExamMode, role } = useSession();
@@ -43,8 +46,15 @@ function RootLayout() {
     false,
   );
   const isExamModePreview = isPreviewExamMode && role === Role.Admin;
+  const isExamStudent = enableExamMode && role === Role.Student;
   const [pauseAcademy, setPauseAcademy] = useState(false);
   const [pauseAcademyReason, setPauseAcademyReason] = useState('');
+  const showPause =
+    (isExamStudent || isExamModePreview) && (pauseAcademy || (isExamStudent && isPaused));
+
+  if (!isExamStudent && !isExamModePreview && pauseAcademy) {
+    setPauseAcademy(false);
+  }
 
   // Effect to fetch the latest user info and course configurations from the backend on refresh,
   // if the user was previously logged in
@@ -156,13 +166,16 @@ function RootLayout() {
       showPauseAcademyOverlay('Browser was refreshed when Source Academy was paused');
     }
 
+    reportDevtoolsDetection = () => {
+      showPauseAcademyOverlay('Developer tools detected');
+      if (!isExamModePreview) {
+        dispatch(SessionActions.pauseUser());
+      }
+    };
     disableDevtool({
-      ondevtoolopen: () => {
-        showPauseAcademyOverlay('Developer tools detected');
-        if (!isExamModePreview) {
-          dispatch(SessionActions.pauseUser());
-        }
-      },
+      disableMenu: false,
+      ignore: () => !reportDevtoolsDetection,
+      ondevtoolopen: () => reportDevtoolsDetection?.(),
     });
 
     const handleContextMenu = (event: MouseEvent) => event.preventDefault();
@@ -194,6 +207,7 @@ function RootLayout() {
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
+      reportDevtoolsDetection = undefined;
       document.removeEventListener('contextmenu', handleContextMenu);
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -222,20 +236,19 @@ function RootLayout() {
 
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
-      {pauseAcademy ? (
+      {showPause && (
         <PauseAcademyOverlay
           reason={pauseAcademyReason}
           onSubmit={resumeCodeSubmitHandler}
           isPreview={isExamModePreview}
         />
-      ) : (
-        <div className="Application">
-          <NavigationBar />
-          <div className="Application__main">
-            <Outlet />
-          </div>
-        </div>
       )}
+      <div className="Application" hidden={Boolean(showPause)} inert={Boolean(showPause)}>
+        <NavigationBar />
+        <div className="Application__main">
+          <Outlet />
+        </div>
+      </div>
     </WorkspaceSettingsContext.Provider>
   );
 }

@@ -10,10 +10,10 @@ const notFoundPath = 'not-found';
 // reads the previous course's configuration when the user switches courses.
 function IndexPage() {
   const { courseId } = useParams<{ courseId: string }>();
-  const { role, enableGame, assessmentConfigurations } = useSession();
+  const { role, enableGame, enableExamMode, assessmentConfigurations } = useSession();
   const coursePath = `/courses/${courseId}`;
 
-  if (enableGame) {
+  if (enableGame && !(enableExamMode && role === Role.Student)) {
     return <Navigate to={`${coursePath}/game`} replace />;
   }
   if (assessmentConfigurations && assessmentConfigurations.length > 0) {

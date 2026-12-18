@@ -143,6 +143,19 @@ describe('request', () => {
     storeDispatchSpy.mockClear();
   });
 
+  test.each(['User is paused', 'Exam mode restricts this action'])(
+    'refreshes exam status for %s without refreshing credentials or replaying the write',
+    async message => {
+      fetchMock.mockResolvedValueOnce(new Response(message, { status: 403 }));
+      const result = await request('courses/1/assessments/question/1/answer', 'POST', tokens);
+      expect(result).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(refreshTokensSpy).not.toHaveBeenCalled();
+      expect(storeDispatchSpy).toHaveBeenCalledWith(actions.fetchUserAndCourse());
+      expectStoreToDispatchLogout(false);
+    },
+  );
+
   test('exchanges expired credentials through the request transport and retries with fresh tokens', async () => {
     const actual =
       await vi.importActual<typeof import('../auth/refreshTokens')>('../auth/refreshTokens');

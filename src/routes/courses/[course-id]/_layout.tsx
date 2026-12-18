@@ -1,12 +1,13 @@
 import { Card, Classes, NonIdealState, Spinner, SpinnerSize } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { useEffect } from 'react';
-import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import ResearchAgreementPrompt from 'src/commons/researchAgreementPrompt/ResearchAgreementPrompt';
 import Constants from 'src/commons/utils/Constants';
+import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
 import classes from 'src/pages/academy/Academy.module.scss';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
@@ -35,7 +36,8 @@ function Academy() {
 function CourseSelectingAcademy() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { courseId, enableExamMode, role } = useSession();
+  const { courseId, enableExamMode, role, assessmentConfigurations } = useSession();
+  const { pathname } = useLocation();
   // Students cannot switch courses during an exam
   const isExamLocked = enableExamMode && role === Role.Student;
   const { courseId: routeCourseIdStr } = useParams<{ courseId?: string }>();
@@ -56,6 +58,18 @@ function CourseSelectingAcademy() {
       }
     }
   }, [courseId, dispatch, routeCourseId, navigate, routeCourseIdStr, isExamLocked]);
+
+  const coursePath = `/courses/${courseId}`;
+  const section = pathname.slice(coursePath.length).split('/')[1];
+  if (
+    isExamLocked &&
+    routeCourseId === courseId &&
+    section &&
+    section !== 'not-found' &&
+    !assessmentConfigurations?.some(config => assessmentTypeLink(config.type) === section)
+  ) {
+    return <Navigate to={coursePath} replace />;
+  }
 
   return Number.isNaN(routeCourseId) ? (
     <Navigate to="/" />

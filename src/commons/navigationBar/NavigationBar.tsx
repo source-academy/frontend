@@ -22,6 +22,7 @@ import { useSession } from 'src/commons/hooks/useSession';
 import SicpNavigationBar from '../../features/textbook/navigationBar/SicpNavigationBar';
 import SicPyNavigationBar from '../../features/textbook/navigationBar/SicPyNavigationBar';
 import { SICPJS_ROUTE, SICPY_ROUTE, textbookRoutes } from '../../features/textbook/textbooks';
+import { Role } from '../application/ApplicationTypes';
 import Dropdown from '../dropdown/Dropdown';
 import Constants from '../utils/Constants';
 import MobileHamburger from './MobileHamburger';
@@ -68,8 +69,10 @@ function NavigationBar() {
     enableAchievements,
     enableOverallLeaderboard,
     enableContestLeaderboard,
+    enableExamMode,
     assessmentConfigurations,
   } = useSession();
+  const isExamLocked = enableExamMode && role === Role.Student;
   const assessmentTypes = useMemo(
     () => assessmentConfigurations?.map(c => c.type),
     [assessmentConfigurations],
@@ -120,13 +123,15 @@ function NavigationBar() {
         to: `/courses/${courseId}/achievements`,
         icon: IconNames.MOUNTAIN,
         text: 'Achievements',
-        disabled: !(isEnrolledInACourse && enableAchievements),
+        disabled: isExamLocked || !(isEnrolledInACourse && enableAchievements),
       },
       {
         to: `/courses/${courseId}/leaderboard`,
         icon: IconNames.TIMELINE_BAR_CHART,
         text: 'Leaderboard',
-        disabled: !(isEnrolledInACourse && (enableContestLeaderboard || enableOverallLeaderboard)),
+        disabled:
+          isExamLocked ||
+          !(isEnrolledInACourse && (enableContestLeaderboard || enableOverallLeaderboard)),
       },
     ];
   }, [
@@ -137,6 +142,7 @@ function NavigationBar() {
     enableContestLeaderboard,
     enableOverallLeaderboard,
     textbookEntries,
+    isExamLocked,
   ]);
 
   const fullAcademyMobileNavbarLeftAdditionalInfo = useMemo(

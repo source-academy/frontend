@@ -97,3 +97,38 @@ describe('switching courses', () => {
     expect(visited).not.toContain('/courses/2/missions');
   });
 });
+
+test.each([Role.Student, Role.Admin])(
+  'exam landing page for %s preserves access to assessments',
+  async role => {
+    const store = configureStore({
+      reducer: { session: SessionsReducer as never },
+      preloadedState: {
+        session: { ...sessionFor(1, missionsCourse), enableGame: true, enableExamMode: true, role },
+      },
+    });
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/courses/:courseId',
+          children: [
+            { index: true, Component: IndexPage },
+            { path: 'game', element: <div>game</div> },
+            { path: 'missions', element: <div>missions</div> },
+          ],
+        },
+      ],
+      { initialEntries: ['/courses/1'] },
+    );
+    render(
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>,
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        role === Role.Student ? '/courses/1/missions' : '/courses/1/game',
+      ),
+    );
+  },
+);
