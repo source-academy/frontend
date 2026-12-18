@@ -47,6 +47,7 @@ import type {
   AdminPanelCourseRegistration,
   CourseConfiguration,
   CourseRegistration,
+  GradingAiCommentsPayload,
   Tokens,
   UpdateCourseConfiguration,
   User,
@@ -1065,7 +1066,9 @@ export const getGrading = async (
         comments: grade.comments,
       },
       ai_comments: {
-        comments: aiComments?.response?.split('|||') || [],
+        comments:
+          aiComments?.response?.split('|||').filter((comment: string) => comment.trim() !== '') ||
+          [],
         selectedIndices: aiComments?.selectedIndices || [],
         selectedEdits,
       },
@@ -1095,6 +1098,7 @@ export const postGrading = async (
   xpAdjustment: number,
   tokens: Tokens,
   comments?: string,
+  aiComments?: GradingAiCommentsPayload,
 ): Promise<Response | null> => {
   const resp = await request(`${courseId()}/admin/grading/${submissionId}/${questionId}`, 'POST', {
     ...tokens,
@@ -1102,6 +1106,7 @@ export const postGrading = async (
       grading: {
         xpAdjustment,
         comments,
+        ...(aiComments !== undefined ? { aiComments } : {}),
       },
     },
     noHeaderAccept: true,
@@ -1596,34 +1601,16 @@ export const removeAssessmentConfig = async (
 export const postGenerateComments = async (
   tokens: Tokens,
   answer_id: number,
-  forceRefresh: boolean = false,
 ): Promise<{ comments: string[] } | null> => {
   const resp = await request(`${courseId()}/admin/generate-comments/${answer_id}`, 'POST', {
     ...tokens,
-    body: { force_refresh: forceRefresh },
+    body: {},
   });
   if (!resp || !resp.ok) {
     return null;
   }
 
   return await resp.json();
-};
-
-export const saveChosenComments = async (
-  tokens: Tokens,
-  answerId: number,
-  selectedIndices: number[],
-  edits: Record<number, string>,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/save-chosen-comments/${answerId}`, 'POST', {
-    body: {
-      selected_indices: selectedIndices,
-      edits: edits,
-    },
-    ...tokens,
-  });
-
-  return resp;
 };
 
 /**

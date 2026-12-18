@@ -32,6 +32,10 @@ function LLMStatsCell({ data }: Props) {
         onClose={handleClose}
         assessmentId={data.id}
         assessmentTitle={data.title}
+        llmTotalInputTokens={data.llmTotalInputTokens}
+        llmTotalOutputTokens={data.llmTotalOutputTokens}
+        llmTotalCachedTokens={data.llmTotalCachedTokens}
+        llmTotalCost={data.llmTotalCost}
       />
     </>
   );

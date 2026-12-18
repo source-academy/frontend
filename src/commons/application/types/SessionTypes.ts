@@ -57,8 +57,8 @@ export type SessionState = {
   readonly assessmentConfigurations?: AssessmentConfiguration[];
   readonly userCourseRegistrations?: AdminPanelCourseRegistration[];
 
-  readonly llmInputCost?: number;
-  readonly llmOutputCost?: number;
+  readonly llmInputCost?: number | null;
+  readonly llmOutputCost?: number | null;
 
   // For research data collection
   readonly agreedToResearch?: boolean | null;
@@ -71,7 +71,7 @@ export type SessionState = {
   readonly teamFormationOverview?: TeamFormationOverview;
   readonly teamFormationOverviews?: TeamFormationOverview[];
   readonly gradings: { [id: number]: GradingQuery };
-  readonly gradingSaveResult?: GradingSaveResult;
+  readonly savingGradings: Record<string, boolean>;
   readonly notifications: Notification[];
   readonly googleUser?: string;
   readonly githubOctokitObject: { octokit: Octokit | undefined };
@@ -80,12 +80,9 @@ export type SessionState = {
   readonly remoteExecutionSession?: DeviceSession;
 };
 
-type GradingSaveResult = {
-  submissionId: number;
-  questionId: number;
-  success: boolean;
-  saveAndContinue: boolean;
-  requestId: number;
+export type GradingAiCommentsPayload = {
+  selectedIndices: number[];
+  edits: Record<number, string>;
 };
 
 export type Tokens = {
@@ -143,8 +140,8 @@ export type CourseConfiguration = {
   pixelbotAnswerPrompt?: string;
   feedbackUrl?: string;
   //For llm token consumption calc
-  llmInputCost?: number;
-  llmOutputCost?: number;
+  llmInputCost?: number | null;
+  llmOutputCost?: number | null;
 };
 
 export type AdminPanelCourseRegistration = {

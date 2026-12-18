@@ -33,10 +33,51 @@ const fieldLabel = (text: React.ReactNode) => (
   <span className="inline-block text-left md:w-60 md:text-right">{text}</span>
 );
 
+const formatCostValue = (value: number | null | undefined): string =>
+  value === null || value === undefined ? '' : String(value);
+
+const parseCostDraft = (draft: string): number | null => {
+  const trimmed = draft.trim();
+  if (trimmed === '' || trimmed === '.') {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+};
+
+const COST_INPUT_REGEX = /^\d*\.?\d*$/;
+
 function CourseConfigPanel(props: Props) {
   const { isMobileBreakpoint } = useResponsive();
   const [courseHelpTextSelectedTab, setCourseHelpTextSelectedTab] =
     useState<CourseHelpTextEditorTab>(CourseHelpTextEditorTab.WRITE);
+  const [llmInputCostText, setLlmInputCostText] = useState<string>(() =>
+    formatCostValue(props.courseConfiguration.llmInputCost),
+  );
+  const [prevLlmInputCost, setPrevLlmInputCost] = useState<number | null | undefined>(
+    props.courseConfiguration.llmInputCost,
+  );
+  if (prevLlmInputCost !== props.courseConfiguration.llmInputCost) {
+    setPrevLlmInputCost(props.courseConfiguration.llmInputCost);
+    const nextValue = props.courseConfiguration.llmInputCost ?? null;
+    if (parseCostDraft(llmInputCostText) !== nextValue) {
+      setLlmInputCostText(formatCostValue(props.courseConfiguration.llmInputCost));
+    }
+  }
+
+  const [llmOutputCostText, setLlmOutputCostText] = useState<string>(() =>
+    formatCostValue(props.courseConfiguration.llmOutputCost),
+  );
+  const [prevLlmOutputCost, setPrevLlmOutputCost] = useState<number | null | undefined>(
+    props.courseConfiguration.llmOutputCost,
+  );
+  if (prevLlmOutputCost !== props.courseConfiguration.llmOutputCost) {
+    setPrevLlmOutputCost(props.courseConfiguration.llmOutputCost);
+    const nextValue = props.courseConfiguration.llmOutputCost ?? null;
+    if (parseCostDraft(llmOutputCostText) !== nextValue) {
+      setLlmOutputCostText(formatCostValue(props.courseConfiguration.llmOutputCost));
+    }
+  }
 
   const {
     courseName,
@@ -249,42 +290,52 @@ function CourseConfigPanel(props: Props) {
               </FormGroup>
 
               <FormGroup
-                helperText="Input Cost per 1M tokens in SGD (e.g., 3.20 for GPT-4o). Leave blank for default rate of 12.80 for GPT-4o as of Mar 2026"
+                helperText="Input Cost per 1M tokens in SGD (e.g., 3.20 for GPT-4o). Leave blank for default rate of 3.20 for GPT-4o as of Mar 2026"
                 inline
-                label="LLM Input Cost (SGD)"
+                label={fieldLabel('LLM Input Cost (SGD)')}
                 labelFor="llmInputCost"
               >
                 <InputGroup
                   id="llmInputCost"
+                  inputMode="decimal"
                   placeholder="3.20"
-                  value={String(props.courseConfiguration.llmInputCost ?? '')}
-                  onChange={e =>
+                  value={llmInputCostText}
+                  onChange={e => {
+                    const nextText = e.target.value;
+                    if (!COST_INPUT_REGEX.test(nextText)) {
+                      return;
+                    }
+                    setLlmInputCostText(nextText);
                     props.setCourseConfiguration({
                       ...props.courseConfiguration,
-                      llmInputCost:
-                        e.target.value.trim() === '' ? undefined : Number(e.target.value),
-                    })
-                  }
+                      llmInputCost: parseCostDraft(nextText),
+                    });
+                  }}
                 />
               </FormGroup>
 
               <FormGroup
                 helperText="Output Cost per 1M tokens in SGD (e.g., 12.80 for GPT-4o). Leave blank for default rate of 12.80 for GPT-4o as of Mar 2026"
                 inline
-                label="LLM Output Cost (SGD)"
+                label={fieldLabel('LLM Output Cost (SGD)')}
                 labelFor="llmOutputCost"
               >
                 <InputGroup
                   id="llmOutputCost"
+                  inputMode="decimal"
                   placeholder="12.80"
-                  value={String(props.courseConfiguration.llmOutputCost ?? '')}
-                  onChange={e =>
+                  value={llmOutputCostText}
+                  onChange={e => {
+                    const nextText = e.target.value;
+                    if (!COST_INPUT_REGEX.test(nextText)) {
+                      return;
+                    }
+                    setLlmOutputCostText(nextText);
                     props.setCourseConfiguration({
                       ...props.courseConfiguration,
-                      llmOutputCost:
-                        e.target.value.trim() === '' ? undefined : Number(e.target.value),
-                    })
-                  }
+                      llmOutputCost: parseCostDraft(nextText),
+                    });
+                  }}
                 />
               </FormGroup>
 

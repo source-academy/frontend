@@ -526,20 +526,14 @@ test('UPDATE_GRADING works correctly in updating gradings', () => {
   expect(gradingMap[submissionId]).toEqual(gradingTest2);
 });
 
-test('UPDATE_GRADING_SAVE_RESULT stores the latest grading save result', () => {
-  const action = {
-    type: SessionActions.updateGradingSaveResult.type,
-    payload: {
-      submissionId: 23,
-      questionId: 2,
-      success: false,
-      saveAndContinue: true,
-      requestId: 98765,
-    },
-  } as const;
+test('SET_GRADING_SAVE_IN_FLIGHT tracks and clears per-question in-flight state', () => {
+  const setAction = SessionActions.setGradingSaveInFlight(23, 2, true);
+  const inFlightState = SessionsReducer(defaultSession, setAction);
+  expect(inFlightState.savingGradings).toEqual({ '23-2': true });
 
-  const gradingSaveResult = SessionsReducer(defaultSession, action).gradingSaveResult;
-  expect(gradingSaveResult).toEqual(action.payload);
+  const clearAction = SessionActions.setGradingSaveInFlight(23, 2, false);
+  const clearedState = SessionsReducer(inFlightState, clearAction);
+  expect(clearedState.savingGradings).toEqual({});
 });
 
 // UPDATE_GRADING_OVERVIEWS test data

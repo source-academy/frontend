@@ -4,6 +4,7 @@ import {
   Divider,
   H3,
   H4,
+  HTMLTable,
   Icon,
   Intent,
   NonIdealState,
@@ -21,6 +22,15 @@ import type {
 } from '../assessment/AssessmentTypes';
 import { useTokens } from '../hooks/useTokens';
 import { getLLMCourseStats } from '../sagas/RequestsSaga';
+
+const escapeCsvField = (value: string): string => {
+  if (/[",\r\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+};
+
+const formatCsvRow = (fields: string[]): string => fields.map(escapeCsvField).join(',');
 
 const formatNumber = (value: number | string | null | undefined): string => {
   if (value === null || value === undefined || value === '') {
@@ -64,24 +74,36 @@ function LLMStatsTab() {
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
   useEffect(() => {
+    let isCancelled = false;
+
     const fetch = async () => {
       setLoading(true);
       setError(null);
       try {
         const resp = await getLLMCourseStats({ accessToken, refreshToken });
+        if (isCancelled) {
+          return;
+        }
         if (!resp) {
           setError('Failed to load LLM statistics.');
         } else {
           setData(resp);
         }
-      } catch (err) {
-        setError('Failed to load LLM statistics.');
+      } catch {
+        if (!isCancelled) {
+          setError('Failed to load LLM statistics.');
+        }
       } finally {
-        setLoading(false);
+        if (!isCancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetch();
+    return () => {
+      isCancelled = true;
+    };
   }, [accessToken, refreshToken]);
 
   const sortedAssessments: LLMAssessmentStat[] = useMemo(() => {
@@ -153,7 +175,7 @@ function LLMStatsTab() {
     data.assessments.forEach(assessment => {
       if (assessment.questions.length === 0) {
         rows.push(
-          [
+          formatCsvRow([
             assessment.title,
             assessment.category,
             '',
@@ -163,12 +185,12 @@ function LLMStatsTab() {
             getTotalTokens(assessment).toString(),
             Number(assessment.llm_total_cost || 0).toFixed(6),
             assessment.avg_rating?.toString() ?? '',
-          ].join(','),
+          ]),
         );
       } else {
         assessment.questions.forEach(question => {
           rows.push(
-            [
+            formatCsvRow([
               assessment.title,
               assessment.category,
               question.display_order.toString(),
@@ -178,13 +200,13 @@ function LLMStatsTab() {
               getQuestionTotalTokens(question).toString(),
               Number(question.llm_total_cost || 0).toFixed(6),
               question.avg_rating?.toString() ?? '',
-            ].join(','),
+            ]),
           );
         });
       }
     });
 
-    const content = [headers.join(','), ...rows].join('\n');
+    const content = [formatCsvRow(headers), ...rows].join('\n');
     const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -220,7 +242,7 @@ function LLMStatsTab() {
       <NonIdealState
         icon={IconNames.CHART}
         title="No LLM usage data yet"
-        description="Once students start generating comments, this panel will show LLM statistics."
+        description="Once staff start generating AI comments, this panel will show LLM statistics."
       />
     );
   }
@@ -249,10 +271,7 @@ function LLMStatsTab() {
         </Button>
       </div>
 
-      <table
-        className="bp3-html-table bp3-html-table-striped bp3-html-table-condensed"
-        style={{ width: '100%', marginTop: '8px' }}
-      >
+      <HTMLTable striped compact style={{ width: '100%', marginTop: '8px' }}>
         <thead>
           <tr>
             <th>
@@ -314,12 +333,9 @@ function LLMStatsTab() {
                 </tr>
                 {isExpanded && assessment.questions.length > 0 && (
                   <tr>
-                    <td colSpan={6} style={{ padding: 0, background: '#f3f3f3' }}>
+                    <td colSpan={6} style={{ padding: 0, background: 'rgba(128, 128, 128, 0.08)' }}>
                       <div style={{ padding: '8px' }}>
-                        <table
-                          className="bp3-html-table bp3-html-table-condensed"
-                          style={{ width: '100%' }}
-                        >
+                        <HTMLTable compact style={{ width: '100%' }}>
                           <thead>
                             <tr>
                               <th>Question</th>
@@ -344,7 +360,7 @@ function LLMStatsTab() {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </HTMLTable>
                       </div>
                     </td>
                   </tr>
@@ -353,7 +369,7 @@ function LLMStatsTab() {
             );
           })}
         </tbody>
-      </table>
+      </HTMLTable>
 
       <Divider style={{ marginTop: '16px' }} />
 

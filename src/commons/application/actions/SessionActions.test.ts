@@ -435,29 +435,45 @@ test('submitGradingAndContinue generates correct action object', () => {
   });
 });
 
-test('updateGradingSaveResult generates correct action object', () => {
+test('submitGrading and submitGradingAndContinue include optional aiComments when provided', () => {
+  const aiComments = { selectedIndices: [0, 2], edits: { 2: 'edited' } };
+
+  expect(SessionActions.submitGrading(10, 3, 100, 'comment', aiComments)).toEqual({
+    type: SessionActions.submitGrading.type,
+    payload: {
+      submissionId: 10,
+      questionId: 3,
+      xpAdjustment: 100,
+      comments: 'comment',
+      aiComments,
+    },
+  });
+
+  expect(SessionActions.submitGradingAndContinue(4, 7, 55, 'comment', aiComments)).toEqual({
+    type: SessionActions.submitGradingAndContinue.type,
+    payload: {
+      submissionId: 4,
+      questionId: 7,
+      xpAdjustment: 55,
+      comments: 'comment',
+      aiComments,
+    },
+  });
+});
+
+test('setGradingSaveInFlight generates correct action object', () => {
   const submissionId = 11;
   const questionId = 5;
-  const success = false;
-  const saveAndContinue = true;
-  const requestId = 12345;
+  const inFlight = true;
 
-  const action = SessionActions.updateGradingSaveResult(
-    submissionId,
-    questionId,
-    success,
-    saveAndContinue,
-    requestId,
-  );
+  const action = SessionActions.setGradingSaveInFlight(submissionId, questionId, inFlight);
 
   expect(action).toEqual({
-    type: SessionActions.updateGradingSaveResult.type,
+    type: SessionActions.setGradingSaveInFlight.type,
     payload: {
       submissionId,
       questionId,
-      success,
-      saveAndContinue,
-      requestId,
+      inFlight,
     },
   });
 });

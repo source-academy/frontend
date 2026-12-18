@@ -75,24 +75,51 @@ function LLMStatsDialog({
   llmTotalCachedTokens,
   llmTotalCost,
 }: Props) {
-  const tokens = useTokens();
+  // useTokens returns a new object on every render, so depend on the token strings instead
+  const { accessToken, refreshToken } = useTokens();
 
-  // Assessment-level state; null until fetched, and again once the dialog is closed
+  // Assessment-level state; null until fetched for the current assessment, and reset on close
   const [assessmentData, setAssessmentData] = useState<{
+    assessmentId: number;
     stats: AssessmentStats | null;
     feedback: FeedbackEntry[];
+    feedbackError: boolean;
   } | null>(null);
-  const stats = assessmentData?.stats ?? null;
-  const feedback = assessmentData?.feedback ?? [];
-  const loading = isOpen && assessmentData === null;
+  const currentAssessmentData =
+    assessmentData?.assessmentId === assessmentId ? assessmentData : null;
+  const stats = currentAssessmentData?.stats ?? null;
+  const feedback = currentAssessmentData?.feedback ?? [];
+  const feedbackError = currentAssessmentData?.feedbackError ?? false;
+  const loading = isOpen && currentAssessmentData === null;
   const feedbackLoading = loading;
 
   // Task (question) drill-down state
-  const [selectedQuestion, setSelectedQuestion] = useState<QuestionStat | null>(null);
-  const [questionDetail, setQuestionDetail] = useState<QuestionDetailStats | null>(null);
-  const [questionLoading, setQuestionLoading] = useState(false);
-  const [questionFeedback, setQuestionFeedback] = useState<FeedbackEntry[]>([]);
-  const [questionFeedbackLoading, setQuestionFeedbackLoading] = useState(false);
+  const [selectedQuestionState, setSelectedQuestionState] = useState<{
+    assessmentId: number;
+    question: QuestionStat;
+  } | null>(null);
+  const selectedQuestion =
+    selectedQuestionState?.assessmentId === assessmentId ? selectedQuestionState.question : null;
+  const selectedQuestionId = selectedQuestion?.question_id ?? null;
+
+  const [questionData, setQuestionData] = useState<{
+    assessmentId: number;
+    questionId: number;
+    stats: QuestionDetailStats | null;
+    feedback: FeedbackEntry[];
+    feedbackError: boolean;
+  } | null>(null);
+  const currentQuestionData =
+    selectedQuestion !== null &&
+    questionData?.assessmentId === assessmentId &&
+    questionData?.questionId === selectedQuestion.question_id
+      ? questionData
+      : null;
+  const questionDetail = currentQuestionData?.stats ?? null;
+  const questionFeedback = currentQuestionData?.feedback ?? [];
+  const questionFeedbackError = currentQuestionData?.feedbackError ?? false;
+  const questionLoading = isOpen && selectedQuestion !== null && currentQuestionData === null;
+  const questionFeedbackLoading = questionLoading;
 
   const questionDisplayOrderById = useMemo(() => {
     const map = new Map<number, number>();
@@ -106,51 +133,71 @@ function LLMStatsDialog({
       return;
     }
     let isCancelled = false;
+    const tokens = { accessToken, refreshToken };
     Promise.all([
-      getLLMAssessmentStats(tokens, assessmentId),
-      getLLMFeedback(tokens, assessmentId),
+      getLLMAssessmentStats(tokens, assessmentId).catch(() => null),
+      getLLMFeedback(tokens, assessmentId).catch(() => null),
     ]).then(([statsData, feedbackData]) => {
       if (!isCancelled) {
-        setAssessmentData({ stats: statsData, feedback: feedbackData || [] });
+        setAssessmentData({
+          assessmentId,
+          stats: statsData,
+          feedback: feedbackData ?? [],
+          feedbackError: feedbackData === null,
+        });
       }
     });
     return () => {
       isCancelled = true;
     };
-  }, [isOpen, assessmentId, tokens]);
+  }, [isOpen, assessmentId, accessToken, refreshToken]);
+
+  // Fetch task-level stats + feedback while drilled into a specific question;
+  // cancels automatically on Back, selecting another task, closing, or unmount
+  useEffect(() => {
+    if (!isOpen || selectedQuestionId === null) {
+      return;
+    }
+    let isCancelled = false;
+    const tokens = { accessToken, refreshToken };
+    Promise.all([
+      getLLMQuestionStats(tokens, assessmentId, selectedQuestionId).catch(() => null),
+      getLLMFeedback(tokens, assessmentId, selectedQuestionId).catch(() => null),
+    ]).then(([qStats, qFeedback]) => {
+      if (!isCancelled) {
+        setQuestionData({
+          assessmentId,
+          questionId: selectedQuestionId,
+          stats: qStats,
+          feedback: qFeedback ?? [],
+          feedbackError: qFeedback === null,
+        });
+      }
+    });
+    return () => {
+      isCancelled = true;
+    };
+  }, [isOpen, assessmentId, selectedQuestionId, accessToken, refreshToken]);
 
   const handleClose = () => {
     setAssessmentData(null);
-    setSelectedQuestion(null);
-    setQuestionDetail(null);
-    setQuestionFeedback([]);
+    setSelectedQuestionState(null);
+    setQuestionData(null);
     onClose();
   };
 
   // Drill into a specific task
   const handleSelectQuestion = useCallback(
-    async (question: QuestionStat) => {
-      setSelectedQuestion(question);
-      setQuestionLoading(true);
-      setQuestionFeedbackLoading(true);
-
-      const [qStats, qFeedback] = await Promise.all([
-        getLLMQuestionStats(tokens, assessmentId, question.question_id),
-        getLLMFeedback(tokens, assessmentId, question.question_id),
-      ]);
-
-      setQuestionDetail(qStats);
-      setQuestionFeedback(qFeedback || []);
-      setQuestionLoading(false);
-      setQuestionFeedbackLoading(false);
+    (question: QuestionStat) => {
+      setSelectedQuestionState({ assessmentId, question });
+      setQuestionData(null);
     },
-    [assessmentId, tokens],
+    [assessmentId],
   );
 
   const handleBackToAssessment = useCallback(() => {
-    setSelectedQuestion(null);
-    setQuestionDetail(null);
-    setQuestionFeedback([]);
+    setSelectedQuestionState(null);
+    setQuestionData(null);
   }, []);
 
   return (
@@ -202,7 +249,11 @@ function LLMStatsDialog({
             <FeedbackList
               feedback={questionFeedback}
               loading={questionFeedbackLoading}
-              emptyMessage="No feedback received for this task."
+              emptyMessage={
+                questionFeedbackError
+                  ? 'Failed to load feedback for this task.'
+                  : 'No feedback received for this task.'
+              }
               getTaskLabel={() => `Task ${selectedQuestion.display_order}`}
             />
           </div>
@@ -301,7 +352,11 @@ function LLMStatsDialog({
             <FeedbackList
               feedback={feedback}
               loading={feedbackLoading}
-              emptyMessage="No feedback received for this assessment."
+              emptyMessage={
+                feedbackError
+                  ? 'Failed to load feedback for this assessment.'
+                  : 'No feedback received for this assessment.'
+              }
               getTaskLabel={questionId => {
                 const displayOrder = questionDisplayOrderById.get(questionId);
                 return displayOrder ? `Task ${displayOrder}` : `Task ${questionId}`;

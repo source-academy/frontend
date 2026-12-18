@@ -27,6 +27,7 @@ import { Role } from '../ApplicationTypes';
 import type {
   AdminPanelCourseRegistration,
   CourseRegistration,
+  GradingAiCommentsPayload,
   Tokens,
   UpdateCourseConfiguration,
   User,
@@ -96,13 +97,39 @@ const SessionActions = createActions('session', {
     questionId: number,
     xpAdjustment: number = 0,
     comments?: string,
-  ) => ({ submissionId, questionId, xpAdjustment, comments }),
+    aiComments?: GradingAiCommentsPayload,
+  ): {
+    submissionId: number;
+    questionId: number;
+    xpAdjustment: number;
+    comments?: string;
+    aiComments?: GradingAiCommentsPayload;
+  } => ({
+    submissionId,
+    questionId,
+    xpAdjustment,
+    comments,
+    ...(aiComments !== undefined ? { aiComments } : {}),
+  }),
   submitGradingAndContinue: (
     submissionId: number,
     questionId: number,
     xpAdjustment: number = 0,
     comments?: string,
-  ) => ({ submissionId, questionId, xpAdjustment, comments }),
+    aiComments?: GradingAiCommentsPayload,
+  ): {
+    submissionId: number;
+    questionId: number;
+    xpAdjustment: number;
+    comments?: string;
+    aiComments?: GradingAiCommentsPayload;
+  } => ({
+    submissionId,
+    questionId,
+    xpAdjustment,
+    comments,
+    ...(aiComments !== undefined ? { aiComments } : {}),
+  }),
   reautogradeSubmission: (submissionId: number) => submissionId,
   reautogradeAnswer: (submissionId: number, questionId: number) => ({ submissionId, questionId }),
   updateAssessmentOverviews: (overviews: AssessmentOverview[]) => overviews,
@@ -130,13 +157,11 @@ const SessionActions = createActions('session', {
    * no id for Grading.
    */
   updateGrading: (submissionId: number, grading: GradingQuery) => ({ submissionId, grading }),
-  updateGradingSaveResult: (
-    submissionId: number,
-    questionId: number,
-    success: boolean,
-    saveAndContinue: boolean,
-    requestId: number,
-  ) => ({ submissionId, questionId, success, saveAndContinue, requestId }),
+  setGradingSaveInFlight: (submissionId: number, questionId: number, inFlight: boolean) => ({
+    submissionId,
+    questionId,
+    inFlight,
+  }),
   unsubmitSubmission: (submissionId: number) => ({ submissionId }),
   // Publishing / unpublishing actions
   publishGrading: (submissionId: number) => ({ submissionId }),

@@ -333,6 +333,9 @@ function GradingWorkspace(props: Props) {
         /* Render an editor with the xp given to the current question. */
         body: (
           <GradingEditor
+            // Remount for each question, so that a save still running for the previous question
+            // cannot write into this question's state
+            key={`${props.submissionId}-${questionId}`}
             answer_id={grading!.answers[questionId].id}
             ai_comments={
               grading!.answers[questionId].ai_comments || {

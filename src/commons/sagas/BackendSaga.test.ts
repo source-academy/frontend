@@ -1064,6 +1064,113 @@ describe('Test SUBMIT_GRADING_AND_CONTINUE action', () => {
         expect(router.state.location.pathname).toBe('/');
       });
   });
+
+  test('passes aiComments to postGrading, updates store immutably, and clears in-flight state', () => {
+    const router = createMemoryRouter([{ path: '/', element: null }]);
+    const aiComments = { selectedIndices: [0, 2], edits: { 2: 'edited suggestion' } };
+    const originalAnswer = Object.freeze({
+      question: { id: questionId },
+      grade: Object.freeze({ xpAdjustment: 0, xp: 80, comments: '', gradedAt: '' }),
+      ai_comments: Object.freeze({
+        comments: ['Suggestion 0', 'Suggestion 1', 'Suggestion 2'],
+        selectedIndices: [],
+        selectedEdits: {},
+      }),
+    });
+    const frozenState = {
+      ...mockStateWithGrading,
+      router,
+      session: {
+        ...mockStateWithGrading.session,
+        gradings: {
+          [submissionId]: {
+            answers: [originalAnswer],
+            assessment: mockAssessment,
+            enable_llm_grading: true,
+          },
+        },
+      },
+    };
+
+    return expectSaga(BackendSaga)
+      .withState(frozenState)
+      .provide([
+        [
+          call(
+            postGrading,
+            submissionId,
+            questionId,
+            xpAdjustment,
+            mockTokens,
+            comments,
+            aiComments,
+          ),
+          okResp,
+        ],
+      ])
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, true))
+      .call(postGrading, submissionId, questionId, xpAdjustment, mockTokens, comments, aiComments)
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, false))
+      .dispatch(
+        SessionActions.submitGradingAndContinue(
+          submissionId,
+          questionId,
+          xpAdjustment,
+          comments,
+          aiComments,
+        ),
+      )
+      .silentRun()
+      .then(({ effects }) => {
+        const updateAction = effects.put.find(
+          effect => effect.payload.action.type === SessionActions.updateGrading.type,
+        )?.payload.action;
+        expect(updateAction.payload.grading.answers[0].ai_comments).toEqual({
+          comments: ['Suggestion 0', 'Suggestion 1', 'Suggestion 2'],
+          selectedIndices: [0, 2],
+          selectedEdits: { 2: 'edited suggestion' },
+        });
+        expect(router.state.location.pathname).toBe('/courses/1/grading/999/2');
+      });
+  });
+
+  test('clears in-flight state and does not update store when save with aiComments fails', () => {
+    const router = createMemoryRouter([{ path: '/', element: null }]);
+    const aiComments = { selectedIndices: [0], edits: {} };
+
+    return expectSaga(BackendSaga)
+      .withState({ ...mockStateWithGrading, router })
+      .provide([
+        [
+          call(
+            postGrading,
+            submissionId,
+            questionId,
+            xpAdjustment,
+            mockTokens,
+            comments,
+            aiComments,
+          ),
+          null,
+        ],
+      ])
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, true))
+      .not.put.actionType(SessionActions.updateGrading.type)
+      .put(SessionActions.setGradingSaveInFlight(submissionId, questionId, false))
+      .dispatch(
+        SessionActions.submitGradingAndContinue(
+          submissionId,
+          questionId,
+          xpAdjustment,
+          comments,
+          aiComments,
+        ),
+      )
+      .silentRun()
+      .then(() => {
+        expect(router.state.location.pathname).toBe('/');
+      });
+  });
 });
 
 describe('Test FETCH_NOTIFICATIONS action', () => {
