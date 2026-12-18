@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
+import Constants from 'src/commons/utils/Constants';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { Component as RootLayout } from './_layout';
@@ -89,4 +90,37 @@ test.each([
 
   expect(disableDevtool).not.toHaveBeenCalled();
   expect(pauseRequests()).toHaveLength(0);
+});
+
+test('admin preview pauses and resumes locally without sending audit requests', () => {
+  window.localStorage.setItem(Constants.isPreviewExamModeLocalStorageKey, 'true');
+  const { detect, dispatch } = renderExam(false, false, Role.Admin);
+
+  detect();
+  expect(screen.getByText('Source Academy Paused')).toBeInTheDocument();
+  fireEvent(document, new Event('visibilitychange'));
+  for (const action of [
+    SessionActions.pauseUser,
+    SessionActions.reportFocusLost,
+    SessionActions.reportFocusRegain,
+    SessionActions.validateResumeCode,
+  ]) {
+    expect(dispatch.mock.calls.some(([request]) => request.type === action.type)).toBe(false);
+  }
+
+  fireEvent.click(screen.getByRole('button', { name: 'Resume preview' }));
+  expect(screen.queryByText('Source Academy Paused')).not.toBeInTheDocument();
+  expect(dispatch).not.toHaveBeenCalledWith(
+    expect.objectContaining({ type: SessionActions.validateResumeCode.type }),
+  );
+});
+
+test('a local preview flag does not suppress real student exam reports', () => {
+  window.localStorage.setItem(Constants.isPreviewExamModeLocalStorageKey, 'true');
+  const { detect, dispatch, pauseRequests } = renderExam();
+
+  detect();
+  expect(pauseRequests()).toHaveLength(1);
+  expect(dispatch).toHaveBeenCalledWith(SessionActions.reportFocusRegain());
+  expect(screen.queryByRole('button', { name: 'Resume preview' })).not.toBeInTheDocument();
 });

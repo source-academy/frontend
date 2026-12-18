@@ -42,6 +42,7 @@ function RootLayout() {
     Constants.isPreviewExamModeLocalStorageKey,
     false,
   );
+  const isExamModePreview = isPreviewExamMode && role === Role.Admin;
   const [pauseAcademy, setPauseAcademy] = useState(false);
   const [pauseAcademyReason, setPauseAcademyReason] = useState('');
 
@@ -135,10 +136,10 @@ function RootLayout() {
 
   // Effect for dev tools blocking and focus detection when exam mode is enabled
   useEffect(() => {
-    if (role !== Role.Student && !isPreviewExamMode) {
+    if (role !== Role.Student && !isExamModePreview) {
       return;
     }
-    if (!enableExamMode && !isPreviewExamMode) {
+    if (!enableExamMode && !isExamModePreview) {
       return;
     }
 
@@ -147,7 +148,9 @@ function RootLayout() {
       setPauseAcademyReason(reason);
     };
 
-    dispatch(SessionActions.reportFocusRegain());
+    if (!isExamModePreview) {
+      dispatch(SessionActions.reportFocusRegain());
+    }
 
     if (isPaused) {
       showPauseAcademyOverlay('Browser was refreshed when Source Academy was paused');
@@ -156,7 +159,9 @@ function RootLayout() {
     disableDevtool({
       ondevtoolopen: () => {
         showPauseAcademyOverlay('Developer tools detected');
-        dispatch(SessionActions.pauseUser());
+        if (!isExamModePreview) {
+          dispatch(SessionActions.pauseUser());
+        }
       },
     });
 
@@ -174,10 +179,14 @@ function RootLayout() {
     // Detect when the Source Academy tab is hidden (e.g. the user switches tab during the exam)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        dispatch(SessionActions.reportFocusLost());
+        if (!isExamModePreview) {
+          dispatch(SessionActions.reportFocusLost());
+        }
       } else {
         showDangerMessage('Source Academy was out of focus.', 5000);
-        dispatch(SessionActions.reportFocusRegain());
+        if (!isExamModePreview) {
+          dispatch(SessionActions.reportFocusRegain());
+        }
       }
     };
 
@@ -189,9 +198,13 @@ function RootLayout() {
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [dispatch, enableExamMode, isPaused, role, isPreviewExamMode]);
+  }, [dispatch, enableExamMode, isPaused, role, isExamModePreview]);
 
   const resumeCodeSubmitHandler = (resumeCode: string) => {
+    if (isExamModePreview) {
+      setPauseAcademy(false);
+      return;
+    }
     if (!resumeCode) {
       showWarningMessage('Resume code cannot be empty.');
       return;
@@ -210,7 +223,11 @@ function RootLayout() {
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
       {pauseAcademy ? (
-        <PauseAcademyOverlay reason={pauseAcademyReason} onSubmit={resumeCodeSubmitHandler} />
+        <PauseAcademyOverlay
+          reason={pauseAcademyReason}
+          onSubmit={resumeCodeSubmitHandler}
+          isPreview={isExamModePreview}
+        />
       ) : (
         <div className="Application">
           <NavigationBar />

@@ -5,10 +5,11 @@ import classes from '../../styles/PauseAcademyOverlay.module.scss';
 
 type Props = {
   reason?: string;
+  isPreview?: boolean;
   onSubmit: (resumeCode: string) => void;
 };
 
-function PauseAcademyOverlay({ reason, onSubmit }: Props) {
+function PauseAcademyOverlay({ reason, onSubmit, isPreview = false }: Props) {
   const [resumeCode, setResumeCode] = useState('');
 
   return (
@@ -16,14 +17,16 @@ function PauseAcademyOverlay({ reason, onSubmit }: Props) {
       <p className={classes['title-label']}>Source Academy Paused</p>
       {reason && <p className={classes['reason-label']}>Reason: {reason}</p>}
       <p className={classes['info-label']}>Please inform any of the invigilators</p>
-      <FormGroup inline label="Course Resume Code" labelFor="courseResumeCode">
-        <InputGroup
-          id="courseResumeCode"
-          defaultValue=""
-          onChange={e => setResumeCode((e.target as HTMLInputElement).value)}
-        />
-      </FormGroup>
-      <Button text="Submit" onClick={() => onSubmit(resumeCode)} />
+      {!isPreview && (
+        <FormGroup inline label="Course Resume Code" labelFor="courseResumeCode">
+          <InputGroup
+            id="courseResumeCode"
+            defaultValue=""
+            onChange={e => setResumeCode((e.target as HTMLInputElement).value)}
+          />
+        </FormGroup>
+      )}
+      <Button text={isPreview ? 'Resume preview' : 'Submit'} onClick={() => onSubmit(resumeCode)} />
     </div>
   );
 }
