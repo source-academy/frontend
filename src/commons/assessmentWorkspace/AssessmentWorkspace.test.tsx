@@ -285,9 +285,22 @@ describe('AssessmentWorkspace', () => {
         .length;
     expect(fetches()).toBe(1);
     expect(initSession).toHaveBeenCalledTimes(1);
-    act(() => {
-      vi.mocked(disableDevtool).mock.calls[0][0]!.ondevtoolopen!(1, vi.fn());
-    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ type: SessionActions.submitAnswer.type }),
+      );
+      act(() => {
+        vi.mocked(disableDevtool).mock.calls[0][0]!.ondevtoolopen!(1, vi.fn());
+      });
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(fetches()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(screen.queryByTestId('Editor')).not.toBeInTheDocument();
     act(() => {
       store.dispatch(SessionActions.setExamPaused(true));

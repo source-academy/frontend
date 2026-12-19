@@ -12,7 +12,7 @@ import {
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
-import { isEqual } from 'lodash-es';
+import { debounce, isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
@@ -220,6 +220,13 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         dispatch(WorkspaceActions.nameVersion(workspaceLocation, versionId, name)),
     };
   }, [dispatch]);
+
+  const refreshAfterSave = useMemo(
+    () => debounce(() => handleAssessmentFetch(props.assessmentId), ASSESSMENT_REFRESH_DELAY_MS),
+    [handleAssessmentFetch, props.assessmentId],
+  );
+  // A rejected reload during a pause would navigate away from the retained draft.
+  useEffect(() => () => refreshAfterSave.cancel(), [refreshAfterSave]);
 
   const code = useAppSelector(store => store.leaderboard.code);
   const initialRunCompleted = useAppSelector(store => store.leaderboard.initialRun);
@@ -761,9 +768,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       }
       // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
       handleSave(question.id, editorTabs[0].value);
-      setTimeout(() => {
-        handleAssessmentFetch(props.assessmentId);
-      }, ASSESSMENT_REFRESH_DELAY_MS);
+      refreshAfterSave();
     };
 
     const onClickResetTemplate = () => {
