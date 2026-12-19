@@ -102,7 +102,7 @@ export type AssessmentWorkspaceProps = {
 const workspaceLocation = 'assessment' satisfies WorkspaceLocation;
 
 function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
-  const isResumingFromPause = useContext(ResumeAfterPauseContext);
+  const consumePause = useContext(ResumeAfterPauseContext);
   const [isSaving, setIsSaving] = useState(false);
   const [showResetTemplateOverlay, setShowResetTemplateOverlay] = useState(false);
   const sessionId = useRef('');
@@ -143,7 +143,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
 
   const isRestoringWorkspace =
-    isResumingFromPause &&
+    consumePause !== undefined &&
     assessment !== undefined &&
     storedAssessmentId === props.assessmentId &&
     storedQuestionId === props.questionId;
@@ -250,6 +250,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
    * and show the briefing.
    */
   useEffect(() => {
+    consumePause?.();
     if (isRestoringWorkspace && assessment) {
       const question = assessment.questions[props.questionId];
       if (question?.type === QuestionTypes.programming && !sessionId.current) {

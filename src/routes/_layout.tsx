@@ -47,15 +47,13 @@ function RootLayout() {
   const [pauseAcademy, setPauseAcademy] = useState(false);
   const [pauseAcademyReason, setPauseAcademyReason] = useState('');
   const showPause = (isExamStudent || isExamModePreview) && (pauseAcademy || isExamPaused);
-  const [lastPause, setLastPause] = useState({
-    active: showPause,
-    locationKey: showPause ? locationKey : undefined,
-  });
-  if (lastPause.active !== showPause) {
-    setLastPause({
-      active: showPause,
-      locationKey: showPause ? locationKey : lastPause.locationKey,
-    });
+  const [pausedLocation, setPausedLocation] = useState<string>();
+  if (showPause && pausedLocation === undefined) {
+    setPausedLocation(locationKey);
+  }
+
+  if (!showPause && pausedLocation !== undefined && pausedLocation !== locationKey) {
+    setPausedLocation(undefined);
   }
 
   if (!isExamStudent && !isExamModePreview && pauseAcademy) {
@@ -251,7 +249,11 @@ function RootLayout() {
         <div className="Application">
           <NavigationBar />
           <div className="Application__main">
-            <ResumeAfterPauseContext.Provider value={lastPause.locationKey === locationKey}>
+            <ResumeAfterPauseContext.Provider
+              value={
+                pausedLocation === locationKey ? () => setPausedLocation(undefined) : undefined
+              }
+            >
               <Outlet />
             </ResumeAfterPauseContext.Provider>
           </div>

@@ -11,6 +11,7 @@ import rootReducer from 'src/commons/application/reducers/RootReducer';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
 import { Component as RootLayout } from 'src/routes/_layout';
 import { describe, expect, test, vi } from 'vitest';
@@ -204,6 +205,7 @@ describe('AssessmentWorkspace', () => {
       {
         Component: RootLayout,
         children: [
+          { path: '/other', element: <div>Other page</div> },
           {
             path: '/',
             element: (
@@ -251,6 +253,15 @@ describe('AssessmentWorkspace', () => {
     expect(fetches()).toBe(1);
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(dispatch).not.toHaveBeenCalledWith(actions.beginInterruptExecution('assessment'));
+    act(() => {
+      store.dispatch(WorkspaceActions.updateHasUnsavedChanges('assessment', false));
+    });
+    await act(() => router.navigate('/other'));
+    expect(await screen.findByText('Other page')).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    expect(await screen.findByTestId('Editor')).toBeInTheDocument();
+    expect(fetches()).toBe(2);
+    expect(prompt).toHaveBeenCalledTimes(2);
     prompt.mockRestore();
   });
 });
