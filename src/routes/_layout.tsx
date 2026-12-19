@@ -1,6 +1,7 @@
 import disableDevtool from 'disable-devtool';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { setEditorSessionId } from 'src/commons/collabEditing/CollabEditingActions';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
 import { useExamPause } from 'src/commons/hooks/useExamPause';
@@ -70,6 +71,13 @@ function RootLayout() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The session association survives leaving Playground, even when its editor is unmounted.
+  useEffect(() => {
+    if (isExamStudent || isExamModePreview) {
+      dispatch(setEditorSessionId('playground', ''));
+    }
+  }, [dispatch, isExamStudent, isExamModePreview]);
 
   useOrientationChangeHandler();
 

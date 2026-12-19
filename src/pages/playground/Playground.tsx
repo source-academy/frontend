@@ -8,7 +8,7 @@ import classNames from 'classnames';
 import { isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import InterpreterActions from 'src/commons/application/actions/InterpreterActions';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import {
@@ -221,15 +221,16 @@ function Playground(props: PlaygroundProps) {
 
   const isExamModePreview = useExamModePreview();
   const applyEnableExamMode = isExamModePreview || isExamStudent;
+  const { playgroundCode } = useParams();
   const blockSharedContent = !isSicpEditor && applyEnableExamMode;
   const hash = isSicpEditor ? props.initialEditorValueHash : location.hash;
 
   useEffect(() => {
-    if (blockSharedContent && hash) {
-      navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+    if (blockSharedContent && (hash || playgroundCode)) {
+      navigate({ pathname: '/playground', search: location.search }, { replace: true });
       showWarningMessage('Shared Playground links are disabled during exams.');
     }
-  }, [blockSharedContent, hash, location.pathname, location.search, navigate]);
+  }, [blockSharedContent, hash, playgroundCode, location.search, navigate]);
 
   useEffect(() => {
     if (!hash || blockSharedContent) {
@@ -763,8 +764,8 @@ function Playground(props: PlaygroundProps) {
     };
   }, [dispatch, workspaceLocation]);
   const editorContainerProps: NormalEditorContainerProps = {
-    editorSessionId,
-    sessionDetails,
+    editorSessionId: applyEnableExamMode ? '' : editorSessionId,
+    sessionDetails: applyEnableExamMode ? null : sessionDetails,
     editorVariant: 'normal',
     baseFilePath: WORKSPACE_BASE_PATHS[workspaceLocation],
     isFolderModeEnabled,
