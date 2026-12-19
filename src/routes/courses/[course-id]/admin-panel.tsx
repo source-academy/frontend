@@ -131,8 +131,8 @@ function AdminPanel() {
   // Changes made to users are handled separately.
   const submitHandler = useCallback(() => {
     if (hasChangesCourseConfig) {
-      if (courseConfiguration.enableExamMode && !courseConfiguration.resumeCode) {
-        showWarningMessage('Resume code cannot be empty when exam mode is enabled.');
+      if (courseConfiguration.resumeCode !== undefined && !courseConfiguration.resumeCode?.trim()) {
+        showWarningMessage('Resume code cannot be empty.');
         return;
       }
       dispatch(SessionActions.updateCourseConfig(courseConfiguration));
