@@ -1,14 +1,25 @@
-import { render, screen } from '@testing-library/react';
+import { configureStore } from '@reduxjs/toolkit';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { Ace } from 'ace-builds';
+import disableDevtool from 'disable-devtool';
 import { act } from 'react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import SessionActions from 'src/commons/application/actions/SessionActions';
+import { Role } from 'src/commons/application/ApplicationTypes';
+import rootReducer from 'src/commons/application/reducers/RootReducer';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
+import { Component as RootLayout } from 'src/routes/_layout';
 import { describe, expect, test, vi } from 'vitest';
 
 import { mockAssessments } from '../mocks/AssessmentMocks';
 import AssessmentWorkspace, { type AssessmentWorkspaceProps } from './AssessmentWorkspace';
+
+vi.mock('disable-devtool', () => ({ default: vi.fn() }));
+vi.mock('../navigationBar/NavigationBar', () => import('../utils/__fixtures__/EmptyComponent'));
 
 const defaultProps = assertType<AssessmentWorkspaceProps>()({
   assessmentId: 0,
@@ -172,5 +183,74 @@ describe('AssessmentWorkspace', () => {
     expect(getQuestionNumberText(1, 2)).toBeTruthy();
     expect(getGradingResultTab(container)).toBeTruthy();
     expect(getContestVotingTab(container)).toBeNull();
+  });
+  test('a password-protected assessment keeps its actual editor draft across pause and resume', async () => {
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('assessment password');
+    const store = configureStore({
+      reducer: rootReducer,
+      preloadedState: mockInitialStore({
+        session: {
+          role: Role.Student,
+          enableExamMode: true,
+          assessments: Object.fromEntries(
+            mockAssessments.map(assessment => [assessment.id, assessment]),
+          ),
+        },
+      }).getState(),
+      middleware: () => [],
+    });
+    const dispatch = vi.spyOn(store, 'dispatch');
+    const router = createMemoryRouter([
+      {
+        Component: RootLayout,
+        children: [
+          {
+            path: '/',
+            element: (
+              <AssessmentWorkspace {...mockProgrammingAssessmentWorkspaceProps} needsPassword />
+            ),
+          },
+        ],
+      },
+    ]);
+    render(
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const getAce = () =>
+      (
+        screen.getByTestId('Editor').querySelector('.ace_editor') as HTMLElement & {
+          env: { editor: Ace.Editor };
+        }
+      ).env.editor;
+    act(() => {
+      getAce().setValue('const unsaved_draft = 42;', -1);
+    });
+    expect(store.getState().workspaces.assessment.hasUnsavedChanges).toBe(true);
+    const fetches = () =>
+      dispatch.mock.calls.filter(([action]) => action.type === SessionActions.fetchAssessment.type)
+        .length;
+    expect(fetches()).toBe(1);
+    act(() => {
+      vi.mocked(disableDevtool).mock.calls[0][0]!.ondevtoolopen!(1, vi.fn());
+    });
+    expect(screen.queryByTestId('Editor')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: 'resume' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    const resume = dispatch.mock.calls.find(
+      ([action]) => action.type === SessionActions.validateResumeCode.type,
+    )![0] as ReturnType<typeof SessionActions.validateResumeCode>;
+    act(() => resume.payload.callback(true));
+    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+    expect(getAce().getValue()).toBe('const unsaved_draft = 42;');
+    expect(store.getState().workspaces.assessment.hasUnsavedChanges).toBe(true);
+    expect(store.getState().workspaces.assessment.currentAssessment).toBe(1);
+    expect(store.getState().workspaces.assessment.currentQuestion).toBe(0);
+    expect(fetches()).toBe(1);
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(dispatch).not.toHaveBeenCalledWith(actions.beginInterruptExecution('assessment'));
+    prompt.mockRestore();
   });
 });

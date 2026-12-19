@@ -2,7 +2,6 @@ import { Card, Classes, NonIdealState, Spinner, SpinnerSize } from '@blueprintjs
 import classNames from 'classnames';
 import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router';
-import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import ResearchAgreementPrompt from 'src/commons/researchAgreementPrompt/ResearchAgreementPrompt';
@@ -36,10 +35,10 @@ function Academy() {
 function CourseSelectingAcademy() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { courseId, enableExamMode, role, assessmentConfigurations } = useSession();
+  const { courseId, isExamStudent, assessmentConfigurations } = useSession();
   const { pathname } = useLocation();
   // Students cannot switch courses during an exam
-  const isExamLocked = enableExamMode && role === Role.Student;
+  const isExamLocked = isExamStudent;
   const { courseId: routeCourseIdStr } = useParams<{ courseId?: string }>();
   const routeCourseId = routeCourseIdStr != null ? parseInt(routeCourseIdStr, 10) : undefined;
 

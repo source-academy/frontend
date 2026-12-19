@@ -4,7 +4,7 @@ import { call, debounce, delay, put, race, select, take, takeEvery } from 'redux
 import { canSaveAssessment } from '../../../../features/assessments/AssessmentUtils';
 import SessionActions from '../../../application/actions/SessionActions';
 import type { OverallState } from '../../../application/ApplicationTypes';
-import { Role } from '../../../application/ApplicationTypes';
+import { isExamPaused } from '../../../application/selectors/examMode';
 import type { Tokens } from '../../../application/types/SessionTypes';
 import { QuestionTypes } from '../../../assessment/AssessmentTypes';
 import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
@@ -23,11 +23,7 @@ const AUTOSAVE_DEBOUNCE_MS = 3_000;
  */
 function* shouldAutoSaveCurrentAssessment(): SagaIterator<boolean> {
   return yield select((state: OverallState) => {
-    if (
-      state.session.enableExamMode &&
-      state.session.role === Role.Student &&
-      state.session.isPaused
-    ) {
+    if (isExamPaused(state.session)) {
       return false;
     }
     const assessmentId = state.workspaces.assessment.currentAssessment;

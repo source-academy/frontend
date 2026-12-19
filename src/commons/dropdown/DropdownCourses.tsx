@@ -17,7 +17,7 @@ type Props = {
 
 function DropdownCourses({ isOpen, onClose, courses, courseId }: Props) {
   const navigate = useNavigate();
-  const { enableExamMode, role } = useSession();
+  const { isExamStudent } = useSession();
   const [isPreviewExamMode] = useLocalStorageState(
     Constants.isPreviewExamModeLocalStorageKey,
     false,
@@ -49,9 +49,7 @@ function DropdownCourses({ isOpen, onClose, courses, courseId }: Props) {
           options={options}
           fill
           onChange={onChangeHandler}
-          disabled={
-            courses.length <= 1 || isPreviewExamMode || (enableExamMode && role === Role.Student)
-          }
+          disabled={courses.length <= 1 || isPreviewExamMode || isExamStudent}
         />
       </DialogBody>
     </Dialog>

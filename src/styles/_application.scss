@@ -30,10 +30,6 @@ body {
   height: var(--application-height, 100vh);
   display: flex;
   flex-direction: column;
-
-  &[hidden] {
-    display: none;
-  }
 }
 
 .Application__main {

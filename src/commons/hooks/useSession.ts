@@ -1,3 +1,4 @@
+import { isExamPaused, isExamStudent } from '../application/selectors/examMode';
 import { useAppSelector } from './useAppSelector';
 
 /**
@@ -12,5 +13,7 @@ export const useSession = () => {
     ...session,
     isEnrolledInACourse,
     isLoggedIn,
+    isExamStudent: isExamStudent(session),
+    isExamPaused: isExamPaused(session),
   };
 };

@@ -1,11 +1,15 @@
+import { configureStore } from '@reduxjs/toolkit';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import disableDevtool from 'disable-devtool';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { Role } from 'src/commons/application/ApplicationTypes';
+import rootReducer from 'src/commons/application/reducers/RootReducer';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import Constants from 'src/commons/utils/Constants';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { Component as RootLayout } from './_layout';
@@ -16,13 +20,25 @@ vi.mock(
   () => import('src/commons/utils/__fixtures__/EmptyComponent'),
 );
 
+let detectorOptions: Parameters<typeof disableDevtool>[0];
+
 beforeEach(() => {
+  vi.restoreAllMocks();
   vi.mocked(disableDevtool).mockClear();
+  detectorOptions = undefined;
+  vi.mocked(disableDevtool).mockImplementation(options => {
+    detectorOptions ??= options;
+    return { success: true, reason: '' };
+  });
   window.localStorage.clear();
 });
 
 function renderExam(isPaused = false, enableExamMode = true, role = Role.Student) {
-  const store = mockInitialStore({ session: { isPaused, enableExamMode, role } });
+  const store = configureStore({
+    reducer: rootReducer,
+    preloadedState: mockInitialStore({ session: { isPaused, enableExamMode, role } }).getState(),
+    middleware: () => [],
+  });
   const dispatch = vi.spyOn(store, 'dispatch');
   const view = render(
     <Provider store={store}>
@@ -39,11 +55,10 @@ function renderExam(isPaused = false, enableExamMode = true, role = Role.Student
     dispatch.mock.calls.filter(([action]) => action.type === SessionActions.pauseUser.type);
   const detect = () =>
     act(() => {
-      const options = vi.mocked(disableDevtool).mock.calls.at(-1)?.[0];
-      options!.ondevtoolopen!(1, vi.fn());
+      detectorOptions!.ondevtoolopen!(1, vi.fn());
     });
 
-  return { ...view, dispatch, pauseRequests, detect };
+  return { ...view, store, dispatch, pauseRequests, detect };
 }
 
 test('restores a persisted pause after refresh without reporting a new detection', () => {
@@ -53,17 +68,81 @@ test('restores a persisted pause after refresh without reporting a new detection
   expect(pauseRequests()).toHaveLength(0);
 });
 
-test('pausing preserves unsaved editor state when the student resumes', () => {
-  const { detect, dispatch } = renderExam();
-  fireEvent.change(screen.getByLabelText('Student work'), { target: { value: 'unsaved draft' } });
+test('pausing removes the work UI without clearing drafts or stopping execution', () => {
+  const { detect, dispatch, store } = renderExam();
+  act(() => {
+    store.dispatch(WorkspaceActions.updateEditorValue('assessment', 0, 'unsaved draft'));
+    store.dispatch(WorkspaceActions.updateHasUnsavedChanges('assessment', true));
+  });
   detect();
+  expect(screen.queryByLabelText('Student work')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: 'code' } });
   fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
   const action = dispatch.mock.calls.find(
     ([request]) => request.type === SessionActions.validateResumeCode.type,
   )![0] as ReturnType<typeof SessionActions.validateResumeCode>;
   act(() => action.payload.callback(true));
-  expect(screen.getByLabelText('Student work')).toHaveValue('unsaved draft');
+  expect(screen.getByLabelText('Student work')).toBeInTheDocument();
+  expect(store.getState().workspaces.assessment.editorTabs[0].value).toBe('unsaved draft');
+  expect(store.getState().workspaces.assessment.hasUnsavedChanges).toBe(true);
+  expect(dispatch).not.toHaveBeenCalledWith(actions.beginInterruptExecution('assessment'));
+});
+
+test('pause state changes do not invent focus events or reinstall browser checks', () => {
+  const { store, dispatch } = renderExam();
+  dispatch.mockClear();
+  const initializations = vi.mocked(disableDevtool).mock.calls.length;
+  for (const isPaused of [true, false]) {
+    act(() => {
+      store.dispatch(
+        SessionActions.setUser({
+          userId: 1,
+          name: 'Student',
+          username: 'student',
+          courses: [],
+          isPaused,
+        }),
+      );
+    });
+  }
+  expect(dispatch).not.toHaveBeenCalledWith(SessionActions.reportFocusRegain());
+  expect(dispatch).not.toHaveBeenCalledWith(SessionActions.reportFocusLost());
+  expect(disableDevtool).toHaveBeenCalledTimes(initializations);
+});
+
+test('records an initially hidden tab and ignores repeated visibility notifications', () => {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  const { dispatch } = renderExam();
+  expect(dispatch).toHaveBeenCalledWith(SessionActions.reportFocusLost());
+  expect(dispatch).not.toHaveBeenCalledWith(SessionActions.reportFocusRegain());
+  dispatch.mockClear();
+  fireEvent(document, new Event('visibilitychange'));
+  expect(dispatch).not.toHaveBeenCalledWith(SessionActions.reportFocusLost());
+});
+
+test('ending an exam releases an existing local pause', () => {
+  const { store, detect } = renderExam();
+  detect();
+  act(() => {
+    store.dispatch(
+      SessionActions.setCourseConfiguration({ enableExamMode: false } as Parameters<
+        typeof SessionActions.setCourseConfiguration
+      >[0]),
+    );
+  });
+  expect(screen.queryByText('Source Academy Paused')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Student work')).toBeInTheDocument();
+});
+
+test('the first detector callback uses real student reporting after preview ends', () => {
+  window.localStorage.setItem(Constants.isPreviewExamModeLocalStorageKey, 'true');
+  const preview = renderExam(false, false, Role.Admin);
+  const firstCallback = detectorOptions!.ondevtoolopen;
+  preview.unmount();
+  const student = renderExam();
+  expect(detectorOptions!.ondevtoolopen).toBe(firstCallback);
+  student.detect();
+  expect(student.pauseRequests()).toHaveLength(1);
 });
 
 test('a retained pause flag does not block normal use after exam mode ends', () => {

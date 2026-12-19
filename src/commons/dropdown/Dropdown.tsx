@@ -28,8 +28,8 @@ function Dropdown() {
     false,
   );
 
-  const { isLoggedIn, name, courses, courseId, enableExamMode, role } = useSession();
-  const canViewProfile = !(enableExamMode && role === Role.Student);
+  const { isLoggedIn, name, courses, courseId, isExamStudent } = useSession();
+  const canViewProfile = !isExamStudent;
   const dispatch = useAppDispatch();
   const handleLogOut = () => dispatch(logOut());
 
@@ -60,7 +60,7 @@ function Dropdown() {
     isLoggedIn &&
     !isPreviewExamMode &&
     courses.some(course => course.role === Role.Admin) &&
-    (!enableExamMode || role !== Role.Student);
+    !isExamStudent;
 
   const createCourse = canCreateCourse ? (
     <MenuItem icon={IconNames.ADD} onClick={toggleCreateCourseOpen} text={'Create Course'} />

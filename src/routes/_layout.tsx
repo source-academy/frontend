@@ -1,12 +1,13 @@
 import disableDevtool from 'disable-devtool';
 import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useOrientationChangeHandler } from 'src/commons/hooks/useOrientationChangeHandler';
 import { useSession } from 'src/commons/hooks/useSession';
 import PauseAcademyOverlay from 'src/commons/pauseAcademyOverlay/PauseAcademyOverlay';
+import { ResumeAfterPauseContext } from 'src/commons/pauseAcademyOverlay/ResumeAfterPauseContext';
 import Messages, {
   type MessageType,
   MessageTypeNames,
@@ -34,7 +35,8 @@ let reportDevtoolsDetection: (() => void) | undefined;
 
 function RootLayout() {
   const dispatch = useAppDispatch();
-  const { isLoggedIn, isPaused, enableExamMode, role } = useSession();
+  const { isLoggedIn, isExamStudent, isExamPaused, role, courseId } = useSession();
+  const { key: locationKey } = useLocation();
 
   const [workspaceSettings, setWorkspaceSettings] = useLocalStorageState(
     Constants.workspaceSettingsLocalStorageKey,
@@ -46,11 +48,19 @@ function RootLayout() {
     false,
   );
   const isExamModePreview = isPreviewExamMode && role === Role.Admin;
-  const isExamStudent = enableExamMode && role === Role.Student;
   const [pauseAcademy, setPauseAcademy] = useState(false);
   const [pauseAcademyReason, setPauseAcademyReason] = useState('');
-  const showPause =
-    (isExamStudent || isExamModePreview) && (pauseAcademy || (isExamStudent && isPaused));
+  const showPause = (isExamStudent || isExamModePreview) && (pauseAcademy || isExamPaused);
+  const [lastPause, setLastPause] = useState({
+    active: showPause,
+    locationKey: showPause ? locationKey : undefined,
+  });
+  if (lastPause.active !== showPause) {
+    setLastPause({
+      active: showPause,
+      locationKey: showPause ? locationKey : lastPause.locationKey,
+    });
+  }
 
   if (!isExamStudent && !isExamModePreview && pauseAcademy) {
     setPauseAcademy(false);
@@ -146,10 +156,7 @@ function RootLayout() {
 
   // Effect for dev tools blocking and focus detection when exam mode is enabled
   useEffect(() => {
-    if (role !== Role.Student && !isExamModePreview) {
-      return;
-    }
-    if (!enableExamMode && !isExamModePreview) {
+    if (!isExamStudent && !isExamModePreview) {
       return;
     }
 
@@ -158,13 +165,17 @@ function RootLayout() {
       setPauseAcademyReason(reason);
     };
 
-    if (!isExamModePreview) {
-      dispatch(SessionActions.reportFocusRegain());
-    }
-
-    if (isPaused) {
-      showPauseAcademyOverlay('Browser was refreshed when Source Academy was paused');
-    }
+    let visibility = document.visibilityState;
+    const reportVisibility = () => {
+      if (!isExamModePreview) {
+        dispatch(
+          visibility === 'hidden'
+            ? SessionActions.reportFocusLost()
+            : SessionActions.reportFocusRegain(),
+        );
+      }
+    };
+    reportVisibility();
 
     reportDevtoolsDetection = () => {
       showPauseAcademyOverlay('Developer tools detected');
@@ -191,16 +202,14 @@ function RootLayout() {
     };
     // Detect when the Source Academy tab is hidden (e.g. the user switches tab during the exam)
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        if (!isExamModePreview) {
-          dispatch(SessionActions.reportFocusLost());
-        }
-      } else {
-        showDangerMessage('Source Academy was out of focus.', 5000);
-        if (!isExamModePreview) {
-          dispatch(SessionActions.reportFocusRegain());
-        }
+      if (document.visibilityState === visibility) {
+        return;
       }
+      visibility = document.visibilityState;
+      if (visibility === 'visible') {
+        showDangerMessage('Source Academy was out of focus.', 5000);
+      }
+      reportVisibility();
     };
 
     document.addEventListener('contextmenu', handleContextMenu);
@@ -212,7 +221,7 @@ function RootLayout() {
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [dispatch, enableExamMode, isPaused, role, isExamModePreview]);
+  }, [dispatch, isExamStudent, isExamModePreview, courseId]);
 
   const resumeCodeSubmitHandler = (resumeCode: string) => {
     if (isExamModePreview) {
@@ -236,19 +245,22 @@ function RootLayout() {
 
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
-      {showPause && (
+      {showPause ? (
         <PauseAcademyOverlay
-          reason={pauseAcademyReason}
+          reason={pauseAcademyReason || 'Browser was refreshed when Source Academy was paused'}
           onSubmit={resumeCodeSubmitHandler}
           isPreview={isExamModePreview}
         />
-      )}
-      <div className="Application" hidden={Boolean(showPause)} inert={Boolean(showPause)}>
-        <NavigationBar />
-        <div className="Application__main">
-          <Outlet />
+      ) : (
+        <div className="Application">
+          <NavigationBar />
+          <div className="Application__main">
+            <ResumeAfterPauseContext.Provider value={lastPause.locationKey === locationKey}>
+              <Outlet />
+            </ResumeAfterPauseContext.Provider>
+          </div>
         </div>
-      </div>
+      )}
     </WorkspaceSettingsContext.Provider>
   );
 }

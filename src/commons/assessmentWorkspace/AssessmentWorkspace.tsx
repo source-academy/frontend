@@ -13,7 +13,7 @@ import {
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { isEqual } from 'lodash-es';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
@@ -59,6 +59,7 @@ import { type NormalEditorContainerProps } from '../editor/EditorContainer';
 import { convertEditorTabStateToProps } from '../editor/editorTabs';
 import type { MobileSideContentProps } from '../mobileWorkspace/mobileSideContent/MobileSideContent';
 import MobileWorkspace, { type MobileWorkspaceProps } from '../mobileWorkspace/MobileWorkspace';
+import { ResumeAfterPauseContext } from '../pauseAcademyOverlay/ResumeAfterPauseContext';
 import SideContentAutograder from '../sideContent/content/SideContentAutograder';
 import SideContentContestLeaderboard from '../sideContent/content/SideContentContestLeaderboard';
 import SideContentContestVotingContainer from '../sideContent/content/SideContentContestVotingContainer';
@@ -101,7 +102,7 @@ export type AssessmentWorkspaceProps = {
 const workspaceLocation = 'assessment' satisfies WorkspaceLocation;
 
 function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
-  const [showOverlay, setShowOverlay] = useState(props.questionId === 0 && props.notAttempted);
+  const isResumingFromPause = useContext(ResumeAfterPauseContext);
   const [isSaving, setIsSaving] = useState(false);
   const [showResetTemplateOverlay, setShowResetTemplateOverlay] = useState(false);
   const sessionId = useRef('');
@@ -140,6 +141,15 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     versionHistory,
     saveStatus,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
+
+  const isRestoringWorkspace =
+    isResumingFromPause &&
+    assessment !== undefined &&
+    storedAssessmentId === props.assessmentId &&
+    storedQuestionId === props.questionId;
+  const [showOverlay, setShowOverlay] = useState(
+    !isRestoringWorkspace && props.questionId === 0 && props.notAttempted,
+  );
 
   const dispatch = useAppDispatch();
   const {
@@ -240,6 +250,16 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
    * and show the briefing.
    */
   useEffect(() => {
+    if (isRestoringWorkspace && assessment) {
+      const question = assessment.questions[props.questionId];
+      if (question?.type === QuestionTypes.programming && !sessionId.current) {
+        sessionId.current = initSession(`${(assessment as any).number}/${props.questionId}`, {
+          chapter: question.library.chapter,
+          editorValue: editorTabs[activeEditorTabIndex ?? 0]?.value ?? '',
+        });
+      }
+      return;
+    }
     let assessmentPassword: string | null = null;
     if (props.needsPassword) {
       // Only need to prompt for password the first time
