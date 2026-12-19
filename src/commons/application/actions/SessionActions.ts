@@ -147,11 +147,9 @@ const SessionActions = createActions('session', {
   updateUserRole: (courseRegId: number, role: Role) => ({ courseRegId, role }),
   deleteUserCourseRegistration: (courseRegId: number) => ({ courseRegId }),
   updateCourseResearchAgreement: (agreedToResearch: boolean) => ({ agreedToResearch }),
-  validateResumeCode: (resumeCode: string, callback: (isResumeCodeValid: boolean) => any) => ({
-    resumeCode,
-    callback,
-  }),
-  pauseUser: () => ({}),
+  validateResumeCode: (resumeCode: string) => ({ resumeCode }),
+  pauseUser: (onComplete: () => void) => ({ onComplete }),
+  setExamPaused: (paused: boolean) => paused,
   reportFocusLost: () => ({}),
   reportFocusRegain: () => ({}),
 });

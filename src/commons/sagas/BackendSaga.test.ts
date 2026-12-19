@@ -56,6 +56,7 @@ import {
   getTeamFormationOverviews,
   getUser,
   getUserCourseRegistrations,
+  pauseUser,
   postAcknowledgeNotifications,
   postAnswer,
   postAssessment,
@@ -70,6 +71,7 @@ import {
   putNewUsers,
   putUserRole,
   removeUserCourseRegistration,
+  validateResumeCode,
 } from './RequestsSaga';
 
 // ----------------------------------------
@@ -1535,4 +1537,54 @@ describe('Test REAUTOGRADE_ANSWER Action', () => {
       })
       .silentRun();
   });
+});
+
+describe('exam pause recovery', () => {
+  test.each([true, false])('rechecks status after a pause request returning %s', async paused => {
+    const complete = vi.fn();
+    const saga = expectSaga(BackendSaga)
+      .withState({ session: mockTokens })
+      .provide([
+        [call(pauseUser, mockTokens), paused],
+        [call(getUser, mockTokens), { user: null }],
+      ])
+      .put(SessionActions.fetchUserAndCourse())
+      .dispatch(SessionActions.pauseUser(complete));
+    if (paused) {
+      saga.put(SessionActions.setExamPaused(true));
+    } else {
+      saga.not.put.actionType(SessionActions.setExamPaused.type);
+    }
+    await saga.silentRun();
+    expect(complete).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ['rejected', 'Resume code was not accepted.'],
+    ['unconfirmed', 'Could not confirm resume. Check your connection and try again.'],
+  ])('keeps the overlay and reconciles a %s resume', async (result, message) => {
+    await expectSaga(BackendSaga)
+      .withState({ session: mockTokens })
+      .provide([
+        [call(validateResumeCode, mockTokens, '1234'), result],
+        [call(getUser, mockTokens), { user: null }],
+      ])
+      .call(showWarningMessage, message)
+      .not.put(SessionActions.setExamPaused(false))
+      .put(SessionActions.fetchUserAndCourse())
+      .dispatch(SessionActions.validateResumeCode('1234'))
+      .silentRun();
+  });
+
+  test('a confirmed resume releases the pause even if the subsequent refresh fails', () =>
+    expectSaga(BackendSaga)
+      .withState({ session: mockTokens })
+      .provide([
+        [call(validateResumeCode, mockTokens, '1234'), 'resumed'],
+        [call(getUser, mockTokens), { user: null }],
+      ])
+      .put(SessionActions.setExamPaused(false))
+      .put(SessionActions.fetchUserAndCourse())
+      .dispatch(SessionActions.validateResumeCode('1234'))
+      .silentRun());
 });

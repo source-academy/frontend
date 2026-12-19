@@ -31,12 +31,15 @@ beforeEach(() => {
     return { success: true, reason: '' };
   });
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 function renderExam(isPaused = false, enableExamMode = true, role = Role.Student) {
   const store = configureStore({
     reducer: rootReducer,
-    preloadedState: mockInitialStore({ session: { isPaused, enableExamMode, role } }).getState(),
+    preloadedState: mockInitialStore({
+      session: { userId: 1, courseId: 10, isPaused, enableExamMode, role },
+    }).getState(),
     middleware: () => [],
   });
   const dispatch = vi.spyOn(store, 'dispatch');
@@ -76,12 +79,15 @@ test('pausing removes the work UI without clearing drafts or stopping execution'
   });
   detect();
   expect(screen.queryByLabelText('Student work')).not.toBeInTheDocument();
+  act(() => {
+    store.dispatch(SessionActions.setExamPaused(true));
+  });
   fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: 'code' } });
   fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-  const action = dispatch.mock.calls.find(
-    ([request]) => request.type === SessionActions.validateResumeCode.type,
-  )![0] as ReturnType<typeof SessionActions.validateResumeCode>;
-  act(() => action.payload.callback(true));
+  expect(dispatch).toHaveBeenCalledWith(SessionActions.validateResumeCode('code'));
+  act(() => {
+    store.dispatch(SessionActions.setExamPaused(false));
+  });
   expect(screen.getByLabelText('Student work')).toBeInTheDocument();
   expect(store.getState().workspaces.assessment.editorTabs[0].value).toBe('unsaved draft');
   expect(store.getState().workspaces.assessment.hasUnsavedChanges).toBe(true);
@@ -232,4 +238,26 @@ test('a local preview flag does not suppress real student exam reports', () => {
   expect(pauseRequests()).toHaveLength(1);
   expect(dispatch).toHaveBeenCalledWith(SessionActions.reportFocusRegain());
   expect(screen.queryByRole('button', { name: 'Resume preview' })).not.toBeInTheDocument();
+});
+
+test('an unconfirmed pause survives reload and is retried only on request', () => {
+  const first = renderExam();
+  first.detect();
+  const request = first.pauseRequests()[0][0] as ReturnType<typeof SessionActions.pauseUser>;
+  act(() => request.payload.onComplete());
+  expect(screen.queryByLabelText('Student work')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Course Resume Code')).not.toBeInTheDocument();
+  first.unmount();
+
+  const restored = renderExam();
+  expect(restored.pauseRequests()).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry pause' }));
+  expect(restored.pauseRequests()).toHaveLength(1);
+  act(() => {
+    restored.store.dispatch(SessionActions.setExamPaused(true));
+  });
+  expect(screen.getByLabelText('Course Resume Code')).toBeVisible();
+  restored.unmount();
+  renderExam();
+  expect(screen.getByLabelText('Student work')).toBeVisible();
 });

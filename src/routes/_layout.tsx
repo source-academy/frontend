@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
+import { useExamPause } from 'src/commons/hooks/useExamPause';
 import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useOrientationChangeHandler } from 'src/commons/hooks/useOrientationChangeHandler';
 import { useSession } from 'src/commons/hooks/useSession';
@@ -44,9 +45,9 @@ function RootLayout() {
   );
 
   const isExamModePreview = useExamModePreview();
-  const [pauseAcademy, setPauseAcademy] = useState(false);
-  const [pauseAcademyReason, setPauseAcademyReason] = useState('');
-  const showPause = (isExamStudent || isExamModePreview) && (pauseAcademy || isExamPaused);
+  const [previewPaused, setPreviewPaused] = useState(false);
+  const { awaitingPause, sending, reportDetection } = useExamPause();
+  const showPause = isExamPaused || awaitingPause || (isExamModePreview && previewPaused);
   const [pausedLocation, setPausedLocation] = useState<string>();
   if (showPause && pausedLocation === undefined) {
     setPausedLocation(locationKey);
@@ -56,8 +57,8 @@ function RootLayout() {
     setPausedLocation(undefined);
   }
 
-  if (!isExamStudent && !isExamModePreview && pauseAcademy) {
-    setPauseAcademy(false);
+  if (!isExamModePreview && previewPaused) {
+    setPreviewPaused(false);
   }
 
   // Effect to fetch the latest user info and course configurations from the backend on refresh,
@@ -154,11 +155,6 @@ function RootLayout() {
       return;
     }
 
-    const showPauseAcademyOverlay = (reason: string) => {
-      setPauseAcademy(true);
-      setPauseAcademyReason(reason);
-    };
-
     let visibility = document.visibilityState;
     const reportVisibility = () => {
       if (!isExamModePreview) {
@@ -172,9 +168,10 @@ function RootLayout() {
     reportVisibility();
 
     reportDevtoolsDetection = () => {
-      showPauseAcademyOverlay('Developer tools detected');
-      if (!isExamModePreview) {
-        dispatch(SessionActions.pauseUser());
+      if (isExamModePreview) {
+        setPreviewPaused(true);
+      } else {
+        reportDetection();
       }
     };
     disableDevtool({
@@ -215,33 +212,26 @@ function RootLayout() {
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [dispatch, isExamStudent, isExamModePreview, courseId]);
+  }, [dispatch, isExamStudent, isExamModePreview, courseId, reportDetection]);
 
   const resumeCodeSubmitHandler = (resumeCode: string) => {
     if (isExamModePreview) {
-      setPauseAcademy(false);
+      setPreviewPaused(false);
       return;
     }
     if (!resumeCode) {
       showWarningMessage('Resume code cannot be empty.');
       return;
     }
-    dispatch(
-      SessionActions.validateResumeCode(resumeCode, (isResumeCodeValid: boolean) => {
-        if (isResumeCodeValid) {
-          setPauseAcademy(false);
-        } else {
-          showWarningMessage('Resume code is invalid.');
-        }
-      }),
-    );
+    dispatch(SessionActions.validateResumeCode(resumeCode));
   };
 
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
       {showPause ? (
         <PauseAcademyOverlay
-          reason={pauseAcademyReason || 'Browser was refreshed when Source Academy was paused'}
+          onRetry={awaitingPause ? reportDetection : undefined}
+          sending={sending}
           onSubmit={resumeCodeSubmitHandler}
           isPreview={isExamModePreview}
         />

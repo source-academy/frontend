@@ -143,6 +143,22 @@ describe('request', () => {
     storeDispatchSpy.mockClear();
   });
 
+  test.each([false, true])(
+    'returns resume rejections to the caller (token refresh %s)',
+    async expired => {
+      if (expired) {
+        fetchMock.mockResolvedValueOnce(UNAUTHORIZED_401_ERROR_RESP);
+        refreshTokensSpy.mockResolvedValueOnce(refreshedTokens);
+      }
+      const rejected = new Response('', { status: 403 });
+      fetchMock.mockResolvedValueOnce(rejected);
+      expect(
+        await request('courses/1/resume_code', 'POST', { ...tokens, returnForbidden: true }),
+      ).toBe(rejected);
+      expect(showWarningMessageSpy).not.toHaveBeenCalled();
+    },
+  );
+
   test.each(['User is paused', 'Exam mode restricts this action'])(
     'refreshes exam status for %s without refreshing credentials or replaying the write',
     async message => {

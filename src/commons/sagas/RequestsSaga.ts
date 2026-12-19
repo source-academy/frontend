@@ -1672,15 +1672,16 @@ export const removeUserCourseRegistration = async (
 /**
  * POST /courses/{courseId}/resume_code
  */
-export const validateResumeCode = async (tokens: Tokens, resumeCode: string): Promise<boolean> => {
+export const validateResumeCode = async (tokens: Tokens, resumeCode: string) => {
   const resp = await request(`${courseId()}/resume_code`, 'POST', {
     ...tokens,
-    body: {
-      resume_code: resumeCode,
-    },
+    body: { resume_code: resumeCode },
+    returnForbidden: true,
   });
-
-  return resp != null && resp.ok;
+  if (resp?.ok) {
+    return 'resumed';
+  }
+  return resp?.status === 403 ? 'rejected' : 'unconfirmed';
 };
 
 export const pauseUser = async (tokens: Tokens): Promise<boolean> => {

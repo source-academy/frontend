@@ -105,6 +105,8 @@ export function selectTokens() {
   }));
 }
 
+const selectRegistrationId = (state: OverallState) => state.session.courseRegId;
+
 function selectRouter() {
   return select((state: OverallState) => state.router);
 }
@@ -625,22 +627,43 @@ const newBackendSagaOne = combineSagaHandlers({
     yield call(showSuccessMessage, 'Unpublish grading successful', BRIEF_NOTIFICATION_TIMEOUT_MS);
     yield put(actions.updateGradingOverviews({ count: totalPossibleEntries, data: newOverviews }));
   },
-  [SessionActions.validateResumeCode.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { resumeCode, callback } = action.payload;
-
-    const isResumeCodeValid = yield call(validateResumeCode, tokens, resumeCode);
-    if (isResumeCodeValid) {
+  [SessionActions.validateResumeCode.type]: {
+    takeLeading: function* (action) {
+      const tokens: Tokens = yield selectTokens();
+      const registrationId: number = yield select(selectRegistrationId);
+      const result: Awaited<ReturnType<typeof validateResumeCode>> = yield call(
+        validateResumeCode,
+        tokens,
+        action.payload.resumeCode,
+      );
+      if (registrationId !== (yield select(selectRegistrationId))) {
+        return;
+      }
+      if (result === 'resumed') {
+        yield put(SessionActions.setExamPaused(false));
+      } else if (result === 'rejected') {
+        yield call(showWarningMessage, 'Resume code was not accepted.');
+      } else {
+        yield call(
+          showWarningMessage,
+          'Could not confirm resume. Check your connection and try again.',
+        );
+      }
       yield put(SessionActions.fetchUserAndCourse());
-    }
-    callback(isResumeCodeValid);
+    },
   },
-  [SessionActions.pauseUser.type]: function* () {
+  [SessionActions.pauseUser.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();
+    const registrationId: number = yield select(selectRegistrationId);
     const paused: boolean = yield call(pauseUser, tokens);
-    if (paused) {
-      yield put(SessionActions.fetchUserAndCourse());
+    action.payload.onComplete();
+    if (registrationId !== (yield select(selectRegistrationId))) {
+      return;
     }
+    if (paused) {
+      yield put(SessionActions.setExamPaused(true));
+    }
+    yield put(SessionActions.fetchUserAndCourse());
   },
   [SessionActions.reportFocusLost.type]: function* () {
     const tokens: Tokens = yield selectTokens();

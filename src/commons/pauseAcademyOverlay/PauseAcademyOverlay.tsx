@@ -4,20 +4,25 @@ import { useState } from 'react';
 import classes from '../../styles/PauseAcademyOverlay.module.scss';
 
 type Props = {
-  reason?: string;
+  onRetry?: () => void;
+  sending: boolean;
   isPreview?: boolean;
   onSubmit: (resumeCode: string) => void;
 };
 
-function PauseAcademyOverlay({ reason, onSubmit, isPreview = false }: Props) {
+function PauseAcademyOverlay({ onRetry, sending, onSubmit, isPreview = false }: Props) {
   const [resumeCode, setResumeCode] = useState('');
 
   return (
     <div className={classes['overlay']}>
       <p className={classes['title-label']}>Source Academy Paused</p>
-      {reason && <p className={classes['reason-label']}>Reason: {reason}</p>}
+      <p className={classes['reason-label']}>
+        {onRetry && !sending
+          ? 'The server has not confirmed the pause. Check your connection.'
+          : 'Developer tools detected'}
+      </p>
       <p className={classes['info-label']}>Please inform any of the invigilators</p>
-      {!isPreview && (
+      {!isPreview && !onRetry && (
         <FormGroup inline label="Course Resume Code" labelFor="courseResumeCode">
           <InputGroup
             id="courseResumeCode"
@@ -26,7 +31,14 @@ function PauseAcademyOverlay({ reason, onSubmit, isPreview = false }: Props) {
           />
         </FormGroup>
       )}
-      <Button text={isPreview ? 'Resume preview' : 'Submit'} onClick={() => onSubmit(resumeCode)} />
+      {onRetry ? (
+        <Button text="Retry pause" loading={sending} onClick={onRetry} />
+      ) : (
+        <Button
+          text={isPreview ? 'Resume preview' : 'Submit'}
+          onClick={() => onSubmit(resumeCode)}
+        />
+      )}
     </div>
   );
 }

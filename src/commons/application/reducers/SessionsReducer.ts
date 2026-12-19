@@ -32,6 +32,9 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
     .addCase(SessionActions.setTokens, (state, action) => {
       return { ...state, ...action.payload };
     })
+    .addCase(SessionActions.setExamPaused, (state, action) => {
+      state.isPaused = action.payload;
+    })
     .addCase(SessionActions.setUser, (state, action) => {
       return { ...state, ...action.payload };
     })

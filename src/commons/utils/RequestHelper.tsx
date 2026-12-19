@@ -26,6 +26,7 @@ type RequestOptions = {
   noHeaderAccept?: boolean;
   refreshToken?: string;
   withCredentials?: boolean;
+  returnForbidden?: boolean;
 };
 
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -69,6 +70,9 @@ export const request = async (
       if (!rawUrl && (await handleExamRestriction(resp, path))) {
         return null;
       }
+      if (opts.returnForbidden && resp.status === 403) {
+        return resp;
+      }
       showWarningMessage(opts.errorMessage ? opts.errorMessage : getResponseErrorMessage(resp));
       return null;
     }
@@ -111,6 +115,9 @@ export const request = async (
         return null;
       }
 
+      if (opts.returnForbidden && retriedResp.status === 403) {
+        return retriedResp;
+      }
       showWarningMessage(
         opts.errorMessage ? opts.errorMessage : getResponseErrorMessage(retriedResp),
       );

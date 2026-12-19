@@ -242,12 +242,15 @@ describe('AssessmentWorkspace', () => {
       vi.mocked(disableDevtool).mock.calls[0][0]!.ondevtoolopen!(1, vi.fn());
     });
     expect(screen.queryByTestId('Editor')).not.toBeInTheDocument();
+    act(() => {
+      store.dispatch(SessionActions.setExamPaused(true));
+    });
     fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: 'resume' } });
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-    const resume = dispatch.mock.calls.find(
-      ([action]) => action.type === SessionActions.validateResumeCode.type,
-    )![0] as ReturnType<typeof SessionActions.validateResumeCode>;
-    act(() => resume.payload.callback(true));
+    expect(dispatch).toHaveBeenCalledWith(SessionActions.validateResumeCode('resume'));
+    act(() => {
+      store.dispatch(SessionActions.setExamPaused(false));
+    });
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
     expect(getAce().getValue()).toBe('const unsaved_draft = 42;');
     expect(store.getState().workspaces.assessment.hasUnsavedChanges).toBe(true);
