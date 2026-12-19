@@ -18,6 +18,7 @@ import { Component as RootLayout } from 'src/routes/_layout';
 import { describe, expect, test, vi } from 'vitest';
 
 import { mockAssessments } from '../mocks/AssessmentMocks';
+import AssessmentEntry from './AssessmentEntry';
 import AssessmentWorkspace, { type AssessmentWorkspaceProps } from './AssessmentWorkspace';
 
 vi.mock('disable-devtool', () => ({ default: vi.fn() }));
@@ -25,7 +26,6 @@ vi.mock('../navigationBar/NavigationBar', () => import('../utils/__fixtures__/Em
 
 const defaultProps = assertType<AssessmentWorkspaceProps>()({
   assessmentId: 0,
-  needsPassword: false,
   notAttempted: true,
   canSave: true,
   assessmentConfiguration: {
@@ -186,6 +186,49 @@ describe('AssessmentWorkspace', () => {
     expect(getGradingResultTab(container)).toBeTruthy();
     expect(getContestVotingTab(container)).toBeNull();
   });
+  test('an unlocked assessment waits for current exam status and retries a failed check', () => {
+    const store = configureStore({
+      reducer: rootReducer,
+      preloadedState: mockInitialStore({
+        session: { role: Role.Student, enableExamMode: false, refreshStatus: 'ready' },
+      }).getState(),
+      middleware: () => [],
+    });
+    const dispatch = vi.spyOn(store, 'dispatch');
+    const fetch = SessionActions.fetchAssessment(1);
+    const router = createMemoryRouter([
+      {
+        Component: RootLayout,
+        children: [
+          {
+            path: '/',
+            element: (
+              <AssessmentEntry {...mockProgrammingAssessmentWorkspaceProps} needsPassword={false} />
+            ),
+          },
+        ],
+      },
+    ]);
+    render(
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>,
+    );
+    expect(store.getState().session.refreshStatus).toBe('loading');
+    act(() => {
+      store.dispatch(SessionActions.finishSessionRefresh('failed'));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(store.getState().session.refreshStatus).toBe('loading');
+    expect(dispatch).not.toHaveBeenCalledWith(fetch);
+    act(() => {
+      store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: true }));
+      store.dispatch(SessionActions.finishSessionRefresh('ready'));
+    });
+    expect(disableDevtool).toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith(fetch);
+  });
+
   test('a password-protected assessment keeps its actual editor draft across pause and resume', async () => {
     const initSession = vi.spyOn(eventLogging, 'initSession');
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue('assessment password');
@@ -210,9 +253,7 @@ describe('AssessmentWorkspace', () => {
           { path: '/other', element: <div>Other page</div> },
           {
             path: '/',
-            element: (
-              <AssessmentWorkspace {...mockProgrammingAssessmentWorkspaceProps} needsPassword />
-            ),
+            element: <AssessmentEntry {...mockProgrammingAssessmentWorkspaceProps} needsPassword />,
           },
         ],
       },
@@ -222,6 +263,12 @@ describe('AssessmentWorkspace', () => {
         <RouterProvider router={router} />
       </Provider>,
     );
+    expect(dispatch).toHaveBeenCalledWith(SessionActions.fetchUserAndCourse());
+    expect(screen.queryByTestId('Editor')).not.toBeInTheDocument();
+    act(() => {
+      store.dispatch(SessionActions.finishSessionRefresh('ready'));
+    });
+    expect(dispatch).toHaveBeenCalledWith(SessionActions.fetchAssessment(1, 'assessment password'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     const getAce = () =>
       (
@@ -273,6 +320,9 @@ describe('AssessmentWorkspace', () => {
     await act(() => router.navigate('/other'));
     expect(await screen.findByText('Other page')).toBeInTheDocument();
     await act(() => router.navigate(-1));
+    act(() => {
+      store.dispatch(SessionActions.finishSessionRefresh('ready'));
+    });
     expect(await screen.findByTestId('Editor')).toBeInTheDocument();
     expect(fetches()).toBe(2);
     expect(prompt).toHaveBeenCalledTimes(2);

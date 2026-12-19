@@ -17,6 +17,7 @@ import Messages, {
 
 import SessionActions from '../commons/application/actions/SessionActions';
 import VscodeActions from '../commons/application/actions/VscodeActions';
+import SessionLoading from '../commons/application/SessionLoading';
 import NavigationBar from '../commons/navigationBar/NavigationBar';
 import Constants from '../commons/utils/Constants';
 import {
@@ -36,7 +37,7 @@ let reportDevtoolsDetection: (() => void) | undefined;
 
 function RootLayout() {
   const dispatch = useAppDispatch();
-  const { isLoggedIn, isExamStudent, isExamPaused, courseId } = useSession();
+  const { initialized, isLoggedIn, isExamStudent, isExamPaused, courseId } = useSession();
   const { key: locationKey } = useLocation();
 
   const [workspaceSettings, setWorkspaceSettings] = useLocalStorageState(
@@ -225,6 +226,11 @@ function RootLayout() {
     }
     dispatch(SessionActions.validateResumeCode(resumeCode));
   };
+
+  // Restored sessions have a course and role, but no exam or pause status.
+  if (isLoggedIn && !initialized) {
+    return <SessionLoading />;
+  }
 
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>

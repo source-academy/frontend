@@ -454,6 +454,7 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
       .put(SessionActions.setCourseRegistration(courseRegistration))
       .put(SessionActions.setCourseConfiguration(courseConfiguration))
       .put(SessionActions.setAssessmentConfigurations(assessmentConfigurations))
+      .put(SessionActions.finishSessionRefresh('ready'))
       .provide([
         [
           call(getUser, mockTokens),
@@ -481,6 +482,7 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
       .call(getUser, mockTokens)
       .put(SessionActions.setUser(user))
       .put(SessionActions.updateLatestViewedCourse(user.courses[0].courseId))
+      .put(SessionActions.finishSessionRefresh('noCourse'))
       .not.put.actionType(SessionActions.setCourseRegistration.type)
       .not.put.actionType(SessionActions.setCourseConfiguration.type)
       .not.put.actionType(SessionActions.setAssessmentConfigurations.type)

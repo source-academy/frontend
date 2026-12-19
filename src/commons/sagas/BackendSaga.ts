@@ -214,7 +214,11 @@ const newBackendSagaOne = combineSagaHandlers({
       } = yield call(getUser, tokens);
 
       const current: Tokens = yield selectTokens();
-      if (!user || !current.refreshToken) {
+      if (!current.refreshToken) {
+        return;
+      }
+      if (!user) {
+        yield put(actions.finishSessionRefresh('failed'));
         return;
       }
 
@@ -230,6 +234,9 @@ const newBackendSagaOne = combineSagaHandlers({
         yield put(actions.setCourseRegistration(courseRegistration));
         yield put(actions.setCourseConfiguration(courseConfiguration));
         yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
+        yield put(actions.finishSessionRefresh('ready'));
+      } else {
+        yield put(actions.finishSessionRefresh('noCourse'));
       }
     },
   },

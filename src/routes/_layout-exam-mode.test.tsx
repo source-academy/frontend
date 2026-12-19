@@ -13,6 +13,7 @@ import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { Component as RootLayout } from './_layout';
+import { Component as CourseLayout } from './courses/[course-id]/_layout';
 
 vi.mock('disable-devtool', () => ({ default: vi.fn() }));
 vi.mock(
@@ -260,4 +261,35 @@ test('an unconfirmed pause survives reload and is retried only on request', () =
   restored.unmount();
   renderExam();
   expect(screen.getByLabelText('Student work')).toBeVisible();
+});
+
+test('a restored login cannot switch courses before the exam lock is known', () => {
+  const store = configureStore({
+    reducer: rootReducer,
+    preloadedState: mockInitialStore({
+      session: { name: 'Student', role: Role.Student, courseId: 1 },
+    }).getState(),
+    middleware: () => [],
+  });
+  const dispatch = vi.spyOn(store, 'dispatch');
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/courses/2']}>
+        <Routes>
+          <Route element={<RootLayout />}>
+            <Route path="/courses/:courseId" element={<CourseLayout />}>
+              <Route index element={<div>Course home</div>} />
+            </Route>
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
+  expect(screen.getByText('Checking course access...')).toBeInTheDocument();
+  act(() => {
+    store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: true }));
+    store.dispatch(SessionActions.finishSessionRefresh('ready'));
+  });
+  expect(screen.getByText('Course home')).toBeInTheDocument();
+  expect(dispatch).not.toHaveBeenCalledWith(SessionActions.updateLatestViewedCourse(2));
 });
