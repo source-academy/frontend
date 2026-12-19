@@ -6,13 +6,19 @@ import qs from 'query-string';
 import { act } from 'react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
-import { defaultEditorValue, type OverallState } from 'src/commons/application/ApplicationTypes';
+import SessionActions from 'src/commons/application/actions/SessionActions';
+import {
+  defaultEditorValue,
+  type OverallState,
+  Role,
+} from 'src/commons/application/ApplicationTypes';
 import { createStore } from 'src/commons/application/store';
 import type { Router } from 'src/commons/application/types/CommonsTypes';
 import MainSaga from 'src/commons/sagas/MainSaga';
 import { visitSideContent } from 'src/commons/sideContent/SideContentActions';
 import sideContentManager from 'src/commons/sideContent/SideContentManager';
 import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
+import Constants from 'src/commons/utils/Constants';
 import { recordLegacyUsage } from 'src/commons/utils/legacyUsage';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
@@ -243,4 +249,34 @@ describe('Playground tests', () => {
       sideContentManager.setWorkspaceLocation('playground');
     }
   });
+  test.each([Role.Student, Role.Admin])(
+    'exam mode keeps local work for %s on shared links',
+    async role => {
+      localStorage.setItem(
+        Constants.isPreviewExamModeLocalStorageKey,
+        JSON.stringify(role === Role.Admin),
+      );
+      mockStore.dispatch(SessionActions.setCourseRegistration({ role }));
+      mockStore.dispatch(
+        SessionActions.setCourseConfiguration({ enableExamMode: role === Role.Student }),
+      );
+      mockStore.dispatch(WorkspaceActions.updateEditorValue('playground', 0, 'local draft'));
+      const router = createMemoryRouter(routes, {
+        initialEntries: ['/playground?keep=1#chap=2&prgrm=CYSwzgDgNghgngCgOQAsCmUoHsCESCUA3EA'],
+      });
+      await renderTree(router);
+      localStorage.removeItem(Constants.isPreviewExamModeLocalStorageKey);
+      expect(router.state.location).toMatchObject({ hash: '', search: '?keep=1' });
+      expect(router.state.historyAction).toBe('REPLACE');
+      expect(getEditorValueFromStore(mockStore)).toBe('local draft');
+      expect(mockStore.getState().languageDirectory.selectedLanguageId).not.toBe('javascript2');
+      await act(() => router.navigate('/playground#language=source4&isFolder=true'));
+      expect(router.state.location.hash).toBe('');
+      act(() => {
+        mockStore.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: false }));
+      });
+      expect(getEditorValueFromStore(mockStore)).toBe('local draft');
+      expect(mockStore.getState().workspaces.playground.isFolderModeEnabled).toBe(false);
+    },
+  );
 });

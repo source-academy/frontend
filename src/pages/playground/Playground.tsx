@@ -25,6 +25,7 @@ import { useSession } from 'src/commons/hooks/useSession';
 import { changeSideContentHeight } from 'src/commons/sideContent/SideContentActions';
 import { useSideContent } from 'src/commons/sideContent/SideContentHelper';
 import sideContentManager, { useTabOwnerPath } from 'src/commons/sideContent/SideContentManager';
+import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
 import { isToolEvaluator } from 'src/features/conductor/toolEvaluators';
@@ -218,14 +219,28 @@ function Playground(props: PlaygroundProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editorSessionId, hasLanguage, sessionLanguage]);
 
+  const isExamModePreview = useExamModePreview();
+  const applyEnableExamMode = isExamModePreview || isExamStudent;
+  const blockSharedContent = !isSicpEditor && applyEnableExamMode;
   const hash = isSicpEditor ? props.initialEditorValueHash : location.hash;
 
   useEffect(() => {
-    if (!hash) {
+    if (blockSharedContent && hash) {
+      navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+      showWarningMessage('Shared Playground links are disabled during exams.');
+    }
+  }, [blockSharedContent, hash, location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    if (!hash || blockSharedContent) {
       return;
     }
-    handleHash(hash, workspaceLocation, dispatch, fileSystem);
-  }, [dispatch, fileSystem, hash, workspaceLocation]);
+    const controller = new AbortController();
+    handleHash(hash, workspaceLocation, dispatch, fileSystem, controller.signal).catch(() => {
+      showWarningMessage('Could not load the shared program.');
+    });
+    return () => controller.abort();
+  }, [blockSharedContent, dispatch, fileSystem, hash, workspaceLocation]);
 
   /**
    * Handles toggling of relevant SideContentTabs when mobile breakpoint it hit
@@ -617,10 +632,6 @@ function Playground(props: PlaygroundProps) {
     () => makeIntroductionTabFrom(conductorWelcomeText ?? DEFAULT_WELCOME_TEXT),
     [conductorWelcomeText],
   );
-
-  // Exam mode variables
-  const isExamModePreview = useExamModePreview();
-  const applyEnableExamMode = isExamModePreview || isExamStudent;
 
   const tabs = useMemo(() => {
     const tabs: SideContentTab[] = [playgroundIntroductionTab];
