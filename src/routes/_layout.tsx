@@ -1,8 +1,8 @@
 import disableDevtool from 'disable-devtool';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
-import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
 import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useOrientationChangeHandler } from 'src/commons/hooks/useOrientationChangeHandler';
 import { useSession } from 'src/commons/hooks/useSession';
@@ -35,7 +35,7 @@ let reportDevtoolsDetection: (() => void) | undefined;
 
 function RootLayout() {
   const dispatch = useAppDispatch();
-  const { isLoggedIn, isExamStudent, isExamPaused, role, courseId } = useSession();
+  const { isLoggedIn, isExamStudent, isExamPaused, courseId } = useSession();
   const { key: locationKey } = useLocation();
 
   const [workspaceSettings, setWorkspaceSettings] = useLocalStorageState(
@@ -43,11 +43,7 @@ function RootLayout() {
     defaultWorkspaceSettings,
   );
 
-  const [isPreviewExamMode] = useLocalStorageState(
-    Constants.isPreviewExamModeLocalStorageKey,
-    false,
-  );
-  const isExamModePreview = isPreviewExamMode && role === Role.Admin;
+  const isExamModePreview = useExamModePreview();
   const [pauseAcademy, setPauseAcademy] = useState(false);
   const [pauseAcademyReason, setPauseAcademyReason] = useState('');
   const showPause = (isExamStudent || isExamModePreview) && (pauseAcademy || isExamPaused);

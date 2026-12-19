@@ -1,12 +1,11 @@
 import { Dialog, DialogBody, HTMLSelect } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useNavigate } from 'react-router';
-import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
+import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
 import { useSession } from 'src/commons/hooks/useSession';
 
 import { Role } from '../application/ApplicationTypes';
 import type { UserCourse } from '../application/types/SessionTypes';
-import Constants from '../utils/Constants';
 
 type Props = {
   isOpen: boolean;
@@ -18,10 +17,7 @@ type Props = {
 function DropdownCourses({ isOpen, onClose, courses, courseId }: Props) {
   const navigate = useNavigate();
   const { isExamStudent } = useSession();
-  const [isPreviewExamMode] = useLocalStorageState(
-    Constants.isPreviewExamModeLocalStorageKey,
-    false,
-  );
+  const isExamModePreview = useExamModePreview();
 
   const options = courses.map(course => ({
     value: course.courseId,
@@ -49,7 +45,7 @@ function DropdownCourses({ isOpen, onClose, courses, courseId }: Props) {
           options={options}
           fill
           onChange={onChangeHandler}
-          disabled={courses.length <= 1 || isPreviewExamMode || isExamStudent}
+          disabled={courses.length <= 1 || isExamModePreview || isExamStudent}
         />
       </DialogBody>
     </Dialog>

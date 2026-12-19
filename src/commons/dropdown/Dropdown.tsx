@@ -2,14 +2,13 @@ import { Menu, MenuItem, Popover, Position } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
+import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
 import { useSession } from 'src/commons/hooks/useSession';
 
 import { logOut } from '../application/actions/CommonsActions';
 import { Role } from '../application/ApplicationTypes';
 import Profile from '../profile/Profile';
 import ControlButton from '../ui/ControlButton';
-import Constants from '../utils/Constants';
 import DropdownAbout from './DropdownAbout';
 import DropdownCourses from './DropdownCourses';
 import DropdownCreateCourse from './DropdownCreateCourse';
@@ -23,10 +22,7 @@ function Dropdown() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMyCoursesOpen, setIsMyCoursesOpen] = useState(false);
   const [isCreateCourseOpen, setIsCreateCourseOpen] = useState(false);
-  const [isPreviewExamMode] = useLocalStorageState(
-    Constants.isPreviewExamModeLocalStorageKey,
-    false,
-  );
+  const isExamModePreview = useExamModePreview();
 
   const { isLoggedIn, name, courses, courseId, isExamStudent } = useSession();
   const canViewProfile = !isExamStudent;
@@ -58,7 +54,7 @@ function Dropdown() {
   // decided by the backend. Students cannot create courses during an exam.
   const canCreateCourse =
     isLoggedIn &&
-    !isPreviewExamMode &&
+    !isExamModePreview &&
     courses.some(course => course.role === Role.Admin) &&
     !isExamStudent;
 

@@ -19,8 +19,9 @@ import {
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
+import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import { useSession } from 'src/commons/hooks/useSession';
 import { changeSideContentHeight } from 'src/commons/sideContent/SideContentActions';
 import { useSideContent } from 'src/commons/sideContent/SideContentHelper';
 import sideContentManager, { useTabOwnerPath } from 'src/commons/sideContent/SideContentManager';
@@ -38,7 +39,7 @@ import {
 } from 'src/features/playground/PlaygroundActions';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 
-import { type OverallState, Role } from '../../commons/application/ApplicationTypes';
+import type { OverallState } from '../../commons/application/ApplicationTypes';
 import ControlBarAutorunButtons from '../../commons/controlBar/ControlBarAutorunButtons';
 import ControlBarChapterSelect from '../../commons/controlBar/ControlBarChapterSelect';
 import ControlBarClearButton from '../../commons/controlBar/ControlBarClearButton';
@@ -136,12 +137,7 @@ function Playground(props: PlaygroundProps) {
   const { queryString, shareLink, persistenceFile, githubSaveInfo } = useAppSelector(
     state => state.playground,
   );
-  const {
-    googleUser: persistenceUser,
-    githubOctokitObject,
-    enableExamMode,
-    role,
-  } = useAppSelector(state => state.session);
+  const { googleUser: persistenceUser, githubOctokitObject, isExamStudent } = useSession();
 
   const dispatch = useAppDispatch();
   const {
@@ -623,11 +619,8 @@ function Playground(props: PlaygroundProps) {
   );
 
   // Exam mode variables
-  const [isPreviewExamMode] = useLocalStorageState(
-    Constants.isPreviewExamModeLocalStorageKey,
-    false,
-  );
-  const applyEnableExamMode = isPreviewExamMode || (enableExamMode && role === Role.Student);
+  const isExamModePreview = useExamModePreview();
+  const applyEnableExamMode = isExamModePreview || isExamStudent;
 
   const tabs = useMemo(() => {
     const tabs: SideContentTab[] = [playgroundIntroductionTab];
