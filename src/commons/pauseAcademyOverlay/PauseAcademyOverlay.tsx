@@ -26,8 +26,8 @@ function PauseAcademyOverlay({ onRetry, sending, onSubmit, isPreview = false }: 
         <FormGroup inline label="Course Resume Code" labelFor="courseResumeCode">
           <InputGroup
             id="courseResumeCode"
-            defaultValue=""
-            onChange={e => setResumeCode((e.target as HTMLInputElement).value)}
+            value={resumeCode}
+            onChange={e => setResumeCode(e.currentTarget.value)}
           />
         </FormGroup>
       )}
