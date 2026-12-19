@@ -1,6 +1,6 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
-import { buffers, type Channel, type SagaIterator } from 'redux-saga';
-import { actionChannel, all, call, flush, fork, put, select, take } from 'redux-saga/effects';
+import type { SagaIterator } from 'redux-saga';
+import { all, call, fork, put, select, take } from 'redux-saga/effects';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import AcademyActions from 'src/features/academy/AcademyActions';
@@ -96,7 +96,7 @@ import {
   uploadAssessment,
   validateResumeCode,
 } from './RequestsSaga';
-import { safeTakeEvery as takeEvery, wrapSaga } from './SafeEffects';
+import { safeTakeEvery as takeEvery } from './SafeEffects';
 
 export function selectTokens() {
   return select((state: OverallState) => ({
@@ -192,6 +192,44 @@ const newBackendSagaOne = combineSagaHandlers({
      * - However, the current router instance we have access to HERE in this saga via `routerNavigate` is the old router instance.
      * - Thus handling navigation in <Login /> allows us to directly access the latest router via `useNavigate`.
      */
+  },
+  [SessionActions.fetchUserAndCourse.type]: {
+    takeLatest: function* () {
+      const tokens: Tokens = yield selectTokens();
+
+      // Note: courseRegistration, courseConfiguration and assessmentConfigurations
+      // are either all null OR all not null
+      const {
+        user,
+        courseRegistration,
+        courseConfiguration,
+        assessmentConfigurations,
+      }: {
+        user: User | null;
+        courseRegistration: CourseRegistration | null;
+        courseConfiguration: CourseConfiguration | null;
+        assessmentConfigurations: AssessmentConfiguration[] | null;
+      } = yield call(getUser, tokens);
+
+      const current: Tokens = yield selectTokens();
+      if (!user || !current.refreshToken) {
+        return;
+      }
+
+      yield put(actions.setUser(user));
+
+      // Handle case where user does not have a latest viewed course in the backend
+      // but is enrolled in some course (this happens occationally due to e.g. removal from a course)
+      if (courseConfiguration === null && user.courses.length > 0) {
+        yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
+      }
+
+      if (courseRegistration && courseConfiguration && assessmentConfigurations) {
+        yield put(actions.setCourseRegistration(courseRegistration));
+        yield put(actions.setCourseConfiguration(courseConfiguration));
+        yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
+      }
+    },
   },
   [SessionActions.fetchCourseConfig.type]: function* () {
     const tokens: Tokens = yield selectTokens();
@@ -1194,70 +1232,8 @@ function* handleReautogradeResponse(resp: Response | null): any {
   return yield call(showWarningMessage, 'Failed to queue autograde job.');
 }
 
-type UserRefreshChannel = Channel<ReturnType<typeof SessionActions.fetchUserAndCourse>>;
-
-function* refreshUserAndCourse(requests: UserRefreshChannel): SagaIterator<boolean> {
-  const session: OverallState['session'] = yield select((state: OverallState) => state.session);
-  if (!session.accessToken || !session.refreshToken) {
-    return false;
-  }
-
-  const result: Awaited<ReturnType<typeof getUser>> = yield call(getUser, {
-    accessToken: session.accessToken,
-    refreshToken: session.refreshToken,
-  });
-  const pending: ReturnType<typeof SessionActions.fetchUserAndCourse>[] = yield flush(requests);
-  if (pending.length > 0) {
-    return true;
-  }
-
-  const current: OverallState['session'] = yield select((state: OverallState) => state.session);
-  if (current.refreshToken !== session.refreshToken || current.userId !== session.userId) {
-    return Boolean(current.accessToken && current.refreshToken);
-  }
-
-  const { user, courseRegistration, courseConfiguration, assessmentConfigurations } = result;
-  if (!user) {
-    return false;
-  }
-
-  yield put(actions.setUser(user));
-  if (courseConfiguration === null && user.courses.length > 0) {
-    yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
-  }
-  if (courseRegistration && courseConfiguration && assessmentConfigurations) {
-    yield put(actions.setCourseRegistration(courseRegistration));
-    yield put(actions.setCourseConfiguration(courseConfiguration));
-    yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
-  }
-  return false;
-}
-
-export function* watchUserAndCourse(): SagaIterator {
-  const requests: UserRefreshChannel = yield actionChannel(
-    SessionActions.fetchUserAndCourse.type,
-    buffers.sliding(1),
-  );
-  try {
-    while (true) {
-      yield take(requests);
-      // A queued refresh supersedes the in-flight result and needs a fresh request afterward.
-      while (yield call(wrapSaga(refreshUserAndCourse), requests)) {
-        // Requests arriving during the follow-up are coalesced in the same way.
-      }
-    }
-  } finally {
-    requests.close();
-  }
-}
-
 function* BackendSaga(): SagaIterator {
-  yield all([
-    fork(newBackendSagaOne),
-    fork(newBackendSagaTwo),
-    fork(oldBackendSagaThree),
-    fork(watchUserAndCourse),
-  ]);
+  yield all([fork(newBackendSagaOne), fork(newBackendSagaTwo), fork(oldBackendSagaThree)]);
 }
 
 export default BackendSaga;

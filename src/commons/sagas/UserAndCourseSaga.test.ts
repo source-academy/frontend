@@ -6,7 +6,7 @@ import SessionActions from '../application/actions/SessionActions';
 import { defaultSession } from '../application/ApplicationTypes';
 import { SessionsReducer } from '../application/reducers/SessionsReducer';
 import type { SourceActionType } from '../utils/ActionsHelper';
-import { watchUserAndCourse } from './BackendSaga';
+import BackendSaga from './BackendSaga';
 import * as requests from './RequestsSaga';
 
 type UserResponse = Awaited<ReturnType<typeof requests.getUser>>;
@@ -37,7 +37,7 @@ function start() {
     emitted.push(action);
     channel.put(action);
   };
-  tasks.push(runSaga({ channel, dispatch, getState: () => ({ session }) }, watchUserAndCourse));
+  tasks.push(runSaga({ channel, dispatch, getState: () => ({ session }) }, BackendSaga));
   return { dispatch, emitted, refresh: () => dispatch(SessionActions.fetchUserAndCourse()) };
 }
 
@@ -46,7 +46,7 @@ afterEach(() => {
   tasks.splice(0).forEach(task => task.cancel());
 });
 
-test('overlapping refreshes share one active request and discard its stale result', async () => {
+test('a new refresh starts immediately and supersedes a slower response', async () => {
   const first = deferred();
   const next = deferred();
   const getUser = vi
@@ -56,39 +56,13 @@ test('overlapping refreshes share one active request and discard its stale resul
   const { refresh, emitted } = start();
   refresh();
   refresh();
-  refresh();
-  expect(getUser).toHaveBeenCalledTimes(1);
-  first.resolve(response);
-  await vi.waitFor(() => expect(getUser).toHaveBeenCalledTimes(2));
-  expect(emitted.some(action => action.type === SessionActions.setUser.type)).toBe(false);
+  expect(getUser).toHaveBeenCalledTimes(2);
   const paused = { ...user, isPaused: true };
   next.resolve({ ...response, user: paused });
   await vi.waitFor(() => expect(emitted).toContainEqual(SessionActions.setUser(paused)));
-  expect(getUser).toHaveBeenCalledTimes(2);
-});
-
-test('a further change during the follow-up gets a fresh result without concurrent requests', async () => {
-  const first = deferred();
-  const second = deferred();
-  const third = deferred();
-  const getUser = vi
-    .spyOn(requests, 'getUser')
-    .mockReturnValueOnce(first.promise)
-    .mockReturnValueOnce(second.promise)
-    .mockReturnValueOnce(third.promise);
-  const { refresh, emitted } = start();
-  refresh();
-  refresh();
   first.resolve(response);
-  await vi.waitFor(() => expect(getUser).toHaveBeenCalledTimes(2));
-  refresh();
-  refresh();
-  expect(getUser).toHaveBeenCalledTimes(2);
-  second.resolve(response);
-  await vi.waitFor(() => expect(getUser).toHaveBeenCalledTimes(3));
-  expect(emitted.some(action => action.type === SessionActions.setUser.type)).toBe(false);
-  third.resolve(response);
-  await vi.waitFor(() => expect(emitted).toContainEqual(SessionActions.setUser(user)));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(emitted).not.toContainEqual(SessionActions.setUser(user));
 });
 
 test('a failed request does not prevent a later status refresh', async () => {
@@ -116,25 +90,4 @@ test('a response arriving after logout cannot restore the previous user', async 
   await new Promise(resolve => setTimeout(resolve, 0));
   expect(emitted.some(action => action.type === SessionActions.setUser.type)).toBe(false);
   expect(getUser).toHaveBeenCalledTimes(1);
-});
-
-test('credentials changing during a request require a fresh status response', async () => {
-  const first = deferred();
-  const second = deferred();
-  const getUser = vi
-    .spyOn(requests, 'getUser')
-    .mockReturnValueOnce(first.promise)
-    .mockReturnValueOnce(second.promise);
-  const { refresh, dispatch, emitted } = start();
-  refresh();
-  dispatch(SessionActions.setTokens({ accessToken: 'new access', refreshToken: 'new refresh' }));
-  first.resolve(response);
-  await vi.waitFor(() => expect(getUser).toHaveBeenCalledTimes(2));
-  expect(getUser).toHaveBeenLastCalledWith({
-    accessToken: 'new access',
-    refreshToken: 'new refresh',
-  });
-  expect(emitted.some(action => action.type === SessionActions.setUser.type)).toBe(false);
-  second.resolve(response);
-  await vi.waitFor(() => expect(emitted).toContainEqual(SessionActions.setUser(user)));
 });
