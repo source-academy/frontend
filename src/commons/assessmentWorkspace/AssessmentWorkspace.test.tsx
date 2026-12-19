@@ -13,6 +13,7 @@ import { actions } from 'src/commons/utils/ActionsHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
+import * as eventLogging from 'src/features/eventLogging';
 import { Component as RootLayout } from 'src/routes/_layout';
 import { describe, expect, test, vi } from 'vitest';
 
@@ -186,6 +187,7 @@ describe('AssessmentWorkspace', () => {
     expect(getContestVotingTab(container)).toBeNull();
   });
   test('a password-protected assessment keeps its actual editor draft across pause and resume', async () => {
+    const initSession = vi.spyOn(eventLogging, 'initSession');
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue('assessment password');
     const store = configureStore({
       reducer: rootReducer,
@@ -194,7 +196,7 @@ describe('AssessmentWorkspace', () => {
           role: Role.Student,
           enableExamMode: true,
           assessments: Object.fromEntries(
-            mockAssessments.map(assessment => [assessment.id, assessment]),
+            mockAssessments.map(assessment => [assessment.id, { ...assessment, number: 'M1' }]),
           ),
         },
       }).getState(),
@@ -235,6 +237,7 @@ describe('AssessmentWorkspace', () => {
       dispatch.mock.calls.filter(([action]) => action.type === SessionActions.fetchAssessment.type)
         .length;
     expect(fetches()).toBe(1);
+    expect(initSession).toHaveBeenCalledTimes(1);
     act(() => {
       vi.mocked(disableDevtool).mock.calls[0][0]!.ondevtoolopen!(1, vi.fn());
     });
@@ -252,6 +255,14 @@ describe('AssessmentWorkspace', () => {
     expect(store.getState().workspaces.assessment.currentQuestion).toBe(0);
     expect(fetches()).toBe(1);
     expect(prompt).toHaveBeenCalledTimes(1);
+    expect(initSession).toHaveBeenCalledTimes(2);
+    expect(initSession).toHaveBeenLastCalledWith(
+      'M1/0',
+      expect.objectContaining({
+        editorValue: 'const unsaved_draft = 42;',
+      }),
+    );
+    initSession.mockRestore();
     expect(dispatch).not.toHaveBeenCalledWith(actions.beginInterruptExecution('assessment'));
     act(() => {
       store.dispatch(WorkspaceActions.updateHasUnsavedChanges('assessment', false));

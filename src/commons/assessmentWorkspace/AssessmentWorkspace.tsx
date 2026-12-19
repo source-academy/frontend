@@ -244,6 +244,15 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     }
   }, [assessmentOverview, handleTeamOverviewFetch, props.assessmentId]);
 
+  function startEditorSession(question: IProgrammingQuestion, editorValue: string) {
+    if (!sessionId.current && assessment) {
+      sessionId.current = initSession(`${assessment.number ?? assessment.id}/${props.questionId}`, {
+        chapter: question.library.chapter,
+        editorValue,
+      });
+    }
+  }
+
   /**
    * After mounting (either an older copy of the assessment
    * or a loading screen), try to fetch a newer assessment,
@@ -253,11 +262,8 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     consumePause?.();
     if (isRestoringWorkspace && assessment) {
       const question = assessment.questions[props.questionId];
-      if (question?.type === QuestionTypes.programming && !sessionId.current) {
-        sessionId.current = initSession(`${(assessment as any).number}/${props.questionId}`, {
-          chapter: question.library.chapter,
-          editorValue: editorTabs[activeEditorTabIndex ?? 0]?.value ?? '',
-        });
+      if (question?.type === QuestionTypes.programming) {
+        startEditorSession(question, editorTabs[activeEditorTabIndex ?? 0]?.value ?? '');
       }
       return;
     }
@@ -319,13 +325,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         // We use || not ?? to match both null and an empty string
         options.editorValue =
           programmingQuestionData.answer || programmingQuestionData.solutionTemplate;
-        // Initialize session once the editorValue is known.
-        if (!sessionId.current) {
-          sessionId.current = initSession(`${(assessment as any).number}/${props.questionId}`, {
-            chapter: question.library.chapter,
-            editorValue: options.editorValue,
-          });
-        }
+        startEditorSession(programmingQuestionData, options.editorValue);
         break;
       }
       case QuestionTypes.voting: {
