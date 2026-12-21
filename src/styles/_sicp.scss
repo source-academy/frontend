@@ -18,6 +18,8 @@ $sicp-content-lr-padding: 6em;
   background-color: $sicp-background-color;
   font-size: 16pt;
   line-height: 2;
+  text-align: left;
+  word-break: normal;
 
   .#{$ns}-non-ideal-state {
     font-size: 13pt;
@@ -39,6 +41,24 @@ $sicp-content-lr-padding: 6em;
     box-shadow: none;
     color: $sicp-text-color;
     background-color: inherit;
+  }
+
+  a:not(.sicp-anchor-link) {
+    color: $pt-link-color;
+  }
+
+  a[role='link']:not([aria-disabled]) {
+    cursor: pointer;
+  }
+
+  a[aria-disabled='true'] {
+    color: inherit;
+    cursor: default;
+    text-decoration: none;
+  }
+
+  .#{$ns}-blockquote {
+    color: $sicp-text-color;
   }
 
   .katex {
@@ -265,6 +285,11 @@ $sicp-content-lr-padding: 6em;
   }
 
   .sicp-figure {
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+
     margin: 45px auto 25px auto;
     display: flex;
     flex-flow: column nowrap;
@@ -281,6 +306,7 @@ $sicp-content-lr-padding: 6em;
   }
 
   .sicp-exercise {
+    color: $sicp-text-color;
     margin: 10px 0;
     padding: 10px;
     background-color: $sicp-background-color !important;

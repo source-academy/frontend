@@ -1,14 +1,17 @@
 import { Button, ButtonGroup, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import { SICPJS_ROUTE, SICPY_ROUTE } from 'src/features/textbook/textbooks';
 
 import { useLanguageDocumentation } from '../../../features/directory/useLanguageDocumentation';
 import { useSideContent } from '../SideContentHelper';
 import { type SideContentLocation, SideContentType } from '../SideContentTypes';
 
-type DocumentationPage = 'language' | 'modules';
+const TextbookPanel = lazy(() => import('./TextbookPanel'));
+
+type DocumentationPage = 'language' | 'modules' | 'textbook';
 
 const buttonClass = 'px-4 py-1.5 text-[15px]';
 
@@ -21,12 +24,26 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
   const { selectedTab } = useSideContent(workspaceLocation);
   const { isMobileBreakpoint } = useResponsive();
 
+  const route = documentation?.textbookRoute;
+  const book = route === SICPY_ROUTE ? 'SICPy' : route === SICPJS_ROUTE ? 'SICP JS' : undefined;
   const [selectedPage, setActivePage] = useState<DocumentationPage>('language');
-  // A language without modules documentation has only its language page
   const activePage =
-    selectedPage === 'modules' && !documentation?.modulesDocsUrl ? 'language' : selectedPage;
+    (selectedPage === 'modules' && !documentation?.modulesDocsUrl) ||
+    (selectedPage === 'textbook' && !book)
+      ? 'language'
+      : selectedPage;
   const [shownPages, setShownPages] = useState<DocumentationPage[]>([]);
-  const [resetCounts, setResetCounts] = useState({ language: 0, modules: 0 });
+  const [resetCounts, setResetCounts] = useState({ language: 0, modules: 0, textbook: 0 });
+  const documentationKey = JSON.stringify(documentation);
+  const [previousDocumentationKey, setPreviousDocumentationKey] = useState(documentationKey);
+
+  // A newly selected language always opens its reference, even after viewing Modules.
+  if (previousDocumentationKey !== documentationKey) {
+    setPreviousDocumentationKey(documentationKey);
+    setActivePage('language');
+    setShownPages([]);
+    setResetCounts({ language: 0, modules: 0, textbook: 0 });
+  }
 
   // Frames load only once first shown, then stay mounted so each keeps its current page
   const isTabSelected = selectedTab === SideContentType.documentation;
@@ -49,8 +66,8 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
 
   return (
     <div className={classNames('flex w-full flex-col', isMobileBreakpoint ? 'h-full' : 'h-[75vh]')}>
-      <div className="mb-2 flex justify-between">
-        <ButtonGroup>
+      <div className="mb-2 flex flex-wrap justify-between gap-1">
+        <ButtonGroup style={{ flexWrap: 'wrap' }}>
           <Button
             className={buttonClass}
             active={activePage === 'language'}
@@ -65,6 +82,14 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
               text="Modules"
             />
           )}
+          {book && (
+            <Button
+              className={buttonClass}
+              active={activePage === 'textbook'}
+              onClick={() => setActivePage('textbook')}
+              text={book}
+            />
+          )}
         </ButtonGroup>
         <Tooltip content="Reset documentation">
           <Button
@@ -74,6 +99,13 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
           />
         </Tooltip>
       </div>
+      {book && shownPages.includes('textbook') && (
+        <div className={frameClassName('textbook') + ' min-h-0'}>
+          <Suspense fallback="Loading textbook…">
+            <TextbookPanel key={resetCounts.textbook} book={book} />
+          </Suspense>
+        </div>
+      )}
       {shownPages.includes('language') && (
         <iframe
           key={`${languageDocsUrl}-${resetCounts.language}`}

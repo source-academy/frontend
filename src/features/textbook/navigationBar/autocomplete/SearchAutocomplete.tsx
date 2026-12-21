@@ -39,7 +39,7 @@ type Props = {
 
 function SearchAutocomplete({ queryKey, fetchSearchData, onNavigate }: Props) {
   const [shouldLoad, setShouldLoad] = useState(false);
-  const { data, isFetching, error } = useQuery({
+  const { data, isFetching, error, refetch } = useQuery({
     queryKey: [queryKey],
     queryFn: fetchSearchData,
     enabled: shouldLoad,
@@ -224,11 +224,16 @@ function SearchAutocomplete({ queryKey, fetchSearchData, onNavigate }: Props) {
             {(omnibarMode === 'text' || omnibarMode === 'index') &&
               (isFetching || error !== null) && (
                 <Text className={Classes.TEXT_MUTED} style={{ padding: 6 }}>
-                  {isFetching
-                    ? 'Loading search data...'
-                    : error !== null
-                      ? 'Unable to load search data. Please try again.'
-                      : ''}
+                  {isFetching ? (
+                    'Loading search data...'
+                  ) : error !== null ? (
+                    <>
+                      Unable to load search data.{' '}
+                      <Button onClick={() => void refetch()}>Retry search</Button>
+                    </>
+                  ) : (
+                    ''
+                  )}
                 </Text>
               )}
             {omnibarMode === 'submenu' && (

@@ -1,9 +1,9 @@
 import { Blockquote, Code, H1, H2, H4, OL, Pre, UL } from '@blueprintjs/core';
 import { Fragment } from 'react';
-import { Link } from 'react-router';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import Constants from 'src/commons/utils/Constants';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
+import TextbookLink from 'src/features/textbook/TextbookLink';
 import SicpExercise from 'src/pages/sicp/subcomponents/SicpExercise';
 import SicpLatex from 'src/pages/sicp/subcomponents/SicpLatex';
 
@@ -42,7 +42,7 @@ export type JsonType = {
   prependLength?: number;
 };
 
-type RefType = React.RefObject<Record<string, HTMLElement | null>>;
+type RefType = React.RefObject<Record<string, HTMLElement | null>> & { readOnly?: boolean };
 /** The name that the syntax highlighter knows the code by; none shows it plain. */
 type SnippetLanguage = string | undefined;
 function createAnchorRef(
@@ -66,7 +66,7 @@ const handleFootnote = (obj: JsonType, refs: RefType, language: SnippetLanguage)
             refs.current[obj.id!] = ref;
           }}
         />
-        <a href={obj.href}>{'[' + obj.count + '] '}</a>
+        <TextbookLink href={obj.href!}>{'[' + obj.count + '] '}</TextbookLink>
         {parseArr(obj.child!, refs, language)}
       </div>
     </>
@@ -75,14 +75,15 @@ const handleFootnote = (obj: JsonType, refs: RefType, language: SnippetLanguage)
 
 const handleRef = (obj: JsonType, refs: RefType) => {
   return (
-    <Link
-      ref={ref => {
+    <TextbookLink
+      router
+      anchorRef={ref => {
         refs.current[obj.id!] = ref;
       }}
-      to={obj.href!}
+      href={obj.href!}
     >
       {obj.body}
-    </Link>
+    </TextbookLink>
   );
 };
 
@@ -250,7 +251,7 @@ export const processingFunctions: Record<
 
   LI: (obj, refs, language) => <li>{parseArr(obj.child!, refs, language)}</li>,
 
-  LINK: obj => <a href={obj.href}>{obj.body}</a>,
+  LINK: obj => <TextbookLink href={obj.href!}>{obj.body}</TextbookLink>,
 
   META: obj => <em>{obj.body}</em>,
 
@@ -260,7 +261,8 @@ export const processingFunctions: Record<
 
   REFERENCE: handleReference,
 
-  SNIPPET: (obj, _refs, language) => handleSnippet(obj, language),
+  SNIPPET: (obj, refs, language) =>
+    handleSnippet(refs.readOnly ? { ...obj, eval: false } : obj, language),
 
   SUBHEADING: (obj, refs, language) => (
     <AnchorLink id={obj.id} onAnchor={createAnchorRef(refs, obj.id)} top={2}>

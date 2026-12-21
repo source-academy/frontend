@@ -710,10 +710,11 @@ exports[`Playground tests > Playground renders correctly 1`] = `
                             class="flex w-full flex-col h-[75vh]"
                           >
                             <div
-                              class="mb-2 flex justify-between"
+                              class="mb-2 flex flex-wrap justify-between gap-1"
                             >
                               <div
                                 class="bp6-button-group"
+                                style="flex-wrap: wrap;"
                               >
                                 <button
                                   class="bp6-button bp6-active px-4 py-1.5 text-[15px]"
@@ -723,6 +724,16 @@ exports[`Playground tests > Playground renders correctly 1`] = `
                                     class="bp6-button-text"
                                   >
                                     Python §1
+                                  </span>
+                                </button>
+                                <button
+                                  class="bp6-button px-4 py-1.5 text-[15px]"
+                                  type="button"
+                                >
+                                  <span
+                                    class="bp6-button-text"
+                                  >
+                                    SICPy
                                   </span>
                                 </button>
                               </div>
@@ -1667,10 +1678,11 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
                             class="flex w-full flex-col h-[75vh]"
                           >
                             <div
-                              class="mb-2 flex justify-between"
+                              class="mb-2 flex flex-wrap justify-between gap-1"
                             >
                               <div
                                 class="bp6-button-group"
+                                style="flex-wrap: wrap;"
                               >
                                 <button
                                   class="bp6-button bp6-active px-4 py-1.5 text-[15px]"
@@ -1680,6 +1692,16 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
                                     class="bp6-button-text"
                                   >
                                     JavaScript §2
+                                  </span>
+                                </button>
+                                <button
+                                  class="bp6-button px-4 py-1.5 text-[15px]"
+                                  type="button"
+                                >
+                                  <span
+                                    class="bp6-button-text"
+                                  >
+                                    SICP JS
                                   </span>
                                 </button>
                               </div>
