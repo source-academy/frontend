@@ -48,7 +48,7 @@ function RootLayout() {
 
   const isExamModePreview = useExamModePreview();
   const [previewPaused, setPreviewPaused] = useState(false);
-  const { awaitingPause, sending, reportDetection } = useExamPause();
+  const { awaitingPause, sending, reportDetection, retryPause } = useExamPause();
   const showPause = isExamPaused || awaitingPause || (isExamModePreview && previewPaused);
   const [pausedLocation, setPausedLocation] = useState<string>();
   if (showPause && pausedLocation === undefined) {
@@ -244,7 +244,7 @@ function RootLayout() {
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
       {showPause ? (
         <PauseAcademyOverlay
-          onRetry={awaitingPause ? reportDetection : undefined}
+          onRetry={awaitingPause ? retryPause : undefined}
           sending={sending}
           onSubmit={resumeCodeSubmitHandler}
           isPreview={isExamModePreview}

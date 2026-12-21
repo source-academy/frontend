@@ -158,19 +158,38 @@ test('a retained pause flag does not block normal use after exam mode ends', () 
   expect(screen.getByLabelText('Student work')).toBeVisible();
 });
 
-test('reports every detector callback even before a pause request is acknowledged', () => {
+test('coalesces detector callbacks before a pause request is acknowledged', () => {
   const { detect, pauseRequests } = renderExam();
 
-  detect();
+  act(() => {
+    detect();
+    detect();
+  });
   expect(screen.getByText('Source Academy Paused')).toBeInTheDocument();
   detect();
-  expect(pauseRequests()).toHaveLength(2);
+  expect(pauseRequests()).toHaveLength(1);
 });
 
-test('reports actual detections while already paused', () => {
+test('does not send detector requests while already paused', () => {
   const { detect, pauseRequests } = renderExam(true);
 
   detect();
+  detect();
+  expect(pauseRequests()).toHaveLength(0);
+});
+
+test('suppresses reports after confirmation and allows a new report after resume', () => {
+  const { store, detect, pauseRequests } = renderExam();
+  detect();
+  const request = pauseRequests()[0][0] as ReturnType<typeof SessionActions.pauseUser>;
+  act(() => {
+    request.payload.onComplete();
+    store.dispatch(SessionActions.setExamPaused(true));
+  });
+  detect();
+  detect();
+  expect(pauseRequests()).toHaveLength(1);
+  act(() => store.dispatch(SessionActions.setExamPaused(false)));
   detect();
   expect(pauseRequests()).toHaveLength(2);
 });
@@ -246,11 +265,15 @@ test('an unconfirmed pause survives reload and is retried only on request', () =
   first.detect();
   const request = first.pauseRequests()[0][0] as ReturnType<typeof SessionActions.pauseUser>;
   act(() => request.payload.onComplete());
+  first.detect();
+  first.detect();
+  expect(first.pauseRequests()).toHaveLength(1);
   expect(screen.queryByLabelText('Student work')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Course Resume Code')).not.toBeInTheDocument();
   first.unmount();
 
   const restored = renderExam();
+  restored.detect();
   expect(restored.pauseRequests()).toHaveLength(0);
   fireEvent.click(screen.getByRole('button', { name: 'Retry pause' }));
   expect(restored.pauseRequests()).toHaveLength(1);
