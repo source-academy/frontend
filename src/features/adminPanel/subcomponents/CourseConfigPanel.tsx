@@ -441,7 +441,7 @@ function CourseConfigPanel(props: Props) {
           {isOfficialCourse && (
             <Button
               active={isPreviewExamMode}
-              text={'Preview Exam Mode'}
+              text={isPreviewExamMode ? 'Exit exam mode preview' : 'Preview exam mode'}
               onClick={previewExamModeHandler}
             />
           )}
