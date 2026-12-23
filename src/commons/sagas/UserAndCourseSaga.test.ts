@@ -5,6 +5,7 @@ import { logOut } from '../application/actions/CommonsActions';
 import SessionActions from '../application/actions/SessionActions';
 import { defaultSession } from '../application/ApplicationTypes';
 import { SessionsReducer } from '../application/reducers/SessionsReducer';
+import type { SessionState } from '../application/types/SessionTypes';
 import type { SourceActionType } from '../utils/ActionsHelper';
 import BackendSaga from './BackendSaga';
 import * as requests from './RequestsSaga';
@@ -30,10 +31,15 @@ function deferred() {
 
 function start() {
   const channel = stdChannel<SourceActionType>();
-  let session = { ...defaultSession, userId: 1, accessToken: 'access', refreshToken: 'refresh' };
+  let session: SessionState = {
+    ...defaultSession,
+    userId: 1,
+    accessToken: 'access',
+    refreshToken: 'refresh',
+  };
   const emitted: SourceActionType[] = [];
   const dispatch = (action: SourceActionType) => {
-    session = SessionsReducer(session, action) as typeof session;
+    session = SessionsReducer(session, action);
     emitted.push(action);
     channel.put(action);
   };

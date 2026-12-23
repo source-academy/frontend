@@ -127,7 +127,7 @@ export type CourseConfiguration = {
   topLeaderboardDisplay: number;
   topContestLeaderboardDisplay: number;
   enableExamMode: boolean;
-  resumeCode: string;
+  resumeCode?: string;
   /** A 1-based position in the language directory (see `deriveLanguageFromChapter`). */
   sourceChapter: number;
   moduleHelpText: string;

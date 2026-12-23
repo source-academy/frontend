@@ -9,31 +9,26 @@ import SicpTextbookNavigationBar from './SicpTextbookNavigationBar';
 test('injected navigation handles previous, next, contents and search without a router', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const navigate = vi.fn();
-  const fetchSearchData = vi.fn(
-    async () =>
-      ({
-        ...emptySearchData,
-        textTrie: {
-          children: { a: { children: {}, key: 'a', value: ['2#anchor'] } },
-          key: '',
-          value: [],
+  const fetchSearchData = vi.fn(async (): Promise<SearchData> => ({
+    ...emptySearchData,
+    textTrie: {
+      children: { a: { children: {}, key: 'a', value: ['2#anchor'] } },
+      key: '',
+      value: [],
+    },
+    indexTrie: {
+      children: {
+        a: {
+          children: {},
+          key: 'a',
+          value: [{ text: 'Index entry', order: '1', id: '3#index-anchor', hasSubindex: false }],
         },
-        indexTrie: {
-          children: {
-            a: {
-              children: {},
-              key: 'a',
-              value: [
-                { text: 'Index entry', order: '1', id: '3#index-anchor', hasSubindex: false },
-              ],
-            },
-          },
-          key: '',
-          value: [],
-        },
-        idToContentMap: { '2#anchor': 'a passage' },
-      }) as unknown as SearchData,
-  );
+      },
+      key: '',
+      value: [],
+    },
+    idToContentMap: { '2#anchor': 'a passage' },
+  }));
   render(
     <QueryClientProvider client={client}>
       <SicpTextbookNavigationBar

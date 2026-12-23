@@ -7,7 +7,7 @@ import { queries } from 'src/queryKeys';
 import { describe, expect, test } from 'vitest';
 
 import { mockInitialStore } from '../mocks/StoreMocks';
-import SideContentDocumentation from './content/SideContentDocumentation';
+import SideContentDocumentation from './content/sideContentDocumentation/SideContentDocumentation';
 import { SideContentType } from './SideContentTypes';
 
 const pythonLanguage: ILanguageDefinition = {
@@ -87,7 +87,7 @@ describe('SideContentDocumentation', () => {
               id,
               name: 'Language reference',
               textbook: { route, name, url: '' },
-            } as ILanguageDefinition,
+            },
           })}
         </QueryClientProvider>,
       );
@@ -115,7 +115,7 @@ describe('SideContentDocumentation', () => {
           name: 'SICPy',
           url: 'https://sicp.sourceacademy.org/json_py/',
         },
-      } as ILanguageDefinition,
+      },
     });
     expect(screen.getByText('SICPy')).toBeTruthy();
     expect(screen.queryByText('SICP JS')).toBeNull();

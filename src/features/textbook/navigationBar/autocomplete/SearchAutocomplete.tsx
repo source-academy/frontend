@@ -153,6 +153,7 @@ function SearchAutocomplete({ queryKey, fetchSearchData, onNavigate }: Props) {
 
   const makeTextSearchSubmenuItem = (result: string) => (
     <MenuItem
+      key={result}
       multiline
       text={
         <>
@@ -170,6 +171,7 @@ function SearchAutocomplete({ queryKey, fetchSearchData, onNavigate }: Props) {
 
   const makeIndexSearchSubmenuItem = (result: IndexSearchResult) => (
     <MenuItem
+      key={`${result.id}-${result.order}`}
       text={<Latex>{result.text.replaceAll('LATEX: ', '')}</Latex>}
       onClick={() => {
         onNavigate(result.id);
@@ -275,6 +277,7 @@ function SearchAutocomplete({ queryKey, fetchSearchData, onNavigate }: Props) {
               }
               return (
                 <MenuItem
+                  key={result}
                   active={modifiers.active}
                   text={result}
                   onClick={handleClick}

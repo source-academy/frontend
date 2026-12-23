@@ -12,6 +12,7 @@ import {
 } from 'src/features/textbook/navigationBar/autocomplete/query';
 import SicpTextbookNavigationBar from 'src/features/textbook/navigationBar/SicpTextbookNavigationBar';
 import { resolveEmbeddedTextbookLink } from 'src/features/textbook/resolveEmbeddedTextbookLink';
+import TextbookLoading from 'src/features/textbook/TextbookLoading';
 import { TextbookNavigationContext } from 'src/features/textbook/TextbookNavigationContext';
 import SicpToc from 'src/features/textbook/toc/SicpToc';
 import { queries } from 'src/queryKeys';
@@ -124,7 +125,7 @@ function TextbookPanel({ book }: Props) {
               </Button>
             ) : section ? (
               <div className="sicp-content" style={{ padding: '1rem' }}>
-                {page.data ?? 'Loading section…'}
+                {page.data ?? <TextbookLoading />}
               </div>
             ) : toc.data ? (
               <SicpToc
@@ -136,7 +137,9 @@ function TextbookPanel({ book }: Props) {
                 }}
               />
             ) : (
-              'Loading contents…'
+              <div className="sicp-content">
+                <TextbookLoading />
+              </div>
             )}
           </SicpErrorBoundary>
         </div>

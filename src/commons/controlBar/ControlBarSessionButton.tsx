@@ -24,7 +24,14 @@ function handleError(error: any) {
   showWarningMessage(`Could not connect: ${(error && error.message) || error || 'Unknown error'}`);
 }
 
-function ControlBarSessionButtons(props: Props) {
+function ControlBarSessionButton({
+  handleSetEditorSessionId,
+  handleSetSessionDetails,
+  isFolderModeEnabled,
+  editorSessionId,
+  getEditorValue,
+  sharedbConnected,
+}: Props) {
   // Creating or joining a session can finish after exam mode hides this control.
   const mounted = useRef(false);
   useEffect(() => {
@@ -44,14 +51,14 @@ function ControlBarSessionButtons(props: Props) {
 
   const handleStartInvite = () => {
     // FIXME this handler should be a Saga action or at least in a controller
-    if (props.editorSessionId === '') {
-      createNewSession(props.getEditorValue()).then(resp => {
+    if (editorSessionId === '') {
+      createNewSession(getEditorValue()).then(resp => {
         if (!mounted.current) {
           return;
         }
         setSessionId(resp.sessionId);
-        props.handleSetEditorSessionId!(resp.sessionId);
-        props.handleSetSessionDetails!({ docId: resp.docId, readOnly: false, owner: true });
+        handleSetEditorSessionId!(resp.sessionId);
+        handleSetSessionDetails!({ docId: resp.docId, readOnly: false, owner: true });
         setIsOwner(true);
       }, handleError);
     }
@@ -69,8 +76,8 @@ function ControlBarSessionButtons(props: Props) {
             return;
           }
           if (docInfo !== null) {
-            props.handleSetEditorSessionId!(joinElemValue);
-            props.handleSetSessionDetails!({
+            handleSetEditorSessionId!(joinElemValue);
+            handleSetSessionDetails!({
               docId: docInfo.docId,
               readOnly: docInfo.defaultReadOnly,
               owner: false,
@@ -79,8 +86,8 @@ function ControlBarSessionButtons(props: Props) {
             setDefaultReadOnly(docInfo.defaultReadOnly);
             setIsOwner(false);
           } else {
-            props.handleSetEditorSessionId!('');
-            props.handleSetSessionDetails!(null);
+            handleSetEditorSessionId!('');
+            handleSetSessionDetails!(null);
             showWarningMessage('Could not find a session with that ID.');
             if (
               window.location.href.includes('/playground') &&
@@ -94,12 +101,12 @@ function ControlBarSessionButtons(props: Props) {
           if (!mounted.current) {
             return;
           }
-          props.handleSetEditorSessionId!('');
+          handleSetEditorSessionId!('');
           handleError(error);
         },
       );
     },
-    [props.handleSetEditorSessionId, props.handleSetSessionDetails],
+    [handleSetEditorSessionId, handleSetSessionDetails],
   );
 
   const leaveButton = (
@@ -108,7 +115,7 @@ function ControlBarSessionButtons(props: Props) {
       icon={IconNames.LOG_OUT}
       onClick={() => {
         // FIXME: this handler should be a Saga action or at least in a controller
-        props.handleSetEditorSessionId!('');
+        handleSetEditorSessionId!('');
         joinElemRef.current = '';
         setSessionId('');
       }}
@@ -117,7 +124,7 @@ function ControlBarSessionButtons(props: Props) {
 
   const inviteButtonPopoverContent = (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {!props.editorSessionId ? (
+      {!editorSessionId ? (
         <div
           style={{
             padding: '10px',
@@ -179,9 +186,7 @@ function ControlBarSessionButtons(props: Props) {
     </div>
   );
 
-  const tooltipContent = props.isFolderModeEnabled
-    ? 'Currently unsupported in Folder mode'
-    : undefined;
+  const tooltipContent = isFolderModeEnabled ? 'Currently unsupported in Folder mode' : undefined;
 
   const { playgroundCode } = useParams<{ playgroundCode: string }>();
   useEffect(() => {
@@ -193,23 +198,19 @@ function ControlBarSessionButtons(props: Props) {
 
   return (
     <Tooltip content={tooltipContent} disabled={tooltipContent === undefined}>
-      <Popover content={inviteButtonPopoverContent} disabled={props.isFolderModeEnabled}>
+      <Popover content={inviteButtonPopoverContent} disabled={isFolderModeEnabled}>
         <ControlButton
           label="Session"
           icon={IconNames.SOCIAL_MEDIA}
           options={{
             iconColor:
-              props.editorSessionId === ''
-                ? undefined
-                : props.sharedbConnected
-                  ? Colors.GREEN3
-                  : Colors.RED3,
+              editorSessionId === '' ? undefined : sharedbConnected ? Colors.GREEN3 : Colors.RED3,
           }}
-          isDisabled={props.isFolderModeEnabled}
+          isDisabled={isFolderModeEnabled}
         />
       </Popover>
     </Tooltip>
   );
 }
 
-export default ControlBarSessionButtons;
+export default ControlBarSessionButton;

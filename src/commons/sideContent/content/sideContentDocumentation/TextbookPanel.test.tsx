@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { queries } from 'src/queryKeys';
 import { expect, test, vi } from 'vitest';
@@ -89,12 +89,56 @@ test.each(['SICPy', 'SICP JS'] as const)(
     const scroll = view.container.querySelector<HTMLElement>('.Sicp')!;
     const anchor = scroll.querySelector<HTMLElement>('.sicp-anchor-link')!;
     vi.spyOn(anchor, 'getBoundingClientRect').mockImplementation(
-      () => ({ top: 25 - scroll.scrollTop }) as DOMRect,
+      () => new DOMRect(0, 25 - scroll.scrollTop),
     );
     scroll.scrollTop = 500;
     fireEvent.click(screen.getByText('Return to target'));
     await waitFor(() => expect(scroll.scrollTop).toBe(25));
     view.unmount();
     client.clear();
+  },
+);
+
+test.each(['SICPy', 'SICP JS'] as const)(
+  '%s uses the textbook spinner while contents and a chapter load',
+  async book => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    const toc = book === 'SICPy' ? queries.sicp.tocPy : queries.sicp.tocJs;
+    let finish!: (response: Response) => void;
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>(resolve => {
+          finish = resolve;
+        }),
+    );
+    const view = render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <TextbookPanel book={book} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    try {
+      expect(screen.getByText('Loading Content')).toBeInTheDocument();
+      expect(view.container.querySelector('.bp6-spinner')).not.toBeNull();
+      await waitFor(() => expect(client.getQueryState(toc.queryKey)?.status).toBe('success'));
+      act(() => {
+        client.setQueryData(toc.queryKey, [{ id: '1', label: 'Chapter one', nodeData: '1' }]);
+      });
+      fireEvent.click(await screen.findByText('Chapter one'));
+      expect(screen.getByText('Loading Content')).toBeInTheDocument();
+      expect(view.container.querySelector('.bp6-spinner')).not.toBeNull();
+      await act(async () => {
+        finish(new Response(JSON.stringify([{ tag: 'TITLE', body: 'Loaded chapter' }])));
+      });
+      expect(await screen.findByText('Loaded chapter')).toBeInTheDocument();
+      expect(screen.queryByText('Loading Content')).not.toBeInTheDocument();
+    } finally {
+      view.unmount();
+      client.clear();
+      fetch.mockRestore();
+    }
   },
 );

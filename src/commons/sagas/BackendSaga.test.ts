@@ -633,11 +633,12 @@ describe('Test FETCH_STUDENTS action', () => {
 describe('Test FETCH_ASSESSMENT action', () => {
   test('when assessment is obtained', () => {
     const mockId = mockAssessment.id;
+    const state = { session: mockTokens, languageDirectory: defaultLanguageDirectory };
     return expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState(state)
       .provide([[call(getAssessment, mockId, mockTokens, undefined, undefined), mockAssessment]])
       .put(SessionActions.updateAssessment(mockAssessment))
-      .hasFinalState({ session: mockTokens })
+      .hasFinalState(state)
       .dispatch({ type: SessionActions.fetchAssessment.type, payload: { assessmentId: mockId } })
       .silentRun();
   });

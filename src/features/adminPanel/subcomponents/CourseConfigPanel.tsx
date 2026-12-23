@@ -40,7 +40,7 @@ const fieldLabel = (text: React.ReactNode) => (
   <span className="inline-block text-left md:w-60 md:text-right">{text}</span>
 );
 
-function CourseConfigPanel(props: Props) {
+function CourseConfigPanel({ courseConfiguration, setCourseConfiguration }: Props) {
   const [isPreviewExamMode, setIsPreviewExamMode] = useLocalStorageState(
     Constants.isPreviewExamModeLocalStorageKey,
     false,
@@ -69,7 +69,7 @@ function CourseConfigPanel(props: Props) {
     llmModel,
     llmApiUrl,
     llmCourseLevelPrompt,
-  } = props.courseConfiguration;
+  } = courseConfiguration;
 
   const writePanel = (
     <TextArea
@@ -78,8 +78,8 @@ function CourseConfigPanel(props: Props) {
       fill
       value={moduleHelpText || ''}
       onChange={e =>
-        props.setCourseConfiguration({
-          ...props.courseConfiguration,
+        setCourseConfiguration({
+          ...courseConfiguration,
           moduleHelpText: e.target.value,
         })
       }
@@ -148,8 +148,8 @@ function CourseConfigPanel(props: Props) {
               id="courseName"
               defaultValue={courseName}
               onChange={e =>
-                props.setCourseConfiguration({
-                  ...props.courseConfiguration,
+                setCourseConfiguration({
+                  ...courseConfiguration,
                   courseName: e.target.value,
                 })
               }
@@ -165,8 +165,8 @@ function CourseConfigPanel(props: Props) {
               id="courseShortName"
               defaultValue={courseShortName}
               onChange={e =>
-                props.setCourseConfiguration({
-                  ...props.courseConfiguration,
+                setCourseConfiguration({
+                  ...courseConfiguration,
                   courseShortName: e.target.value,
                 })
               }
@@ -199,8 +199,8 @@ function CourseConfigPanel(props: Props) {
               id="topLeaderboardDisplay"
               value={String(topLeaderboardDisplay)}
               onChange={e =>
-                props.setCourseConfiguration({
-                  ...props.courseConfiguration,
+                setCourseConfiguration({
+                  ...courseConfiguration,
                   topLeaderboardDisplay: Number(e.target.value),
                 })
               }
@@ -216,8 +216,8 @@ function CourseConfigPanel(props: Props) {
               id="topContestLeaderboardDisplay"
               value={String(topContestLeaderboardDisplay)}
               onChange={e =>
-                props.setCourseConfiguration({
-                  ...props.courseConfiguration,
+                setCourseConfiguration({
+                  ...courseConfiguration,
                   topContestLeaderboardDisplay: Number(e.target.value),
                 })
               }
@@ -239,8 +239,8 @@ function CourseConfigPanel(props: Props) {
                   defaultValue={llmModel}
                   placeholder="e.g gpt-5-mini, gpt-4o"
                   onChange={e =>
-                    props.setCourseConfiguration({
-                      ...props.courseConfiguration,
+                    setCourseConfiguration({
+                      ...courseConfiguration,
                       llmModel: e.target.value,
                     })
                   }
@@ -257,8 +257,8 @@ function CourseConfigPanel(props: Props) {
                   defaultValue={llmApiUrl}
                   placeholder="e.g https://api.openai.com/v1"
                   onChange={e =>
-                    props.setCourseConfiguration({
-                      ...props.courseConfiguration,
+                    setCourseConfiguration({
+                      ...courseConfiguration,
                       llmApiUrl: e.target.value,
                     })
                   }
@@ -275,8 +275,8 @@ function CourseConfigPanel(props: Props) {
                   type="password"
                   defaultValue={llmApiKey}
                   onChange={e =>
-                    props.setCourseConfiguration({
-                      ...props.courseConfiguration,
+                    setCourseConfiguration({
+                      ...courseConfiguration,
                       llmApiKey: e.target.value,
                     })
                   }
@@ -330,8 +330,8 @@ function CourseConfigPanel(props: Props) {
                   placeholder="You are looking at a modified version of Javascript"
                   value={llmCourseLevelPrompt}
                   onChange={e =>
-                    props.setCourseConfiguration({
-                      ...props.courseConfiguration,
+                    setCourseConfiguration({
+                      ...courseConfiguration,
                       llmCourseLevelPrompt: e.target.value,
                     })
                   }
@@ -346,8 +346,8 @@ function CourseConfigPanel(props: Props) {
             checked={viewable}
             label="Viewable"
             onChange={e =>
-              props.setCourseConfiguration({
-                ...props.courseConfiguration,
+              setCourseConfiguration({
+                ...courseConfiguration,
                 viewable: (e.target as HTMLInputElement).checked,
               })
             }
@@ -356,8 +356,8 @@ function CourseConfigPanel(props: Props) {
             checked={enableGame}
             label="Enable Game"
             onChange={e =>
-              props.setCourseConfiguration({
-                ...props.courseConfiguration,
+              setCourseConfiguration({
+                ...courseConfiguration,
                 enableGame: (e.target as HTMLInputElement).checked,
               })
             }
@@ -366,8 +366,8 @@ function CourseConfigPanel(props: Props) {
             checked={enableAchievements}
             label="Enable Achievements"
             onChange={e =>
-              props.setCourseConfiguration({
-                ...props.courseConfiguration,
+              setCourseConfiguration({
+                ...courseConfiguration,
                 enableAchievements: (e.target as HTMLInputElement).checked,
               })
             }
@@ -376,8 +376,8 @@ function CourseConfigPanel(props: Props) {
             checked={enableLlmGrading}
             label="Enable LLM Grading"
             onChange={e =>
-              props.setCourseConfiguration({
-                ...props.courseConfiguration,
+              setCourseConfiguration({
+                ...courseConfiguration,
                 enableLlmGrading: (e.target as HTMLInputElement).checked,
               })
             }
@@ -386,8 +386,8 @@ function CourseConfigPanel(props: Props) {
             checked={enablePixelbot !== false}
             label="Enable Pixel Chatbot"
             onChange={e =>
-              props.setCourseConfiguration({
-                ...props.courseConfiguration,
+              setCourseConfiguration({
+                ...courseConfiguration,
                 enablePixelbot: (e.target as HTMLInputElement).checked,
               })
             }
@@ -396,8 +396,8 @@ function CourseConfigPanel(props: Props) {
             checked={enableOverallLeaderboard}
             label="Enable Overall Leaderboard"
             onChange={e =>
-              props.setCourseConfiguration({
-                ...props.courseConfiguration,
+              setCourseConfiguration({
+                ...courseConfiguration,
                 enableOverallLeaderboard: (e.target as HTMLInputElement).checked,
               })
             }
@@ -406,8 +406,8 @@ function CourseConfigPanel(props: Props) {
             checked={enableContestLeaderboard}
             label="Enable Contest Leaderboard"
             onChange={e =>
-              props.setCourseConfiguration({
-                ...props.courseConfiguration,
+              setCourseConfiguration({
+                ...courseConfiguration,
                 enableContestLeaderboard: (e.target as HTMLInputElement).checked,
               })
             }
@@ -417,8 +417,8 @@ function CourseConfigPanel(props: Props) {
               checked={enableExamMode}
               label="Enable Exam Mode"
               onChange={e =>
-                props.setCourseConfiguration({
-                  ...props.courseConfiguration,
+                setCourseConfiguration({
+                  ...courseConfiguration,
                   enableExamMode: (e.target as HTMLInputElement).checked,
                 })
               }
@@ -428,10 +428,10 @@ function CourseConfigPanel(props: Props) {
             <FormGroup inline label="Course Resume Code" labelFor="courseResumeCode">
               <InputGroup
                 id="courseResumeCode"
-                value={resumeCode}
+                value={resumeCode ?? ''}
                 onChange={e =>
-                  props.setCourseConfiguration({
-                    ...props.courseConfiguration,
+                  setCourseConfiguration({
+                    ...courseConfiguration,
                     resumeCode: (e.target as HTMLInputElement).value.trim(),
                   })
                 }

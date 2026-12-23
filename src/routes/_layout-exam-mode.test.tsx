@@ -131,11 +131,7 @@ test('ending an exam releases an existing local pause', () => {
   const { store, detect } = renderExam();
   detect();
   act(() => {
-    store.dispatch(
-      SessionActions.setCourseConfiguration({ enableExamMode: false } as Parameters<
-        typeof SessionActions.setCourseConfiguration
-      >[0]),
-    );
+    store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: false }));
   });
   expect(screen.queryByText('Source Academy Paused')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Student work')).toBeInTheDocument();

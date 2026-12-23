@@ -3,11 +3,12 @@ import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { lazy, Suspense, useState } from 'react';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import TextbookLoading from 'src/features/textbook/TextbookLoading';
 import { SICPJS_ROUTE, SICPY_ROUTE } from 'src/features/textbook/textbooks';
 
-import { useLanguageDocumentation } from '../../../features/directory/useLanguageDocumentation';
-import { useSideContent } from '../SideContentHelper';
-import { type SideContentLocation, SideContentType } from '../SideContentTypes';
+import { useLanguageDocumentation } from '../../../../features/directory/useLanguageDocumentation';
+import { useSideContent } from '../../SideContentHelper';
+import { type SideContentLocation, SideContentType } from '../../SideContentTypes';
 
 const TextbookPanel = lazy(() => import('./TextbookPanel'));
 
@@ -101,7 +102,7 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
       </div>
       {book && shownPages.includes('textbook') && (
         <div className={frameClassName('textbook') + ' min-h-0'}>
-          <Suspense fallback="Loading textbook…">
+          <Suspense fallback={<TextbookLoading />}>
             <TextbookPanel key={resetCounts.textbook} book={book} />
           </Suspense>
         </div>

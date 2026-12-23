@@ -38,7 +38,7 @@ const defaultCourseConfig: UpdateCourseConfiguration = {
   feedbackUrl: '',
 };
 
-function AdminPanel() {
+function AdminPanelPage() {
   const [hasChangesCourseConfig, setHasChangesCourseConfig] = useState(false);
   const [hasChangesAssessmentConfig, setHasChangesAssessmentConfig] = useState(false);
   const [courseConfiguration, setCourseConfiguration] = useState(defaultCourseConfig);
@@ -239,4 +239,6 @@ function AdminPanel() {
   return <ContentDisplay display={data} fullWidth={false} />;
 }
 
-export const Component = AdminPanel;
+export const Component = AdminPanelPage;
+
+export default AdminPanelPage;

@@ -23,7 +23,7 @@ function useCurrentAssessment() {
 // Shared by both `courses/:courseId` and `playground` in the full-academy router config (see
 // router-config.ts) so Pixel is available on both branches without nesting `playground` under
 // `courses/:courseId`, which would change its URL.
-function ChatbotLayout() {
+function ChatbotLayoutPage() {
   // Courses that predate `enablePixelbot` report it as undefined; the backend defaults it to true.
   const { enablePixelbot, isExamStudent } = useSession();
   const { assessmentId, questionId } = useCurrentAssessment();
@@ -38,4 +38,6 @@ function ChatbotLayout() {
   );
 }
 
-export const Component = ChatbotLayout;
+export const Component = ChatbotLayoutPage;
+
+export default ChatbotLayoutPage;
