@@ -16,7 +16,6 @@ function CourseLayoutPage() {
   const navigate = useNavigate();
   const { courseId, isExamStudent, assessmentConfigurations } = useSession();
   const { pathname } = useLocation();
-  // Students cannot switch courses during an exam
   const isExamLocked = isExamStudent;
   const { courseId: routeCourseIdStr } = useParams<{ courseId?: string }>();
   const routeCourseId = routeCourseIdStr != null ? parseInt(routeCourseIdStr, 10) : undefined;

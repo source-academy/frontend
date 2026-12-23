@@ -158,7 +158,6 @@ function RootLayoutPage() {
     return () => window.removeEventListener('message', handleMessage);
   }, [dispatch]);
 
-  // Effect for dev tools blocking and focus detection when exam mode is enabled
   useEffect(() => {
     if (!isExamStudent && !isExamModePreview) {
       return;
@@ -200,7 +199,6 @@ function RootLayoutPage() {
         event.preventDefault();
       }
     };
-    // Detect when the Source Academy tab is hidden (e.g. the user switches tab during the exam)
     const handleVisibilityChange = () => {
       if (document.visibilityState === visibility) {
         return;
