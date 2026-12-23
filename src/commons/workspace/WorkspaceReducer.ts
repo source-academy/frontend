@@ -19,6 +19,7 @@ import {
 } from '../collabEditing/CollabEditingActions';
 import { type InterpreterError } from '../errors/InterpreterError';
 import type { SourceActionType } from '../utils/ActionsHelper';
+import { formatValue } from '../utils/formatValue';
 import { handleEditorActions } from './reducers/editorReducer';
 import { handleReplActions } from './reducers/replReducer';
 import WorkspaceActions from './WorkspaceActions';
@@ -55,7 +56,7 @@ const newWorkspaceReducer = createReducer(defaultWorkspaceManager, builder => {
     const tokens = state[workspaceLocation].tokenCount;
     const newOutputEntry: Partial<ResultOutput> = {
       type: 'result',
-      value,
+      value: formatValue(value),
     };
 
     const lastOutput: InterpreterOutput = state[workspaceLocation].output.slice(-1)[0];

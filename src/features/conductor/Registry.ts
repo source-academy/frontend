@@ -2,7 +2,9 @@ import type { ITabService } from '@sourceacademy/common-tabs';
 import type { PluginClass } from '@sourceacademy/conductor/conduit';
 
 import AutoCompletePlugin from './AutocompletePlugin';
+import EditorCommandsPlugin from './EditorCommandsPlugin';
 import { TestPlugin } from './TestPlugin';
+import TypeWarningsPlugin from './TypeWarningsPlugin';
 
 /**
  * Registry of *built-in* web plugins implemented inside the frontend (e.g. autocomplete). These are
@@ -17,4 +19,6 @@ export type PluginRegistry = Map<string, PluginClass<[ITabService]>>;
 
 export const registry: PluginRegistry = new Map();
 registry.set('__autocomplete_plugin_web', AutoCompletePlugin);
+registry.set('__editor_commands_plugin_web', EditorCommandsPlugin);
+registry.set('__type_warnings_plugin_web', TypeWarningsPlugin);
 registry.set('test', TestPlugin);

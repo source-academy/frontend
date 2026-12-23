@@ -48,6 +48,7 @@ import ControlBarEvalButton from '../../commons/controlBar/ControlBarEvalButton'
 import ControlBarGoogleDriveButtons from '../../commons/controlBar/ControlBarGoogleDriveButtons';
 import ControlBarSessionButton from '../../commons/controlBar/ControlBarSessionButton';
 import ControlBarShareButton from '../../commons/controlBar/ControlBarShareButton';
+import ControlBarShortcutsButton from '../../commons/controlBar/controlBarShortcutsButton/ControlBarShortcutsButton';
 import ControlBarToggleFolderModeButton from '../../commons/controlBar/ControlBarToggleFolderModeButton';
 import ControlBarGitHubButtons from '../../commons/controlBar/github/ControlBarGitHubButtons';
 import { type NormalEditorContainerProps } from '../../commons/editor/EditorContainer';
@@ -124,6 +125,7 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
     isRunning,
     output,
     replValue,
+    replHistory,
     sharedbConnected,
     isFolderModeEnabled,
     activeEditorTabIndex,
@@ -439,6 +441,21 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
   const selectedEvaluatorId = useAppSelector(state => state.languageDirectory.selectedEvaluatorId);
   const languageDirectory = useAppSelector(state => state.languageDirectory);
 
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const canShare = !applyEnableExamMode && (isVscode || !isMobileBreakpoint);
+  if (applyEnableExamMode && isShareOpen) {
+    setIsShareOpen(false);
+  }
+
+  const handleEditorShare = useCallback(() => {
+    if (applyEnableExamMode) {
+      return;
+    }
+    dispatch(generateLzString());
+    dispatch(resetShareLink());
+    setIsShareOpen(true);
+  }, [dispatch, applyEnableExamMode]);
+
   const shareButton = useMemo(() => {
     const qs = isSicpEditor
       ? Links.playground + '#' + snippetShareHash(initialEditorValueHash ?? '', languageDirectory)
@@ -451,10 +468,20 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
         queryString={qs}
         shareLink={shareLink}
         isSicp={isSicpEditor}
+        isOpen={isShareOpen}
+        onOpenChange={setIsShareOpen}
         key="share"
       />
     );
-  }, [dispatch, isSicpEditor, initialEditorValueHash, languageDirectory, queryString, shareLink]);
+  }, [
+    dispatch,
+    isSicpEditor,
+    initialEditorValueHash,
+    languageDirectory,
+    queryString,
+    shareLink,
+    isShareOpen,
+  ]);
 
   // Language Directory's foldersEnabled (defaults to true when the field is
   // absent — legacy/non-directory languages, and any directory language
@@ -772,6 +799,8 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
     onSelectionChange: onSelectionChangeMethod,
     onLoad: isSicpEditor && prependLength ? onLoadMethod : undefined,
     handleEditorValueChange: onEditorValueChange,
+    // On a mobile layout the Share button sits in the closed cog menu, so there is no popover to open
+    handleEditorShare: canShare ? handleEditorShare : undefined,
     handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
     setUsers,
   };
@@ -789,6 +818,7 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
   const replProps = {
     output,
     replValue,
+    browseIndex: replHistory.browseIndex,
     handleReplEval,
     handleBrowseHistoryDown: replHandlers.handleBrowseHistoryDown,
     handleBrowseHistoryUp: replHandlers.handleBrowseHistoryUp,
@@ -832,6 +862,7 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
       editorButtons: [
         autorunButtons,
         applyEnableExamMode ? null : shareButton,
+        <ControlBarShortcutsButton withShare={canShare} key="shortcuts" />,
         chapterSelectButton,
         isSicpEditor || applyEnableExamMode ? null : sessionButtons,
         toggleFolderModeButton,
