@@ -135,6 +135,13 @@ function AdminPanelPage() {
         showWarningMessage('Resume code cannot be empty.');
         return;
       }
+      if (
+        courseConfiguration.resumeCode !== undefined &&
+        Array.from(new Intl.Segmenter().segment(courseConfiguration.resumeCode)).length < 4
+      ) {
+        showWarningMessage('Resume code must be at least 4 characters.');
+        return;
+      }
       dispatch(SessionActions.updateCourseConfig(courseConfiguration));
       setHasChangesCourseConfig(false);
     }
