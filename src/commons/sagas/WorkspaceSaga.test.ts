@@ -27,6 +27,7 @@ import {
   defaultEditorValue,
   defaultState,
   type OverallState,
+  Role,
 } from '../application/ApplicationTypes';
 import { TestcaseTypes } from '../assessment/AssessmentTypes';
 import { mockTestcases } from '../mocks/GradingMocks';
@@ -45,6 +46,29 @@ import { evalCodeConductorSaga } from './WorkspaceSaga/helpers/evalCode';
 import { evalEditorSaga } from './WorkspaceSaga/helpers/evalEditor';
 import { runTestCase, runTestCaseConductor } from './WorkspaceSaga/helpers/runTestCase';
 import { watchSavingStatus } from './WorkspaceSaga/helpers/versionHistory';
+
+test('paused exam students do not start autosaves or mark pending work as saved', () => {
+  const base = generateDefaultState('assessment', { currentAssessment: 1, currentQuestion: 0 });
+  const state = {
+    ...base,
+    session: {
+      ...base.session,
+      role: Role.Student,
+      enableExamMode: true,
+      isPaused: true,
+      assessmentOverviews: [
+        { id: 1, isAutosaveEnabled: true, maxTeamSize: 1, closeAt: Date.now() + 86400000 },
+      ],
+      assessments: { 1: { questions: [{ id: 1, type: 'programming' }] } },
+    },
+  };
+  return expectSaga(workspaceSaga)
+    .withState(state)
+    .not.put.actionType(SessionActions.submitAnswer.type)
+    .not.put(WorkspaceActions.updateSaveStatus('assessment', 'saved'))
+    .dispatch(WorkspaceActions.updateEditorValue('assessment', 0, 'unsaved code'))
+    .silentRun(3_200);
+});
 
 function generateDefaultState(
   workspaceLocation: WorkspaceLocation,

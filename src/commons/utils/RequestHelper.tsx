@@ -26,6 +26,7 @@ type RequestOptions = {
   noHeaderAccept?: boolean;
   refreshToken?: string;
   withCredentials?: boolean;
+  returnForbidden?: boolean;
 };
 
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -66,6 +67,12 @@ export const request = async (
 
     // Non-unauthorized errors (these don't need to trigger refresh token flow)
     if (resp.status !== HTTP_STATUS.UNAUTHORIZED) {
+      if (!rawUrl && (await handleExamRestriction(resp, path))) {
+        return null;
+      }
+      if (opts.returnForbidden && resp.status === 403) {
+        return resp;
+      }
       showWarningMessage(opts.errorMessage ? opts.errorMessage : getResponseErrorMessage(resp));
       return null;
     }
@@ -104,6 +111,13 @@ export const request = async (
         throw Error('Invalid refreshed access token');
       }
 
+      if (!rawUrl && (await handleExamRestriction(retriedResp, path))) {
+        return null;
+      }
+
+      if (opts.returnForbidden && retriedResp.status === 403) {
+        return retriedResp;
+      }
       showWarningMessage(
         opts.errorMessage ? opts.errorMessage : getResponseErrorMessage(retriedResp),
       );
@@ -133,6 +147,21 @@ export const request = async (
     return null;
   }
 };
+
+async function handleExamRestriction(response: Response, path: string): Promise<boolean> {
+  if (response.status !== 403) {
+    return false;
+  }
+  const message = await response.clone().text();
+  if (message !== 'User is paused' && message !== 'Exam mode restricts this action') {
+    return false;
+  }
+  if (path !== 'user') {
+    store.dispatch(actions.fetchUserAndCourse());
+  }
+  showWarningMessage(message, undefined, 'examRestriction');
+  return true;
+}
 
 export const generateApiCallHeadersAndFetchOptions = (
   method: RequestMethod,

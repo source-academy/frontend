@@ -9,15 +9,23 @@ import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryAc
 import { joinEvaluatorId } from 'src/features/directory/languageIdCodec';
 
 import { getDefaultFilePath } from '../../commons/application/ApplicationTypes';
-import { ensureLeadingSlash, overwriteFilesInWorkspace } from '../../commons/fileSystem/utils';
+import {
+  ensureLeadingSlash,
+  overwriteFilesInWorkspace,
+  retrieveFilesInWorkspaceAsRecord,
+} from '../../commons/fileSystem/utils';
 import { convertParamToBoolean, convertParamToInt } from '../../commons/utils/ParamParseHelper';
 import { type IParsedQuery, parseQuery } from '../../commons/utils/QueryHelper';
+
+// Serialize replacements so a cancelled import cannot roll back a newer link.
+let pendingImport = Promise.resolve();
 
 export async function handleHash(
   hash: string,
   workspaceLocation: WorkspaceLocation,
   dispatch: React.Dispatch<SourceActionType>,
   fileSystem: FSModule | null,
+  signal?: AbortSignal,
 ) {
   // Make the parsed query string object a Partial because we might access keys which are not set.
   const qs: Partial<IParsedQuery> = parseQuery(hash);
@@ -41,8 +49,34 @@ export async function handleHash(
             ([filePath, contents]) => [ensureLeadingSlash(filePath), contents],
           ),
         );
-  if (fileSystem !== null) {
+  if (fileSystem && workspaceLocation === 'playground' && signal) {
+    const replaceFiles = async () => {
+      if (signal.aborted) {
+        return;
+      }
+      // BrowserFS deletes the old files before writing the new ones. Keep a copy
+      // in case exam mode takes effect while the replacement is in progress.
+      const previous = await retrieveFilesInWorkspaceAsRecord(workspaceLocation, fileSystem);
+      if (signal.aborted) {
+        return;
+      }
+      try {
+        await overwriteFilesInWorkspace(workspaceLocation, fileSystem, files);
+      } catch (error) {
+        await overwriteFilesInWorkspace(workspaceLocation, fileSystem, previous);
+        throw error;
+      }
+      if (signal.aborted) {
+        await overwriteFilesInWorkspace(workspaceLocation, fileSystem, previous);
+      }
+    };
+    pendingImport = pendingImport.then(replaceFiles, replaceFiles);
+    await pendingImport;
+  } else if (fileSystem) {
     await overwriteFilesInWorkspace(workspaceLocation, fileSystem, files);
+  }
+  if (signal?.aborted) {
+    return;
   }
 
   // BrowserFS does not provide a way of listening to changes in the file system, which makes

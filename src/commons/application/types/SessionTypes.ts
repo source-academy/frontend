@@ -12,6 +12,9 @@ import type { Notification } from '../../notifications/NotificationTypes';
 import type { GameState, Role, Story } from '../ApplicationTypes';
 
 export type SessionState = {
+  readonly initialized?: boolean;
+  readonly refreshStatus?: 'loading' | 'failed' | 'ready' | 'noCourse';
+
   // Tokens
   readonly accessToken?: string;
   readonly refreshToken?: string;
@@ -20,6 +23,7 @@ export type SessionState = {
   readonly userId?: number;
   readonly name?: string;
   readonly courses: UserCourse[];
+  readonly isPaused?: boolean;
 
   // Course Registration
   readonly courseRegId?: number;
@@ -48,10 +52,13 @@ export type SessionState = {
   readonly enableContestLeaderboard?: boolean;
   readonly topLeaderboardDisplay?: number;
   readonly topContestLeaderboardDisplay?: number;
+  readonly enableExamMode?: boolean;
+  readonly resumeCode?: string;
   /** A 1-based position in the language directory (see `deriveLanguageFromChapter`). */
   readonly sourceChapter?: number;
   readonly moduleHelpText?: string;
   readonly assetsPrefix?: string;
+  readonly isOfficialCourse?: boolean;
 
   readonly assessmentConfigurations?: AssessmentConfiguration[];
   readonly userCourseRegistrations?: AdminPanelCourseRegistration[];
@@ -93,6 +100,7 @@ export type User = {
   name: string;
   username: string;
   courses: UserCourse[];
+  isPaused: boolean;
 };
 
 export type CourseRegistration = {
@@ -118,6 +126,8 @@ export type CourseConfiguration = {
   enableContestLeaderboard: boolean;
   topLeaderboardDisplay: number;
   topContestLeaderboardDisplay: number;
+  enableExamMode: boolean;
+  resumeCode?: string;
   /** A 1-based position in the language directory (see `deriveLanguageFromChapter`). */
   sourceChapter: number;
   moduleHelpText: string;
@@ -128,6 +138,7 @@ export type CourseConfiguration = {
   pixelbotRoutingPrompt?: string;
   pixelbotAnswerPrompt?: string;
   feedbackUrl?: string;
+  isOfficialCourse: boolean;
 };
 
 export type AdminPanelCourseRegistration = {

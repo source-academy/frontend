@@ -1,9 +1,15 @@
-import { useEffect } from 'react';
-import { Outlet } from 'react-router';
+import disableDevtool from 'disable-devtool';
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router';
+import { setEditorSessionId } from 'src/commons/collabEditing/CollabEditingActions';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
+import { useExamPause } from 'src/commons/hooks/useExamPause';
 import { useLocalStorageState } from 'src/commons/hooks/useLocalStorageState';
 import { useOrientationChangeHandler } from 'src/commons/hooks/useOrientationChangeHandler';
 import { useSession } from 'src/commons/hooks/useSession';
+import PauseAcademyOverlay from 'src/commons/pauseAcademyOverlay/PauseAcademyOverlay';
+import { ResumeAfterPauseContext } from 'src/commons/pauseAcademyOverlay/ResumeAfterPauseContext';
 import Messages, {
   type MessageType,
   MessageTypeNames,
@@ -12,8 +18,13 @@ import Messages, {
 
 import SessionActions from '../commons/application/actions/SessionActions';
 import VscodeActions from '../commons/application/actions/VscodeActions';
+import SessionLoading from '../commons/application/SessionLoading';
 import NavigationBar from '../commons/navigationBar/NavigationBar';
 import Constants from '../commons/utils/Constants';
+import {
+  showDangerMessage,
+  showWarningMessage,
+} from '../commons/utils/notifications/NotificationsHelper';
 import WorkspaceActions from '../commons/workspace/WorkspaceActions';
 import {
   defaultWorkspaceSettings,
@@ -22,14 +33,35 @@ import {
 
 const VSCODE_WEBVIEW_ORIGIN_PREFIX = 'vscode-webview://';
 
-function RootLayout() {
+// The detector initializes once and retains its callback across layout effects.
+let reportDevtoolsDetection: (() => void) | undefined;
+
+function RootLayoutPage() {
   const dispatch = useAppDispatch();
-  const { isLoggedIn } = useSession();
+  const { initialized, isLoggedIn, isExamStudent, isExamPaused, courseId } = useSession();
+  const { key: locationKey } = useLocation();
 
   const [workspaceSettings, setWorkspaceSettings] = useLocalStorageState(
     Constants.workspaceSettingsLocalStorageKey,
     defaultWorkspaceSettings,
   );
+
+  const isExamModePreview = useExamModePreview();
+  const [previewPaused, setPreviewPaused] = useState(false);
+  const { awaitingPause, sending, reportDetection, retryPause } = useExamPause();
+  const showPause = isExamPaused || awaitingPause || (isExamModePreview && previewPaused);
+  const [pausedLocation, setPausedLocation] = useState<string>();
+  if (showPause && pausedLocation === undefined) {
+    setPausedLocation(locationKey);
+  }
+
+  if (!showPause && pausedLocation !== undefined && pausedLocation !== locationKey) {
+    setPausedLocation(undefined);
+  }
+
+  if (!isExamModePreview && previewPaused) {
+    setPreviewPaused(false);
+  }
 
   // Effect to fetch the latest user info and course configurations from the backend on refresh,
   // if the user was previously logged in
@@ -39,6 +71,13 @@ function RootLayout() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The session association survives leaving Playground, even when its editor is unmounted.
+  useEffect(() => {
+    if (isExamStudent || isExamModePreview) {
+      dispatch(setEditorSessionId('playground', ''));
+    }
+  }, [dispatch, isExamStudent, isExamModePreview]);
 
   useOrientationChangeHandler();
 
@@ -119,16 +158,113 @@ function RootLayout() {
     return () => window.removeEventListener('message', handleMessage);
   }, [dispatch]);
 
+  useEffect(() => {
+    if (!isExamStudent && !isExamModePreview) {
+      return;
+    }
+
+    let visibility = document.visibilityState;
+    const reportVisibility = () => {
+      if (!isExamModePreview) {
+        dispatch(
+          visibility === 'hidden'
+            ? SessionActions.reportFocusLost()
+            : SessionActions.reportFocusRegain(),
+        );
+      }
+    };
+    reportVisibility();
+
+    reportDevtoolsDetection = () => {
+      if (isExamModePreview) {
+        setPreviewPaused(true);
+      } else {
+        reportDetection();
+      }
+    };
+    disableDevtool({
+      disableMenu: false,
+      ignore: () => !reportDevtoolsDetection,
+      ondevtoolopen: () => reportDevtoolsDetection?.(),
+    });
+
+    const handleContextMenu = (event: MouseEvent) => event.preventDefault();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === 'F12' ||
+        ((event.key === 'I' || event.key === 'J' || event.key === 'C') &&
+          event.ctrlKey &&
+          event.shiftKey)
+      ) {
+        event.preventDefault();
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === visibility) {
+        return;
+      }
+      visibility = document.visibilityState;
+      if (visibility === 'visible') {
+        showDangerMessage('Source Academy was out of focus.', 5000);
+      }
+      reportVisibility();
+    };
+
+    document.addEventListener('contextmenu', handleContextMenu);
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      reportDevtoolsDetection = undefined;
+      document.removeEventListener('contextmenu', handleContextMenu);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [dispatch, isExamStudent, isExamModePreview, courseId, reportDetection]);
+
+  const resumeCodeSubmitHandler = (resumeCode: string) => {
+    if (isExamModePreview) {
+      setPreviewPaused(false);
+      return;
+    }
+    if (!resumeCode) {
+      showWarningMessage('Resume code cannot be empty.');
+      return;
+    }
+    dispatch(SessionActions.validateResumeCode(resumeCode));
+  };
+
+  // Restored sessions have a course and role, but no exam or pause status.
+  if (isLoggedIn && !initialized) {
+    return <SessionLoading />;
+  }
+
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
-      <div className="Application">
-        <NavigationBar />
-        <div className="Application__main">
-          <Outlet />
+      {showPause ? (
+        <PauseAcademyOverlay
+          onRetry={awaitingPause ? retryPause : undefined}
+          sending={sending}
+          onSubmit={resumeCodeSubmitHandler}
+          isPreview={isExamModePreview}
+        />
+      ) : (
+        <div className="Application">
+          <NavigationBar />
+          <div className="Application__main">
+            <ResumeAfterPauseContext.Provider
+              value={
+                pausedLocation === locationKey ? () => setPausedLocation(undefined) : undefined
+              }
+            >
+              <Outlet />
+            </ResumeAfterPauseContext.Provider>
+          </div>
         </div>
-      </div>
+      )}
     </WorkspaceSettingsContext.Provider>
   );
 }
 
-export const Component = RootLayout;
+export const Component = RootLayoutPage;
+
+export default RootLayoutPage;

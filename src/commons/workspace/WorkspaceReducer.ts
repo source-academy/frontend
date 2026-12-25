@@ -265,7 +265,14 @@ const newWorkspaceReducer = createReducer(defaultWorkspaceManager, builder => {
     })
     .addCase(setEditorSessionId, (state, action) => {
       const workspaceLocation = getWorkspaceLocation(action);
-      state[workspaceLocation].editorSessionId = action.payload.editorSessionId;
+      const workspace = state[workspaceLocation];
+      workspace.editorSessionId = action.payload.editorSessionId;
+      if (!workspace.editorSessionId) {
+        workspace.sessionDetails = null;
+        workspace.sharedbConnected = false;
+        workspace.updateUserRoleCallback =
+          defaultWorkspaceManager[workspaceLocation].updateUserRoleCallback;
+      }
     })
     .addCase(WorkspaceActions.setGradingHasLoadedBefore, (state, action) => {
       state.grading.hasLoadedBefore = action.payload;

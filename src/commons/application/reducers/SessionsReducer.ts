@@ -32,6 +32,18 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
     .addCase(SessionActions.setTokens, (state, action) => {
       return { ...state, ...action.payload };
     })
+    .addCase(SessionActions.setExamPaused, (state, action) => {
+      state.isPaused = action.payload;
+    })
+    .addCase(SessionActions.fetchUserAndCourse, state => {
+      state.refreshStatus = 'loading';
+    })
+    .addCase(SessionActions.finishSessionRefresh, (state, action) => {
+      state.refreshStatus = action.payload;
+      if (action.payload !== 'failed') {
+        state.initialized = true;
+      }
+    })
     .addCase(SessionActions.setUser, (state, action) => {
       return { ...state, ...action.payload };
     })

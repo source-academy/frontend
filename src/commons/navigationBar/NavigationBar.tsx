@@ -68,6 +68,7 @@ function NavigationBar() {
     enableAchievements,
     enableOverallLeaderboard,
     enableContestLeaderboard,
+    isExamStudent,
     assessmentConfigurations,
   } = useSession();
   const assessmentTypes = useMemo(
@@ -120,13 +121,15 @@ function NavigationBar() {
         to: `/courses/${courseId}/achievements`,
         icon: IconNames.MOUNTAIN,
         text: 'Achievements',
-        disabled: !(isEnrolledInACourse && enableAchievements),
+        disabled: isExamStudent || !(isEnrolledInACourse && enableAchievements),
       },
       {
         to: `/courses/${courseId}/leaderboard`,
         icon: IconNames.TIMELINE_BAR_CHART,
         text: 'Leaderboard',
-        disabled: !(isEnrolledInACourse && (enableContestLeaderboard || enableOverallLeaderboard)),
+        disabled:
+          isExamStudent ||
+          !(isEnrolledInACourse && (enableContestLeaderboard || enableOverallLeaderboard)),
       },
     ];
   }, [
@@ -137,6 +140,7 @@ function NavigationBar() {
     enableContestLeaderboard,
     enableOverallLeaderboard,
     textbookEntries,
+    isExamStudent,
   ]);
 
   const fullAcademyMobileNavbarLeftAdditionalInfo = useMemo(

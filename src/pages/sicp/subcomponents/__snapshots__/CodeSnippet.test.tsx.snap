@@ -35,7 +35,7 @@ exports[`Sicp Code Snippet > renders correctly with prepend 1`] = `
           </span>
           <span
             class="token token"
-            style="color: rgb(255, 98, 140);"
+            style="color: rgb(255, 133, 166);"
           >
             1
           </span>
@@ -60,7 +60,7 @@ exports[`Sicp Code Snippet > renders correctly with prepend 1`] = `
           </span>
           <span
             class="token token"
-            style="color: rgb(255, 98, 140);"
+            style="color: rgb(255, 133, 166);"
           >
             1
           </span>
@@ -119,7 +119,7 @@ exports[`Sicp Code Snippet > renders correctly without prepend 1`] = `
           </span>
           <span
             class="token token"
-            style="color: rgb(255, 98, 140);"
+            style="color: rgb(255, 133, 166);"
           >
             1
           </span>
@@ -144,7 +144,7 @@ exports[`Sicp Code Snippet > renders correctly without prepend 1`] = `
           </span>
           <span
             class="token token"
-            style="color: rgb(255, 98, 140);"
+            style="color: rgb(255, 133, 166);"
           >
             1
           </span>

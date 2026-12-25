@@ -24,9 +24,7 @@ import Messages, { sendToWebview } from 'src/features/vscode/messages';
 
 import SessionActions from '../application/actions/SessionActions';
 import { Role } from '../application/ApplicationTypes';
-import AssessmentWorkspace, {
-  type AssessmentWorkspaceProps,
-} from '../assessmentWorkspace/AssessmentWorkspace';
+import AssessmentEntry from '../assessmentWorkspace/AssessmentEntry';
 import ContentDisplay from '../ui/ContentDisplay';
 import ControlButton from '../ui/ControlButton';
 import Constants from '../utils/Constants';
@@ -131,7 +129,7 @@ function Assessment() {
     }
 
     const notAttempted = overview.status === AssessmentStatuses.not_attempted;
-    const assessmentWorkspaceProps: AssessmentWorkspaceProps = {
+    const assessmentWorkspaceProps = {
       assessmentId,
       questionId,
       notAttempted,
@@ -140,7 +138,7 @@ function Assessment() {
       assessmentConfiguration: assessmentConfigToLoad,
       fromContestLeaderboard: fromLeaderboard,
     };
-    return <AssessmentWorkspace {...assessmentWorkspaceProps} />;
+    return <AssessmentEntry key={assessmentId} {...assessmentWorkspaceProps} />;
   }
 
   // Otherwise, render a list of assOwnProps

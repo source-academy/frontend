@@ -469,6 +469,17 @@ function EditorBase({
   const handleEditorShareRef = useRef(handleEditorShare);
   useLayoutEffect(() => {
     handleEditorShareRef.current = handleEditorShare;
+    const commands = reactAceRef.current?.editor.commands;
+    if (!handleEditorShare || !commands) {
+      return;
+    }
+    // React Ace reads its commands prop only on mount; this binding can change during an exam.
+    commands.addCommand({
+      name: 'share',
+      bindKey: keyBindings.share,
+      exec: () => handleEditorShareRef.current?.(),
+    });
+    return () => commands.removeCommand('share');
   }, [handleEditorShare]);
 
   useLayoutEffect(() => {
@@ -576,15 +587,6 @@ function EditorBase({
 
   const commands = [
     { name: 'evaluate', bindKey: keyBindings.evaluate, exec: () => handleEditorEvalRef.current() },
-    ...(handleEditorShare
-      ? [
-          {
-            name: 'share',
-            bindKey: keyBindings.share,
-            exec: () => handleEditorShareRef.current?.(),
-          },
-        ]
-      : []),
   ];
   const aceEditorProps: IAceEditorProps = {
     ...baseEditorProps,

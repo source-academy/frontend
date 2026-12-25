@@ -35,6 +35,7 @@ import type {
 const SessionActions = createActions('session', {
   fetchAuth: (code: string, providerId?: string) => ({ code, providerId }),
   fetchUserAndCourse: () => ({}),
+  finishSessionRefresh: (status: 'failed' | 'ready' | 'noCourse') => status,
   fetchCourseConfig: () => ({}),
   fetchAssessment: (assessmentId: number, assessmentPassword?: string) => ({
     assessmentId,
@@ -147,6 +148,11 @@ const SessionActions = createActions('session', {
   updateUserRole: (courseRegId: number, role: Role) => ({ courseRegId, role }),
   deleteUserCourseRegistration: (courseRegId: number) => ({ courseRegId }),
   updateCourseResearchAgreement: (agreedToResearch: boolean) => ({ agreedToResearch }),
+  validateResumeCode: (resumeCode: string) => ({ resumeCode }),
+  pauseUser: (onComplete: () => void) => ({ onComplete }),
+  setExamPaused: (paused: boolean) => paused,
+  reportFocusLost: () => ({}),
+  reportFocusRegain: () => ({}),
 });
 
 // For compatibility with existing code (actions helper)

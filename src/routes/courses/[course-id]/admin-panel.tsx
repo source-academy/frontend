@@ -2,6 +2,7 @@ import { Button, Divider, H1, Intent, Tab, Tabs } from '@blueprintjs/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
+import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import AcademyActions from 'src/features/academy/AcademyActions';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
@@ -25,6 +26,8 @@ const defaultCourseConfig: UpdateCourseConfiguration = {
   topLeaderboardDisplay: 100,
   topContestLeaderboardDisplay: 10,
   enableLlmGrading: false,
+  enableExamMode: false,
+  resumeCode: '',
   moduleHelpText: '',
   llmApiKey: '',
   llmModel: '',
@@ -35,7 +38,7 @@ const defaultCourseConfig: UpdateCourseConfiguration = {
   feedbackUrl: '',
 };
 
-function AdminPanel() {
+function AdminPanelPage() {
   const [hasChangesCourseConfig, setHasChangesCourseConfig] = useState(false);
   const [hasChangesAssessmentConfig, setHasChangesAssessmentConfig] = useState(false);
   const [courseConfiguration, setCourseConfiguration] = useState(defaultCourseConfig);
@@ -65,7 +68,10 @@ function AdminPanel() {
       topContestLeaderboardDisplay: session.topContestLeaderboardDisplay,
       enableLlmGrading: session.enableLlmGrading,
       enablePixelbot: session.enablePixelbot,
+      enableExamMode: session.enableExamMode,
+      resumeCode: session.resumeCode,
       moduleHelpText: session.moduleHelpText,
+      isOfficialCourse: session.isOfficialCourse,
       llmModel: session.llmModel,
       llmApiUrl: session.llmApiUrl,
       llmCourseLevelPrompt: session.llmCourseLevelPrompt,
@@ -84,6 +90,9 @@ function AdminPanel() {
       session.enableGame,
       session.enableLlmGrading,
       session.enablePixelbot,
+      session.enableExamMode,
+      session.resumeCode,
+      session.isOfficialCourse,
       session.moduleHelpText,
       session.viewable,
       session.llmModel,
@@ -122,6 +131,17 @@ function AdminPanel() {
   // Changes made to users are handled separately.
   const submitHandler = useCallback(() => {
     if (hasChangesCourseConfig) {
+      if (courseConfiguration.resumeCode !== undefined && !courseConfiguration.resumeCode?.trim()) {
+        showWarningMessage('Resume code cannot be empty.');
+        return;
+      }
+      if (
+        courseConfiguration.resumeCode !== undefined &&
+        Array.from(new Intl.Segmenter().segment(courseConfiguration.resumeCode)).length < 4
+      ) {
+        showWarningMessage('Resume code must be at least 4 characters.');
+        return;
+      }
       dispatch(SessionActions.updateCourseConfig(courseConfiguration));
       setHasChangesCourseConfig(false);
     }
@@ -226,4 +246,6 @@ function AdminPanel() {
   return <ContentDisplay display={data} fullWidth={false} />;
 }
 
-export const Component = AdminPanel;
+export const Component = AdminPanelPage;
+
+export default AdminPanelPage;
