@@ -5,8 +5,6 @@ import { describe, expect, test } from 'vitest';
 import { associateAutocompleteEvaluator } from './autocompleteModeStore';
 import {
   createTypeWarningsPublisher,
-  getRunPrepend,
-  recordRunPrepend,
   requestTypeCheck,
   useTypeChecksOffered,
   useTypeWarnings,
@@ -52,14 +50,7 @@ describe('type warnings store', () => {
   });
 });
 
-describe('the prepend of a run', () => {
-  test('is the one that the latest run recorded', () => {
-    recordRunPrepend('a = 1');
-    expect(getRunPrepend()).toBe('a = 1');
-    recordRunPrepend('');
-    expect(getRunPrepend()).toBe('');
-  });
-
+describe('checks of the editor text', () => {
   describe('asking for a check', () => {
     test('nobody to ask when no evaluator offers it', () => {
       expect(requestTypeCheck('store/ask-none', 'x')).toBe(false);

@@ -10,7 +10,6 @@ let offered = true;
 const requests: string[] = [];
 vi.mock('../../features/conductor/typeWarningsStore', () => ({
   useTypeWarnings: () => published,
-  getRunPrepend: () => prepend,
   useTypeChecksOffered: () => offered,
   requestTypeCheck: (_path: string | undefined, source: string) => requests.push(source),
 }));
@@ -51,7 +50,11 @@ function fakeEditor(initial: string) {
 const warning = { message: 'w', line: 1, column: 0, endLine: 1, endColumn: 1 };
 const run = (editor: ReturnType<typeof fakeEditor>) =>
   renderHook(() =>
-    useTypeWarningsInEditor({} as never, {} as never, { current: { editor } } as never),
+    useTypeWarningsInEditor(
+      { programPrepend: prepend } as never,
+      {} as never,
+      { current: { editor } } as never,
+    ),
   );
 
 describe('useTypeWarningsInEditor', () => {
@@ -193,7 +196,11 @@ describe('useTypeWarningsInEditor', () => {
       offered = false;
       const editor = fakeEditor('x = 1\n');
       const view = renderHook(() =>
-        useTypeWarningsInEditor({} as never, {} as never, { current: { editor } } as never),
+        useTypeWarningsInEditor(
+          { programPrepend: prepend } as never,
+          {} as never,
+          { current: { editor } } as never,
+        ),
       );
       vi.advanceTimersByTime(1000);
       expect(requests).toEqual([]);
@@ -208,6 +215,23 @@ describe('useTypeWarningsInEditor', () => {
       run(fakeEditor('x = 1\n'));
       vi.advanceTimersByTime(1000);
       expect(requests).toEqual(['a = 1\nx = 1\n']);
+      prepend = '';
+    });
+
+    test('a new prepend (another question) is asked for again, with the text of the editor', () => {
+      const editor = fakeEditor('x = 1\n');
+      const view = renderHook(() =>
+        useTypeWarningsInEditor(
+          { programPrepend: prepend } as never,
+          {} as never,
+          { current: { editor } } as never,
+        ),
+      );
+      vi.advanceTimersByTime(1000);
+      prepend = 'a = 1';
+      view.rerender();
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual(['x = 1\n', 'a = 1\nx = 1\n']);
       prepend = '';
     });
 

@@ -106,6 +106,7 @@ function GradingWorkspace(props: Props) {
     currentSubmission: storedSubmissionId,
     currentQuestion: storedQuestionId,
     versionHistory,
+    programPrependValue,
   } = useAppSelector(state => state.workspaces[workspaceLocation]);
 
   const dispatch = useAppDispatch();
@@ -536,6 +537,7 @@ function GradingWorkspace(props: Props) {
             removeEditorTabByIndex: handleRemoveEditorTabByIndex,
             editorTabs: editorTabs.map(convertEditorTabStateToProps),
             editorSessionId: '',
+            programPrepend: programPrependValue,
             sessionDetails: null,
             handleEditorEval: handleEval,
             handleEditorValueChange: handleEditorValueChange,

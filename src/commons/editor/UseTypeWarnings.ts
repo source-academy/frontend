@@ -3,7 +3,6 @@ import { Range as AceRange } from 'ace-builds';
 import { useEffect } from 'react';
 
 import {
-  getRunPrepend,
   requestTypeCheck,
   useTypeChecksOffered,
   useTypeWarnings,
@@ -23,7 +22,8 @@ const TYPE_CHECK_PAUSE_MS = 700;
  * pause in the editing it asks the evaluator to check the text, once the evaluator (which takes
  * a while to load) offers that.
  */
-const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) => {
+const useTypeWarningsInEditor: EditorHook = (inProps, _outProps, reactAceRef) => {
+  const prepend = inProps.programPrepend ?? '';
   const evaluatorPath = useActiveEvaluatorPath();
   const published = useTypeWarnings(evaluatorPath);
   const checksOffered = useTypeChecksOffered(evaluatorPath);
@@ -42,7 +42,6 @@ const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) =
     const show = () => {
       const { session } = editor;
       const code = session.getValue();
-      const prepend = getRunPrepend();
       session.setAnnotations(typeWarningAnnotations(published, code, prepend));
       clearMarkers();
       markers = typeWarningRanges(published, code, prepend).map(range => ({
@@ -63,7 +62,7 @@ const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) =
       }
       timer = setTimeout(() => {
         const code = editor.session.getValue();
-        const text = checkedText(code, getRunPrepend());
+        const text = checkedText(code, prepend);
         if (code.trim() !== '' && text.trimEnd() !== published?.source.trimEnd()) {
           requestTypeCheck(evaluatorPath, text);
         }
@@ -84,7 +83,7 @@ const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) =
       clearMarkers();
       editor.session.clearAnnotations();
     };
-  }, [reactAceRef, published, evaluatorPath, checksOffered]);
+  }, [reactAceRef, published, evaluatorPath, checksOffered, prepend]);
 
   return {};
 };
