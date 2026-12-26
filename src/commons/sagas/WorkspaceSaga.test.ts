@@ -1,3 +1,4 @@
+import { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
@@ -5,6 +6,7 @@ import { call, cancel, delay, fork } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
 import type { Matcher } from 'redux-saga-test-plan/matchers';
 import * as matchers from 'redux-saga-test-plan/matchers';
+import { throwError } from 'redux-saga-test-plan/providers';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ErrorType, type InterpreterError } from '../errors/InterpreterError';
@@ -640,6 +642,42 @@ describe('Conductor errors subtract the prepend line shift (source-academy/front
     // combined-file line 2 the evaluator actually reported.
     expect(capturedErrors![0].location.start.line).toBe(1);
     expect(capturedErrors![0].explain()).toBe("NameError: name 'undefined_name' is not defined");
+  });
+
+  test('a failed connection is not written to the REPL as a program error, and the run ends', async () => {
+    const error = new ConductorConnectionError('CONDUCTOR_PROTOCOL_MISMATCH', 'mismatch', {
+      localRole: 'host',
+      localVersion: 1,
+      localMinVersion: 1,
+      remoteVersion: 0,
+    });
+    const state = generateDefaultState(workspaceLocation, {});
+    const appended: unknown[] = [];
+
+    await expectSaga(
+      evalCodeConductorSaga,
+      { '/code.py': 'x = 1' },
+      '/code.py',
+      workspaceLocation,
+      WorkspaceActions.evalEditor.type,
+    )
+      .withState(state)
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), throwError(error)],
+        {
+          put(effect, next) {
+            if (effect.action.type === InterpreterActions.appendInterpreterError.type) {
+              appended.push(effect.action);
+            }
+            return next();
+          },
+        },
+      ])
+      .put(actions.setIsRunning(false, workspaceLocation))
+      .silentRun();
+
+    expect(appended).toEqual([]);
   });
 
   test("a REPL chunk sent to an already-live session is not shifted by that session's own prepend", async () => {
