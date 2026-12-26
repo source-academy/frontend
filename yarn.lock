@@ -4421,15 +4421,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/gapi.auth2@npm:^0.0.61":
-  version: 0.0.61
-  resolution: "@types/gapi.auth2@npm:0.0.61"
-  dependencies:
-    "@types/gapi": "npm:*"
-  checksum: 10c0/4a7090a182c4b0b3d117d25ae6fe5dd3e7db3f29b44e2fd596a43d6f1e28e43281317150b987102342c9f94faf7ccc8dda892354fcdb2432a9f2841cf86f6c9a
-  languageName: node
-  linkType: hard
-
 "@types/gapi.client.discovery-v1@npm:*":
   version: 0.0.4
   resolution: "@types/gapi.client.discovery-v1@npm:0.0.4"
@@ -4455,10 +4446,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/gapi@npm:*, @types/gapi@npm:^0.0.47":
+"@types/gapi@npm:^0.0.47":
   version: 0.0.47
   resolution: "@types/gapi@npm:0.0.47"
   checksum: 10c0/014d7326b6182d260c33ae5b7317d7c0271263dde83b9d24fccd78481dce8877f0ec7a110467a626bf9e1c0b73f2b1935c31f5ef66f71f1328ae0926f6e8b0fe
+  languageName: node
+  linkType: hard
+
+"@types/google.accounts@npm:^0.0.14":
+  version: 0.0.14
+  resolution: "@types/google.accounts@npm:0.0.14"
+  checksum: 10c0/70f8f2e4334df2fff213353530def82ec219ecd49957c0a63aa4612e27e6c94044015d0395d28b47ccc77dbdbb560535b269c8ab722b04e3bc6676fcccceeefb
   languageName: node
   linkType: hard
 
@@ -7663,9 +7661,9 @@ __metadata:
     "@testing-library/react": "npm:^16.3.2"
     "@testing-library/user-event": "npm:^14.6.1"
     "@types/gapi": "npm:^0.0.47"
-    "@types/gapi.auth2": "npm:^0.0.61"
     "@types/gapi.client": "npm:^1.0.5"
     "@types/gapi.client.drive-v3": "npm:^0.0.5"
+    "@types/google.accounts": "npm:^0.0.14"
     "@types/google.picker": "npm:^0.0.52"
     "@types/lodash-es": "npm:^4.17.12"
     "@types/react": "npm:^19.1.8"

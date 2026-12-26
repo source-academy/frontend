@@ -69,6 +69,7 @@ export type SessionState = {
   readonly gradings: { [id: number]: GradingQuery };
   readonly notifications: Notification[];
   readonly googleUser?: string;
+  readonly googleAccessToken?: string;
   readonly githubOctokitObject: { octokit: Octokit | undefined };
   readonly githubAccessToken?: string;
   readonly remoteExecutionDevices?: Device[];

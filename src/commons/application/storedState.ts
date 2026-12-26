@@ -70,6 +70,7 @@ export const saveState = (state: OverallState) => {
         assetsPrefix: state.session.assetsPrefix,
         assessmentConfigurations: state.session.assessmentConfigurations,
         githubAccessToken: state.session.githubAccessToken,
+        googleAccessToken: state.session.googleAccessToken,
       },
       achievements: state.achievement.achievements,
       featureFlags: state.featureFlags.modifiedFlags,

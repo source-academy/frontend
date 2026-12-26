@@ -1,4 +1,5 @@
-/// <reference types="gapi.auth2" />
+/// <reference types="gapi" />
+/// <reference types="google.accounts" />
 /// <reference types="gapi.client.drive-v3" />
 /// <reference types="google.picker" />
 import { Intent } from '@blueprintjs/core';
@@ -8,7 +9,6 @@ import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/n
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { PersistenceFile } from '../../features/persistence/PersistenceTypes';
 import type { OverallState } from '../application/ApplicationTypes';
-import { store } from '../application/store';
 import { combineSagaHandlers } from '../redux/utils';
 import { actions } from '../utils/ActionsHelper';
 import Constants from '../utils/Constants';
@@ -24,8 +24,14 @@ import type { AsyncReturnType } from '../utils/TypeHelper';
 import { selectWorkspace } from './SafeEffects';
 
 const DISCOVERY_DOCS = ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'];
-const SCOPES = 'profile https://www.googleapis.com/auth/drive.file';
+const SCOPES =
+  'profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
 const UPLOAD_PATH = 'https://www.googleapis.com/upload/drive/v3/files';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const USER_INFO_PATH = 'https://www.googleapis.com/oauth2/v3/userinfo';
+// A browser only opens a popup shortly after a click, so the check of a stored token must not take
+// long before the popup that renews it
+const TOKEN_CHECK_TIMEOUT_MS = 1500;
 
 // Special ID value for the Google Drive API.
 const ROOT_ID = 'root';
@@ -33,12 +39,53 @@ const ROOT_ID = 'root';
 const MIME_SOURCE = 'text/plain';
 // const MIME_FOLDER = 'application/vnd.google-apps.folder';
 
+// Google Identity Services token client; set once in initialise()
+let tokenClient: google.accounts.oauth2.TokenClient;
+type TokenRequest = {
+  promise: Promise<google.accounts.oauth2.TokenResponse>;
+  settle: {
+    resolve: (resp: google.accounts.oauth2.TokenResponse) => void;
+    reject: (reason: unknown) => void;
+  };
+};
+
+/** Thrown into whoever waits for a token request that LOGOUT_GOOGLE abandoned. */
+class TokenRequestCancelledError extends Error {}
+/** Thrown when the user signed in but did not allow access to Google Drive. */
+class DriveAccessDeniedError extends Error {}
+
+// GIS has a single callback for all requests, so there is one pending request that every caller shares
+let pendingTokenRequest: TokenRequest | undefined;
+
 const PersistenceSaga = combineSagaHandlers({
   [actions.logoutGoogle.type]: {
     takeLatest: function* () {
       yield put(actions.playgroundUpdatePersistenceFile(undefined));
+      // A popup that is still open must not log the user back in when it completes
+      cancelTokenRequest();
       yield call(ensureInitialised);
-      yield call([gapi.auth2.getAuthInstance(), 'signOut']);
+      yield call(gapi.client.setToken, null);
+      yield put(actions.removeGoogleUserAndAccessToken());
+    },
+  },
+  [actions.loginGoogle.type]: {
+    takeLatest: function* () {
+      try {
+        yield call(ensureInitialised);
+        yield call(getToken);
+      } catch (ex) {
+        if (ex instanceof TokenRequestCancelledError) {
+          return;
+        }
+        console.error(ex);
+        yield call(
+          showWarningMessage,
+          ex instanceof DriveAccessDeniedError
+            ? 'Could not log in to Google: access to Google Drive is needed to open and save files.'
+            : 'Could not log in to Google.',
+          BRIEF_NOTIFICATION_TIMEOUT_MS,
+        );
+      }
     },
   },
   [actions.persistenceOpenPicker.type]: {
@@ -272,7 +319,19 @@ const PersistenceSaga = combineSagaHandlers({
       }
     }
   },
-  [actions.persistenceInitialise.type]: ensureInitialised as any,
+  [actions.persistenceInitialise.type]: function* () {
+    yield call(ensureInitialised);
+    // Restore the token persisted in local storage, if it is still valid.
+    const accessToken: string | undefined = yield select(
+      (state: OverallState) => state.session.googleAccessToken,
+    );
+    if (accessToken) {
+      if (!gapi.client.getToken()) {
+        yield call(gapi.client.setToken, { access_token: accessToken });
+      }
+      yield call(handleUserChanged, accessToken);
+    }
+  },
 });
 
 /** Stored as the Drive file's `appProperties`, whose values must be strings. */
@@ -305,24 +364,95 @@ const initialisationPromise: Promise<void> = new Promise(res => {
   startInitialisation = res;
 }).then(initialise);
 
-function handleUserChanged(user: gapi.auth2.GoogleUser) {
-  store.dispatch(
-    actions.setGoogleUser(user.isSignedIn() ? user.getBasicProfile().getEmail() : undefined),
+async function initialise() {
+  await new Promise<void>((resolve, reject) =>
+    gapi.load('client', { callback: resolve, onerror: reject }),
   );
+  await gapi.client.init({ discoveryDocs: DISCOVERY_DOCS });
+
+  // Google Identity Services only issues the access token; the Drive calls still go through gapi.client.
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: Constants.googleClientId!,
+    scope: SCOPES,
+    callback: resp => {
+      if (!pendingTokenRequest) {
+        // The request was abandoned (the user logged out): drop the token GIS has set on gapi.client
+        gapi.client.setToken(null);
+      } else if (resp.error !== undefined) {
+        pendingTokenRequest.settle.reject(resp);
+      } else if (!google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)) {
+        // The user may allow the profile but decline Drive; Open and Save would then fail
+        gapi.client.setToken(null);
+        pendingTokenRequest.settle.reject(new DriveAccessDeniedError());
+      } else {
+        // GIS has already set the new token on gapi.client by this point
+        pendingTokenRequest.settle.resolve(resp);
+      }
+    },
+    // The popup was closed or could not be opened: the callback above is not called then
+    error_callback: err => pendingTokenRequest?.settle.reject(err),
+  });
 }
 
-async function initialise() {
-  await new Promise((resolve, reject) =>
-    gapi.load('client:auth2', { callback: resolve, onerror: reject }),
-  );
-  await gapi.client.init({
-    apiKey: Constants.googleApiKey,
-    clientId: Constants.googleClientId,
-    discoveryDocs: DISCOVERY_DOCS,
-    scope: SCOPES,
+/** Asks the user for a token; callers that ask while a request is out wait for that one. */
+function requestAccessToken(): Promise<google.accounts.oauth2.TokenResponse> {
+  if (pendingTokenRequest) {
+    return pendingTokenRequest.promise;
+  }
+  let settle!: TokenRequest['settle'];
+  const promise = new Promise<google.accounts.oauth2.TokenResponse>((resolve, reject) => {
+    settle = { resolve, reject };
   });
-  gapi.auth2.getAuthInstance().currentUser.listen(handleUserChanged);
-  handleUserChanged(gapi.auth2.getAuthInstance().currentUser.get());
+  const request: TokenRequest = { promise, settle };
+  pendingTokenRequest = request;
+  const clear = () => {
+    if (pendingTokenRequest === request) {
+      pendingTokenRequest = undefined;
+    }
+  };
+  promise.then(clear, clear);
+  try {
+    tokenClient.requestAccessToken();
+  } catch (err) {
+    settle.reject(err);
+  }
+  return promise;
+}
+
+/** Abandons the pending token request, if any: its waiters are rejected and a late response is dropped. */
+function cancelTokenRequest() {
+  const request = pendingTokenRequest;
+  pendingTokenRequest = undefined;
+  request?.settle.reject(new TokenRequestCancelledError());
+}
+
+/**
+ * Stores the user's email and token in the session if the token works, and says whether it did. A
+ * stored token is only valid for about an hour, so an expired one is discarded and the user has to
+ * log in again. A token that is no longer the client's by the time the profile arrives (the user
+ * logged out, or asked for a newer one) is left alone: the answer is not for the current session.
+ */
+function* handleUserChanged(accessToken: string | undefined): Generator<any, boolean, any> {
+  const email: string | undefined = accessToken ? yield call(getUserProfileDataEmail) : undefined;
+  if (accessToken && gapi.client.getToken()?.access_token !== accessToken) {
+    return false;
+  }
+  if (!accessToken || !email) {
+    yield call(gapi.client.setToken, null);
+    yield put(actions.removeGoogleUserAndAccessToken());
+    return false;
+  }
+  yield put(actions.setGoogleUser(email));
+  yield put(actions.setGoogleAccessToken(accessToken));
+  return true;
+}
+
+function* getToken() {
+  yield call(requestAccessToken);
+  const valid: boolean = yield call(handleUserChanged, gapi.client.getToken()?.access_token);
+  if (!valid) {
+    throw new Error('Google did not accept the access token.');
+  }
 }
 
 function* ensureInitialised() {
@@ -332,9 +462,36 @@ function* ensureInitialised() {
 
 function* ensureInitialisedAndAuthorised() {
   yield call(ensureInitialised);
-  if (!gapi.auth2.getAuthInstance().isSignedIn.get()) {
-    yield gapi.auth2.getAuthInstance().signIn();
+  const currToken: GoogleApiOAuth2TokenObject | null = yield call(gapi.client.getToken);
+  if (currToken === null) {
+    yield call(getToken);
+    return;
   }
+  // The loaded token may have expired. If Google is slow to say, trust the token rather than wait:
+  // by the time the answer arrives the click is too old for the browser to allow the renewal popup.
+  const email: string | undefined | null = yield call(
+    getUserProfileDataEmailWithin,
+    TOKEN_CHECK_TIMEOUT_MS,
+  );
+  if (email === undefined) {
+    yield call(getToken);
+  }
+}
+
+/** The email, undefined if Google rejected the token, or null if it did not answer in time. */
+function getUserProfileDataEmailWithin(ms: number): Promise<string | undefined | null> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<null>(resolve => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([getUserProfileDataEmail(), timeout]).finally(() => clearTimeout(timer));
+}
+
+function getUserProfileDataEmail(): Promise<string | undefined> {
+  return gapi.client
+    .request({ path: USER_INFO_PATH })
+    .then(r => r.result.email as string | undefined)
+    .catch(() => undefined);
 }
 
 type PickFileResult =
@@ -370,9 +527,7 @@ function pickFile(
         .setTitle(title)
         .enableFeature(google.picker.Feature.NAV_HIDDEN)
         .addView(view)
-        .setOAuthToken(
-          gapi.auth2.getAuthInstance().currentUser.get().getAuthResponse().access_token,
-        )
+        .setOAuthToken(gapi.client.getToken().access_token)
         .setAppId(Constants.googleAppId!)
         .setDeveloperKey(Constants.googleApiKey!)
         .setCallback((data: any) => {
