@@ -5,6 +5,7 @@ import { channel, eventChannel, type SagaIterator, type Task } from 'redux-saga'
 import { call, cancel, cancelled, put, race, select, spawn, take } from 'redux-saga/effects';
 
 import type { BrowserHostPlugin } from '../../../../features/conductor/BrowserHostPlugin';
+import { isConnectionFailure } from '../../../../features/conductor/connectionFailure';
 import LanguageDirectoryActions from '../../../../features/directory/LanguageDirectoryActions';
 import { tabBehaviour } from '../../../../features/directory/toolTabs';
 import { type OverallState } from '../../../application/ApplicationTypes';
@@ -741,7 +742,11 @@ export function* evalCodeConductorSaga(
     // Defensive: surface any setup error (e.g. failing to obtain the conductor) or synchronous
     // startEvaluator rejection here rather than letting it escape as an uncaught saga error. The
     // Python stepper's async rejection is delivered to and handled in `handleErrors`, not here.
-    yield* surfaceConductorError(runError, workspaceLocation);
+    // A failed connection was already reported where it happened (a toast, which stays visible
+    // when a tool tab hides the REPL); it is not a fault in the student's program.
+    if (!isConnectionFailure(runError)) {
+      yield* surfaceConductorError(runError, workspaceLocation);
+    }
     const hadSession = replSessions.has(workspaceLocation);
     yield* endReplSessionSaga(workspaceLocation);
     // endReplSessionSaga already resets the state for a registered session; if setup failed before
