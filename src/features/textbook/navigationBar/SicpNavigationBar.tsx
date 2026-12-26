@@ -9,7 +9,7 @@ import SicpTextbookNavigationBar from './SicpTextbookNavigationBar';
 function SicpNavigationBar() {
   const { section = '' } = useParams<{ section: string }>();
   const navigate = useNavigate();
-  const { data: toc, isError: tocError, refetch: refetchToc } = useQuery(queries.sicp.tocJs);
+  const { data: toc, isError: tocError } = useQuery(queries.sicp.tocJs);
   const { data: tocNavigation } = useQuery(queries.sicp.tocNavigationJs);
 
   return (
@@ -22,7 +22,6 @@ function SicpNavigationBar() {
       fetchSearchData={fetchSicpSearchData}
       toc={toc ?? []}
       tocError={tocError}
-      onRetryToc={() => void refetchToc()}
     />
   );
 }

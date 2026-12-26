@@ -1,17 +1,38 @@
 import { Card, Classes, NonIdealState, Spinner, SpinnerSize } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { useEffect } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
+import ResearchAgreementPrompt from 'src/commons/researchAgreementPrompt/ResearchAgreementPrompt';
+import Constants from 'src/commons/utils/Constants';
 import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
-import Academy from 'src/pages/academy/Academy';
 import classes from 'src/pages/academy/Academy.module.scss';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import { numberRegExp } from '../../../features/academy/AcademyTypes';
 
-function CourseLayoutPage() {
+function Academy() {
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    dispatch(SessionActions.fetchStudents());
+    dispatch(SessionActions.fetchNotifications());
+    dispatch(SessionActions.fetchTeamFormationOverviews(false));
+  }, [dispatch]);
+
+  const { agreedToResearch } = useSession();
+
+  return (
+    <div className={classes['Academy']}>
+      {/* agreedToResearch has a default value of undefined in the store.
+            It will take on null/true/false when the backend returns. */}
+      {Constants.showResearchPrompt && agreedToResearch === null && <ResearchAgreementPrompt />}
+      <Outlet />
+    </div>
+  );
+}
+
+function CourseSelectingAcademy() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { courseId, isExamStudent, assessmentConfigurations } = useSession();
@@ -64,6 +85,4 @@ function CourseLayoutPage() {
   );
 }
 
-export const Component = CourseLayoutPage;
-
-export default CourseLayoutPage;
+export const Component = CourseSelectingAcademy;

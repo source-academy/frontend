@@ -36,7 +36,7 @@ const VSCODE_WEBVIEW_ORIGIN_PREFIX = 'vscode-webview://';
 // The detector initializes once and retains its callback across layout effects.
 let reportDevtoolsDetection: (() => void) | undefined;
 
-function RootLayoutPage() {
+function RootLayout() {
   const dispatch = useAppDispatch();
   const { initialized, isLoggedIn, isExamStudent, isExamPaused, courseId } = useSession();
   const { key: locationKey } = useLocation();
@@ -265,6 +265,4 @@ function RootLayoutPage() {
   );
 }
 
-export const Component = RootLayoutPage;
-
-export default RootLayoutPage;
+export const Component = RootLayout;

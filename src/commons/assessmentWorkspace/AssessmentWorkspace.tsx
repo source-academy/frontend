@@ -62,7 +62,7 @@ import MobileWorkspace, { type MobileWorkspaceProps } from '../mobileWorkspace/M
 import SideContentAutograder from '../sideContent/content/SideContentAutograder';
 import SideContentContestLeaderboard from '../sideContent/content/SideContentContestLeaderboard';
 import SideContentContestVotingContainer from '../sideContent/content/SideContentContestVotingContainer';
-import SideContentDocumentation from '../sideContent/content/sideContentDocumentation/SideContentDocumentation';
+import SideContentDocumentation from '../sideContent/content/SideContentDocumentation';
 import type { SideContentProps } from '../sideContent/SideContent';
 import { changeSideContentHeight, resetSideContent } from '../sideContent/SideContentActions';
 import { useSideContent } from '../sideContent/SideContentHelper';
@@ -101,16 +101,7 @@ export type AssessmentWorkspaceProps = {
 
 const workspaceLocation = 'assessment' satisfies WorkspaceLocation;
 
-function AssessmentWorkspace({
-  assessmentId,
-  assessmentPassword,
-  restoreDraft,
-  questionId: questionIndex,
-  notAttempted,
-  canSave,
-  assessmentConfiguration,
-  fromContestLeaderboard,
-}: AssessmentWorkspaceProps) {
+function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showResetTemplateOverlay, setShowResetTemplateOverlay] = useState(false);
   const sessionId = useRef('');
@@ -118,7 +109,7 @@ function AssessmentWorkspace({
   const { isMobileBreakpoint } = useResponsive();
   const isVscode = useAppSelector(state => state.vscode.isVscode);
 
-  const assessment = useAppSelector(state => state.session.assessments[assessmentId]);
+  const assessment = useAppSelector(state => state.session.assessments[props.assessmentId]);
   const assessmentOverviews = useAppSelector(state => state.session.assessmentOverviews);
   const teamFormationOverview = useAppSelector(state => state.session.teamFormationOverview);
   const assessmentOverview = assessmentOverviews?.find(assessmentOverview => {
@@ -126,7 +117,7 @@ function AssessmentWorkspace({
   });
   const { selectedTab, setSelectedTab } = useSideContent(
     workspaceLocation,
-    assessment?.questions[questionIndex].grader !== undefined
+    assessment?.questions[props.questionId].grader !== undefined
       ? SideContentType.grading
       : SideContentType.questionOverview,
   );
@@ -152,7 +143,7 @@ function AssessmentWorkspace({
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
 
   const [showOverlay, setShowOverlay] = useState(
-    !restoreDraft && questionIndex === 0 && notAttempted,
+    !props.restoreDraft && props.questionId === 0 && props.notAttempted,
   );
 
   const dispatch = useAppDispatch();
@@ -232,32 +223,32 @@ function AssessmentWorkspace({
   }, [dispatch]);
 
   const refreshAfterSave = useMemo(
-    () => debounce(() => handleAssessmentFetch(assessmentId), ASSESSMENT_REFRESH_DELAY_MS),
-    [handleAssessmentFetch, assessmentId],
+    () => debounce(() => handleAssessmentFetch(props.assessmentId), ASSESSMENT_REFRESH_DELAY_MS),
+    [handleAssessmentFetch, props.assessmentId],
   );
   // A rejected reload during a pause would navigate away from the retained draft.
   useEffect(() => () => refreshAfterSave.cancel(), [refreshAfterSave]);
 
   const code = useAppSelector(store => store.leaderboard.code);
   const initialRunCompleted = useAppSelector(store => store.leaderboard.initialRun);
-  const votingId = assessmentId;
+  const votingId = props.assessmentId;
 
   useEffect(() => {
-    if (initialRunCompleted[votingId] && fromContestLeaderboard && code != '') {
+    if (initialRunCompleted[votingId] && props.fromContestLeaderboard && code != '') {
       dispatch(WorkspaceActions.updateEditorValue(workspaceLocation, 0, code));
       dispatch(LeaderboardActions.clearCode());
     }
-  }, [code, dispatch, initialRunCompleted, fromContestLeaderboard, votingId]);
+  }, [code, dispatch, initialRunCompleted, props.fromContestLeaderboard, votingId]);
 
   useEffect(() => {
     if (assessmentOverview && assessmentOverview.maxTeamSize > 1) {
-      handleTeamOverviewFetch(assessmentId);
+      handleTeamOverviewFetch(props.assessmentId);
     }
-  }, [assessmentOverview, handleTeamOverviewFetch, assessmentId]);
+  }, [assessmentOverview, handleTeamOverviewFetch, props.assessmentId]);
 
   function startEditorSession(question: IProgrammingQuestion, editorValue: string) {
     if (!sessionId.current && assessment) {
-      sessionId.current = initSession(`${assessment.number ?? assessment.id}/${questionIndex}`, {
+      sessionId.current = initSession(`${assessment.number}/${props.questionId}`, {
         chapter: question.library.chapter,
         editorValue,
       });
@@ -270,14 +261,14 @@ function AssessmentWorkspace({
    * and show the briefing.
    */
   useEffect(() => {
-    if (restoreDraft && assessment) {
-      const question = assessment.questions[questionIndex];
+    if (props.restoreDraft && assessment) {
+      const question = assessment.questions[props.questionId];
       if (question?.type === QuestionTypes.programming) {
         startEditorSession(question, editorTabs[activeEditorTabIndex ?? 0]?.value ?? '');
       }
       return;
     }
-    handleAssessmentFetch(assessmentId, assessmentPassword);
+    handleAssessmentFetch(props.assessmentId, props.assessmentPassword);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -295,7 +286,7 @@ function AssessmentWorkspace({
     }
 
     /* Reset assessment if it has changed.*/
-    const questionId = questionIndex;
+    const { assessmentId, questionId } = props;
     if (storedAssessmentId === assessmentId && storedQuestionId === questionId) {
       return;
     }
@@ -327,7 +318,7 @@ function AssessmentWorkspace({
       case QuestionTypes.voting: {
         const votingQuestionData: IContestVotingQuestion = question;
         options.programPrependValue = votingQuestionData.prepend;
-        if (fromContestLeaderboard) {
+        if (props.fromContestLeaderboard) {
           options.editorValue = code;
         }
         options.programPostpendValue = votingQuestionData.postpend;
@@ -389,7 +380,7 @@ function AssessmentWorkspace({
           Messages.NewEditor(
             workspaceLocation,
             `assessment${assessment.id}`,
-            questionIndex,
+            props.questionId,
             chapter,
             prepend,
             code,
@@ -437,7 +428,7 @@ function AssessmentWorkspace({
     if ((!isMobileBreakpoint || isVscode) && mobileOnlyTabIds.includes(selectedTab)) {
       setSelectedTab(SideContentType.questionOverview);
     }
-  }, [isMobileBreakpoint, isVscode, selectedTab, setSelectedTab]);
+  }, [isMobileBreakpoint, isVscode, props, selectedTab, setSelectedTab]);
 
   /* ==================
      onChange handlers
@@ -518,7 +509,10 @@ function AssessmentWorkspace({
    * sideContentProps() will only be called when assessment is not undefined
    * (see 'Rendering Logic' below), thus it is okay to use assessment!
    */
-  const sideContentProps = (questionId: number): SideContentProps => {
+  const sideContentProps: (p: AssessmentWorkspaceProps, q: number) => SideContentProps = (
+    props: AssessmentWorkspaceProps,
+    questionId: number,
+  ) => {
     const question = assessment!.questions[questionId];
     const isGraded = question.grader !== undefined;
     const isTeamAssessment =
@@ -590,7 +584,7 @@ function AssessmentWorkspace({
           iconName: IconNames.NEW_LAYERS,
           body: (
             <SideContentContestVotingContainer
-              canSave={canSave}
+              canSave={props.canSave}
               handleSave={votingSubmission =>
                 handleSave((question as IContestVotingQuestion).id, votingSubmission)
               }
@@ -653,7 +647,9 @@ function AssessmentWorkspace({
               testcases={editorTestcases}
               autogradingResults={
                 // Display autograding results if assessment has been graded by an avenger, OR does not need to be manually graded
-                isGraded || !assessmentConfiguration.isManuallyGraded ? autogradingResults : []
+                isGraded || !props.assessmentConfiguration.isManuallyGraded
+                  ? autogradingResults
+                  : []
               }
               handleTestcaseEval={handleTestcaseEval}
               workspaceLocation="assessment"
@@ -846,7 +842,7 @@ function AssessmentWorkspace({
         key="save"
         hasUnsavedChanges={hasUnsavedChanges}
         onClickSave={onClickSave}
-        isDisabled={!canSave || (isTeamAssessment && !teamFormationOverview)}
+        isDisabled={!props.canSave || (isTeamAssessment && !teamFormationOverview)}
       />
     ) : null;
 
@@ -906,7 +902,7 @@ function AssessmentWorkspace({
       mobileControlBarProps: {
         ...controlBarProps(questionId),
       },
-      ...sideContentProps(questionId),
+      ...sideContentProps(props, questionId),
       onChange: onChangeTabs,
       selectedTabId: selectedTab,
       handleEditorEval: handleEval,
@@ -1043,7 +1039,9 @@ It is safe to close this window.`}
 
   /* If questionId is out of bounds, set it to the max. */
   const questionId =
-    questionIndex >= assessment.questions.length ? assessment.questions.length - 1 : questionIndex;
+    props.questionId >= assessment.questions.length
+      ? assessment.questions.length - 1
+      : props.questionId;
   const question = assessment.questions[questionId];
   const editorContainerProps: NormalEditorContainerProps | undefined =
     question.type === QuestionTypes.programming || question.type === QuestionTypes.voting
@@ -1090,7 +1088,7 @@ It is safe to close this window.`}
     hasUnsavedChanges: hasUnsavedChanges,
     mcqProps: mcqProps,
     sideBarProps: sideBarProps,
-    sideContentProps: sideContentProps(questionId),
+    sideContentProps: sideContentProps(props, questionId),
     replProps: replProps,
   };
   const mobileWorkspaceProps: MobileWorkspaceProps = {

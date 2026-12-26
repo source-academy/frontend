@@ -7,7 +7,7 @@ import { queries } from 'src/queryKeys';
 import { describe, expect, test } from 'vitest';
 
 import { mockInitialStore } from '../mocks/StoreMocks';
-import SideContentDocumentation from './content/sideContentDocumentation/SideContentDocumentation';
+import SideContentDocumentation from './content/SideContentDocumentation';
 import { SideContentType } from './SideContentTypes';
 
 const pythonLanguage: ILanguageDefinition = {
@@ -170,41 +170,6 @@ describe('SideContentDocumentation', () => {
       'https://example.com/python_1/',
     );
     expect(screen.queryByText('Modules')).toBeNull();
-  });
-
-  test('defaults to the selected language reference after viewing another language’s Modules', () => {
-    const { rerender } = renderDocumentation({
-      language: {
-        ...pythonLanguage,
-        documentation: {
-          languageUrl: 'https://example.com/python_1/',
-          modulesUrl: 'https://example.com/python-modules/',
-        },
-      },
-    });
-    fireEvent.click(screen.getByText('Modules'));
-
-    rerender(
-      createDocumentation({
-        language: {
-          id: 'source1',
-          name: 'Source §1',
-          evaluators: [],
-          documentation: {
-            languageUrl: 'https://example.com/javascript_1/',
-            modulesUrl: 'https://example.com/source-modules/',
-          },
-        },
-      }),
-    );
-
-    expect(screen.getByTitle('Source §1').getAttribute('src')).toBe(
-      'https://example.com/javascript_1/',
-    );
-    expect(screen.getByTitle('Source §1').classList).not.toContain('hidden');
-    expect(screen.queryByTitle('Python §1')).toBeNull();
-    expect(screen.queryByTitle('Modules')).toBeNull();
-    expect(screen.queryByRole('combobox')).toBeNull();
   });
 
   test('shows the language page after switching from Modules to a language without them', () => {

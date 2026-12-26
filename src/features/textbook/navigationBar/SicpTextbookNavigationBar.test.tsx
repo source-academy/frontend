@@ -3,13 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
 import { emptySearchData } from './autocomplete/query';
-import type { SearchData } from './autocomplete/types';
 import SicpTextbookNavigationBar from './SicpTextbookNavigationBar';
 
 test('injected navigation handles previous, next, contents and search without a router', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const navigate = vi.fn();
-  const fetchSearchData = vi.fn(async (): Promise<SearchData> => ({
+  const fetchSearchData = vi.fn().mockResolvedValue({
     ...emptySearchData,
     textTrie: {
       children: { a: { children: {}, key: 'a', value: ['2#anchor'] } },
@@ -28,7 +27,7 @@ test('injected navigation handles previous, next, contents and search without a 
       value: [],
     },
     idToContentMap: { '2#anchor': 'a passage' },
-  }));
+  });
   render(
     <QueryClientProvider client={client}>
       <SicpTextbookNavigationBar

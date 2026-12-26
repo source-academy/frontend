@@ -28,7 +28,7 @@ type Props = {
   onClose: () => void;
 };
 
-function DropdownCreateCourse({ onClose, isOpen }: Props) {
+function DropdownCreateCourse(props: Props) {
   const dispatch = useAppDispatch();
 
   const [courseConfig, setCourseConfig] = useState<UpdateCourseConfiguration>({
@@ -61,7 +61,7 @@ function DropdownCreateCourse({ onClose, isOpen }: Props) {
       return;
     }
     dispatch(AcademyActions.createCourse(courseConfig));
-    onClose();
+    props.onClose();
   };
 
   const onChangeTabs = useCallback(
@@ -83,8 +83,8 @@ function DropdownCreateCourse({ onClose, isOpen }: Props) {
       icon={IconNames.ADD}
       isCloseButtonShown
       canOutsideClickClose={false}
-      isOpen={isOpen}
-      onClose={onClose}
+      isOpen={props.isOpen}
+      onClose={props.onClose}
       title="Create Course"
     >
       <DialogBody>

@@ -12,7 +12,6 @@ import {
 } from 'src/features/textbook/navigationBar/autocomplete/query';
 import SicpTextbookNavigationBar from 'src/features/textbook/navigationBar/SicpTextbookNavigationBar';
 import { resolveEmbeddedTextbookLink } from 'src/features/textbook/resolveEmbeddedTextbookLink';
-import TextbookLoading from 'src/features/textbook/TextbookLoading';
 import { TextbookNavigationContext } from 'src/features/textbook/TextbookNavigationContext';
 import SicpToc from 'src/features/textbook/toc/SicpToc';
 import { queries } from 'src/queryKeys';
@@ -103,7 +102,6 @@ function TextbookPanel({ book }: Props) {
             fetchSearchData={python ? fetchSicpySearchData : fetchSicpSearchData}
             toc={toc.data ?? []}
             tocError={toc.isError}
-            onRetryToc={() => void toc.refetch()}
           />
         </div>
         <div
@@ -124,9 +122,7 @@ function TextbookPanel({ book }: Props) {
                 Retry loading {book}
               </Button>
             ) : section ? (
-              <div className="sicp-content" style={{ padding: '1rem' }}>
-                {page.data ?? <TextbookLoading />}
-              </div>
+              <div className="sicp-content">{page.data ?? 'Loading section…'}</div>
             ) : toc.data ? (
               <SicpToc
                 toc={toc.data}
@@ -137,9 +133,7 @@ function TextbookPanel({ book }: Props) {
                 }}
               />
             ) : (
-              <div className="sicp-content">
-                <TextbookLoading />
-              </div>
+              'Loading contents…'
             )}
           </SicpErrorBoundary>
         </div>

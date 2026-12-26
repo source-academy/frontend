@@ -40,13 +40,13 @@ import {
 } from 'src/features/playground/PlaygroundActions';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 
-import type { OverallState } from '../../commons/application/ApplicationTypes';
+import { type OverallState } from '../../commons/application/ApplicationTypes';
 import ControlBarAutorunButtons from '../../commons/controlBar/ControlBarAutorunButtons';
 import ControlBarChapterSelect from '../../commons/controlBar/ControlBarChapterSelect';
 import ControlBarClearButton from '../../commons/controlBar/ControlBarClearButton';
 import ControlBarEvalButton from '../../commons/controlBar/ControlBarEvalButton';
 import ControlBarGoogleDriveButtons from '../../commons/controlBar/ControlBarGoogleDriveButtons';
-import ControlBarSessionButton from '../../commons/controlBar/ControlBarSessionButton';
+import ControlBarSessionButtons from '../../commons/controlBar/ControlBarSessionButton';
 import ControlBarShareButton from '../../commons/controlBar/ControlBarShareButton';
 import ControlBarShortcutsButton from '../../commons/controlBar/controlBarShortcutsButton/ControlBarShortcutsButton';
 import ControlBarToggleFolderModeButton from '../../commons/controlBar/ControlBarToggleFolderModeButton';
@@ -93,7 +93,8 @@ export type PlaygroundProps = {
 // render (it compares by reference), forcing this component to re-render in a loop.
 const EMPTY_EVALUATORS: readonly IEvaluatorDefinition[] = [];
 
-function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: PlaygroundProps) {
+function Playground(props: PlaygroundProps) {
+  const { isSicpEditor } = props;
   const workspaceLocation: WorkspaceLocation = isSicpEditor ? 'sicp' : 'playground';
   // sideContentManager only shows tabs registered for whichever workspace it currently thinks is
   // active (see its own getTabs()/setWorkspaceLocation() - it's a single app-wide value, not scoped
@@ -224,7 +225,7 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
   const applyEnableExamMode = isExamModePreview || isExamStudent;
   const { playgroundCode } = useParams();
   const blockSharedContent = !isSicpEditor && applyEnableExamMode;
-  const hash = isSicpEditor ? initialEditorValueHash : location.hash;
+  const hash = isSicpEditor ? props.initialEditorValueHash : location.hash;
 
   useEffect(() => {
     if (blockSharedContent && (hash || playgroundCode)) {
@@ -417,7 +418,7 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
 
   const sessionButtons = useMemo(
     () => (
-      <ControlBarSessionButton
+      <ControlBarSessionButtons
         isFolderModeEnabled={isFolderModeEnabled}
         editorSessionId={editorSessionId}
         getEditorValue={getEditorValue}
@@ -458,7 +459,9 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
 
   const shareButton = useMemo(() => {
     const qs = isSicpEditor
-      ? Links.playground + '#' + snippetShareHash(initialEditorValueHash ?? '', languageDirectory)
+      ? Links.playground +
+        '#' +
+        snippetShareHash(props.initialEditorValueHash ?? '', languageDirectory)
       : queryString;
     return (
       <ControlBarShareButton
@@ -476,7 +479,7 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
   }, [
     dispatch,
     isSicpEditor,
-    initialEditorValueHash,
+    props.initialEditorValueHash,
     languageDirectory,
     queryString,
     shareLink,
@@ -697,13 +700,13 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
   const onLoadMethod = useCallback(
     (editor: Ace.Editor) => {
       const addFold = () => {
-        editor.getSession().addFold('    ', new Range(1, 0, prependLength!, 0));
+        editor.getSession().addFold('    ', new Range(1, 0, props.prependLength!, 0));
         editor.renderer.off('afterRender', addFold);
       };
 
       editor.renderer.on('afterRender', addFold);
     },
-    [prependLength],
+    [props.prependLength],
   );
 
   const onChangeMethod = useCallback(
@@ -797,7 +800,7 @@ function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: Pla
     onChange: onChangeMethod,
     onCursorChange: onCursorChangeMethod,
     onSelectionChange: onSelectionChangeMethod,
-    onLoad: isSicpEditor && prependLength ? onLoadMethod : undefined,
+    onLoad: isSicpEditor && props.prependLength ? onLoadMethod : undefined,
     handleEditorValueChange: onEditorValueChange,
     // On a mobile layout the Share button sits in the closed cog menu, so there is no popover to open
     handleEditorShare: canShare ? handleEditorShare : undefined,

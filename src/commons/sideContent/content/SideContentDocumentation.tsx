@@ -3,12 +3,11 @@ import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { lazy, Suspense, useState } from 'react';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
-import TextbookLoading from 'src/features/textbook/TextbookLoading';
 import { SICPJS_ROUTE, SICPY_ROUTE } from 'src/features/textbook/textbooks';
 
-import { useLanguageDocumentation } from '../../../../features/directory/useLanguageDocumentation';
-import { useSideContent } from '../../SideContentHelper';
-import { type SideContentLocation, SideContentType } from '../../SideContentTypes';
+import { useLanguageDocumentation } from '../../../features/directory/useLanguageDocumentation';
+import { useSideContent } from '../SideContentHelper';
+import { type SideContentLocation, SideContentType } from '../SideContentTypes';
 
 const TextbookPanel = lazy(() => import('./TextbookPanel'));
 
@@ -35,16 +34,6 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
       : selectedPage;
   const [shownPages, setShownPages] = useState<DocumentationPage[]>([]);
   const [resetCounts, setResetCounts] = useState({ language: 0, modules: 0, textbook: 0 });
-  const documentationKey = JSON.stringify(documentation);
-  const [previousDocumentationKey, setPreviousDocumentationKey] = useState(documentationKey);
-
-  // A newly selected language always opens its reference, even after viewing Modules.
-  if (previousDocumentationKey !== documentationKey) {
-    setPreviousDocumentationKey(documentationKey);
-    setActivePage('language');
-    setShownPages([]);
-    setResetCounts({ language: 0, modules: 0, textbook: 0 });
-  }
 
   // Frames load only once first shown, then stay mounted so each keeps its current page
   const isTabSelected = selectedTab === SideContentType.documentation;
@@ -67,8 +56,8 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
 
   return (
     <div className={classNames('flex w-full flex-col', isMobileBreakpoint ? 'h-full' : 'h-[75vh]')}>
-      <div className="mb-2 flex flex-wrap justify-between gap-1">
-        <ButtonGroup style={{ flexWrap: 'wrap' }}>
+      <div className="mb-2 flex justify-between">
+        <ButtonGroup>
           <Button
             className={buttonClass}
             active={activePage === 'language'}
@@ -102,8 +91,8 @@ function SideContentDocumentation({ workspaceLocation }: Props) {
       </div>
       {book && shownPages.includes('textbook') && (
         <div className={frameClassName('textbook') + ' min-h-0'}>
-          <Suspense fallback={<TextbookLoading />}>
-            <TextbookPanel key={resetCounts.textbook} book={book} />
+          <Suspense fallback="Loading textbook…">
+            <TextbookPanel key={book + resetCounts.textbook} book={book} />
           </Suspense>
         </div>
       )}

@@ -6,7 +6,6 @@ import SessionActions from 'src/commons/application/actions/SessionActions';
 import { defaultSession, Role } from 'src/commons/application/ApplicationTypes';
 import { SessionsReducer } from 'src/commons/application/reducers/SessionsReducer';
 import type { SessionState } from 'src/commons/application/types/SessionTypes';
-import { mockAssessmentConfigurations } from 'src/commons/mocks/AssessmentMocks';
 import type { SourceActionType } from 'src/commons/utils/ActionsHelper';
 import { describe, expect, test } from 'vitest';
 
@@ -14,12 +13,11 @@ import IndexPage from './_index';
 import { Component as CourseLayout } from './_layout';
 
 type CourseSetup = Pick<SessionState, 'enableGame' | 'assessmentConfigurations'>;
-type State = { session: SessionState };
 
 const gameCourse: CourseSetup = { enableGame: true, assessmentConfigurations: [] };
 const missionsCourse: CourseSetup = {
   enableGame: false,
-  assessmentConfigurations: [mockAssessmentConfigurations[0][0]],
+  assessmentConfigurations: [{ type: 'Missions' }] as CourseSetup['assessmentConfigurations'],
 };
 
 const sessionFor = (courseId: number, course: CourseSetup): SessionState => ({
@@ -41,16 +39,16 @@ const fakeCourseSwitch =
       const { courseId } = (action as ReturnType<typeof SessionActions.updateLatestViewedCourse>)
         .payload;
       setTimeout(() => {
-        api.dispatch(SessionActions.setCourseConfiguration(courses[courseId]));
-        api.dispatch(SessionActions.setCourseRegistration({ courseId }));
+        api.dispatch(SessionActions.setCourseConfiguration(courses[courseId] as never));
+        api.dispatch(SessionActions.setCourseRegistration({ courseId } as never));
       }, 10);
     }
     return result;
   };
 
 const switchCourses = async (from: CourseSetup, to: CourseSetup) => {
-  const store = configureStore<State, SourceActionType, Middleware[]>({
-    reducer: { session: SessionsReducer },
+  const store = configureStore({
+    reducer: { session: SessionsReducer as never },
     preloadedState: { session: sessionFor(1, from) },
     middleware: getDefault =>
       getDefault({ serializableCheck: false, immutableCheck: false }).concat(
@@ -103,7 +101,7 @@ describe('switching courses', () => {
 test.each([Role.Student, Role.Admin])(
   'exam landing page for %s preserves access to assessments',
   async role => {
-    const store = configureStore<State, SourceActionType>({
+    const store = configureStore<{ session: SessionState }, SourceActionType>({
       reducer: { session: SessionsReducer },
       preloadedState: {
         session: { ...sessionFor(1, missionsCourse), enableGame: true, enableExamMode: true, role },

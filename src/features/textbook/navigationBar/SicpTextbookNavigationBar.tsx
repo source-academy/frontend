@@ -1,5 +1,5 @@
 import type { TreeNodeInfo } from '@blueprintjs/core';
-import { Alignment, Button, Drawer, Navbar, NavbarGroup, Position } from '@blueprintjs/core';
+import { Alignment, Drawer, Navbar, NavbarGroup, Position } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
 import ControlButton from 'src/commons/ui/ControlButton';
@@ -24,7 +24,6 @@ type Props = {
   toc: TreeNodeInfo[];
   /** True when the toc fetch (see queryKeys/sicp.ts) failed, as opposed to still loading. */
   tocError?: boolean;
-  onRetryToc?: () => void;
 };
 
 function SicpTextbookNavigationBar({
@@ -36,7 +35,6 @@ function SicpTextbookNavigationBar({
   fetchSearchData,
   toc,
   tocError,
-  onRetryToc,
 }: Props) {
   const [isTocOpen, setIsTocOpen] = useState(false);
   const prev = getPrev(section);
@@ -102,10 +100,7 @@ function SicpTextbookNavigationBar({
       </Navbar>
       <Drawer {...drawerProps} className="sicp-toc-drawer">
         {tocError ? (
-          <div>
-            <p>Could not load the table of contents.</p>
-            {onRetryToc && <Button onClick={onRetryToc}>Retry table of contents</Button>}
-          </div>
+          <p>Could not load the table of contents. Please try refreshing the page.</p>
         ) : (
           <SicpToc handleClick={handleClickToc} toc={toc} />
         )}
