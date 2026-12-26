@@ -1,14 +1,16 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { TypeWarnings } from '../../features/conductor/typeWarningsStore';
 import useTypeWarningsInEditor from './UseTypeWarnings';
 
 let published: TypeWarnings | undefined;
 let prepend = '';
+const requests: string[] = [];
 vi.mock('../../features/conductor/typeWarningsStore', () => ({
   useTypeWarnings: () => published,
   getRunPrepend: () => prepend,
+  requestTypeCheck: (_path: string | undefined, source: string) => requests.push(source),
 }));
 vi.mock('./useActiveAceMode', () => ({ useActiveEvaluatorPath: () => 'evaluator' }));
 
@@ -132,5 +134,63 @@ describe('useTypeWarningsInEditor', () => {
     const editor = fakeEditor('x = 1\n');
     run(editor).unmount();
     expect(editor.session.markers.size).toBe(0);
+  });
+
+  describe('asking for a check of the text', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      requests.length = 0;
+      published = undefined;
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test('asks once the editing pauses, with the text of the editor', () => {
+      const editor = fakeEditor('x = 1\n');
+      run(editor);
+      vi.advanceTimersByTime(300);
+      expect(requests).toEqual([]);
+      vi.advanceTimersByTime(500);
+      expect(requests).toEqual(['x = 1\n']);
+    });
+
+    test('an edit during the pause starts it again, and only the last text is asked for', () => {
+      const editor = fakeEditor('x = 1\n');
+      run(editor);
+      vi.advanceTimersByTime(500);
+      editor.session.text = 'x = 12\n';
+      editor.emit('change');
+      vi.advanceTimersByTime(500);
+      editor.session.text = 'x = 123\n';
+      editor.emit('change');
+      vi.advanceTimersByTime(800);
+      expect(requests).toEqual(['x = 123\n']);
+    });
+
+    test('does not ask for the text that was checked already, or for an empty one', () => {
+      published = { source: 'x = 1\n', warnings: [] };
+      run(fakeEditor('x = 1'));
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual([]);
+      run(fakeEditor('  \n'));
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual([]);
+    });
+
+    test('the text asked for has the prepend of the run before it', () => {
+      prepend = 'a = 1';
+      run(fakeEditor('x = 1\n'));
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual(['a = 1\nx = 1\n']);
+      prepend = '';
+    });
+
+    test('a hook that goes does not ask', () => {
+      const view = run(fakeEditor('x = 1\n'));
+      view.unmount();
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual([]);
+    });
   });
 });

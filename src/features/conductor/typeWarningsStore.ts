@@ -36,7 +36,11 @@ export function getRunPrepend(): string {
 
 type Entry = { readonly published: TypeWarnings; readonly owner: symbol };
 
+type Requester = { readonly owner: symbol; readonly request: (source: string) => void };
+
 const entries = new Map<string, Entry>();
+// The newest instance that can be asked last: it is the one that is still alive longest.
+const requesters = new Map<string, Requester[]>();
 const listeners = new Map<string, Set<() => void>>();
 
 function emit(evaluatorPath: string): void {
@@ -76,7 +80,20 @@ export function createTypeWarningsPublisher(tabService: ITabService) {
       entries.set(evaluatorPath, { published, owner });
       emit(evaluatorPath);
     },
+    /** Lets the editor ask this instance to check a text, without a run. */
+    offerChecks(request: (source: string) => void): void {
+      requesters.set(evaluatorPath, [
+        ...(requesters.get(evaluatorPath) ?? []).filter(r => r.owner !== owner),
+        { owner, request },
+      ]);
+    },
     dispose(): void {
+      const remaining = (requesters.get(evaluatorPath) ?? []).filter(r => r.owner !== owner);
+      if (remaining.length > 0) {
+        requesters.set(evaluatorPath, remaining);
+      } else {
+        requesters.delete(evaluatorPath);
+      }
       if (entries.get(evaluatorPath)?.owner !== owner) {
         return;
       }
@@ -84,6 +101,16 @@ export function createTypeWarningsPublisher(tabService: ITabService) {
       emit(evaluatorPath);
     },
   };
+}
+
+/**
+ * Asks the newest evaluator at `evaluatorPath` that offers it to check `source` without running it;
+ * the answer is published like the warnings of a run. Returns whether there was one to ask.
+ */
+export function requestTypeCheck(evaluatorPath: string | undefined, source: string): boolean {
+  const requester = evaluatorPath ? requesters.get(evaluatorPath)?.at(-1) : undefined;
+  requester?.request(source);
+  return requester !== undefined;
 }
 
 /** The warnings that the evaluator at `evaluatorPath` has published, if it has published any. */

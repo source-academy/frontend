@@ -7,6 +7,7 @@ import {
   createTypeWarningsPublisher,
   getRunPrepend,
   recordRunPrepend,
+  requestTypeCheck,
   useTypeWarnings,
 } from './typeWarningsStore';
 
@@ -56,5 +57,28 @@ describe('the prepend of a run', () => {
     expect(getRunPrepend()).toBe('a = 1');
     recordRunPrepend('');
     expect(getRunPrepend()).toBe('');
+  });
+
+  describe('asking for a check', () => {
+    test('nobody to ask when no evaluator offers it', () => {
+      expect(requestTypeCheck('store/ask-none', 'x')).toBe(false);
+      expect(requestTypeCheck(undefined, 'x')).toBe(false);
+      publisherFor('store/ask-none');
+      expect(requestTypeCheck('store/ask-none', 'x')).toBe(false);
+    });
+
+    test('the newest instance that offers it is asked, and the one before it when that is disposed', () => {
+      const asked: string[] = [];
+      const running = publisherFor('store/ask');
+      const spare = publisherFor('store/ask');
+      running.offerChecks(source => asked.push(`running:${source}`));
+      spare.offerChecks(source => asked.push(`spare:${source}`));
+      expect(requestTypeCheck('store/ask', 'a')).toBe(true);
+      spare.dispose();
+      expect(requestTypeCheck('store/ask', 'b')).toBe(true);
+      running.dispose();
+      expect(requestTypeCheck('store/ask', 'c')).toBe(false);
+      expect(asked).toEqual(['spare:a', 'running:b']);
+    });
   });
 });

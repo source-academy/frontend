@@ -6,19 +6,21 @@ import { describe, expect, test } from 'vitest';
 import { associateAutocompleteEvaluator } from './autocompleteModeStore';
 import { registry } from './Registry';
 import TypeWarningsPlugin from './TypeWarningsPlugin';
-import { useTypeWarnings } from './typeWarningsStore';
+import { requestTypeCheck, useTypeWarnings } from './typeWarningsStore';
 
 function setup(evaluatorPath: string) {
   const tabService = {} as ITabService;
   associateAutocompleteEvaluator(tabService, evaluatorPath);
   let deliver: (message: unknown) => void = () => {};
+  const sent: unknown[] = [];
   const channel = {
+    send: (message: unknown) => sent.push(message),
     subscribe: (handler: (message: unknown) => void) => {
       deliver = handler;
     },
   } as unknown as IChannel<unknown>;
   const plugin = new TypeWarningsPlugin({} as IConduit, [channel], tabService);
-  return { plugin, deliver: (message: unknown) => deliver(message) };
+  return { plugin, sent, deliver: (message: unknown) => deliver(message) };
 }
 
 const warning = { message: 'Type warning: x', line: 1, column: 0, endLine: 1, endColumn: 1 };
@@ -54,5 +56,11 @@ describe('TypeWarningsPlugin', () => {
     act(() => deliver({ type: 'warnings', source: 'x', warnings: [] }));
     act(() => plugin.dispose());
     expect(result.current).toBeUndefined();
+  });
+
+  test('asks the runner to check a text, when the editor requests it', () => {
+    const { sent } = setup('plugin/check');
+    expect(requestTypeCheck('plugin/check', 'x = 1\n')).toBe(true);
+    expect(sent).toEqual([{ type: 'check', source: 'x = 1\n' }]);
   });
 });
