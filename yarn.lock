@@ -3808,12 +3808,12 @@ __metadata:
   linkType: hard
 
 "@sourceacademy/common-tabs@npm:^0.2.0":
-  version: 0.2.0
-  resolution: "@sourceacademy/common-tabs@npm:0.2.0"
+  version: 0.2.1
+  resolution: "@sourceacademy/common-tabs@npm:0.2.1"
   peerDependencies:
     "@blueprintjs/icons": ^6.0.0
     react: ^18 || ^19
-  checksum: 10c0/5bcffe974dba48961a0d972a03f700af1bf052537547650f1643530ce8873f786f5a462684857f8c4a5a7c3d6d75b703627b5a4fbfa680d61e1b2dda6fbca185
+  checksum: 10c0/cb3051c9af1ec60a674a430bab155012adad1dc5329b53951075939163b422096dd5da20e4578f34fef9271d1dd0929344d6b4d18c49af92ecba8dded13b6daf
   languageName: node
   linkType: hard
 
