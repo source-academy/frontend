@@ -5,6 +5,8 @@ import { dismiss, showDangerMessage } from '../../commons/utils/notifications/No
 const TOAST_KEY = 'conductor-connection-failure';
 const STAYS_UNTIL_DISMISSED = 0;
 
+let reported = false;
+
 export function isConnectionFailure(error: unknown): error is ConductorConnectionError {
   return error instanceof ConductorConnectionError;
 }
@@ -39,14 +41,21 @@ export function isLasting(error: ConductorConnectionError): boolean {
 }
 
 export function reportConnectionFailure(error: ConductorConnectionError): void {
-  showDangerMessage(
-    `Cannot start the evaluator. ${describeConnectionFailure(error)}`,
-    STAYS_UNTIL_DISMISSED,
-    TOAST_KEY,
-  );
+  const message = `Cannot start the evaluator. ${describeConnectionFailure(error)}`;
+  try {
+    showDangerMessage(message, STAYS_UNTIL_DISMISSED, TOAST_KEY);
+    reported = true;
+  } catch {
+    // The toaster is created asynchronously; failing to show this must not replace the failure.
+    console.error(message);
+  }
 }
 
 /** The report is about the language that was selected; it goes when another is. */
 export function clearConnectionFailureReport(): void {
+  if (!reported) {
+    return;
+  }
+  reported = false;
   dismiss(TOAST_KEY);
 }
