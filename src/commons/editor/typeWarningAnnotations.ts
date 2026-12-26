@@ -11,7 +11,7 @@ import type { TypeWarning, TypeWarnings } from '../../features/conductor/typeWar
  * newline): the checked text is then `prepend`, a newline and the editor's text, and the warnings in
  * the lines of the prepend are not shown. Their lines are lines of the editor's text.
  */
-export function shownTypeWarnings(
+function shownTypeWarnings(
   published: TypeWarnings | undefined,
   code: string,
   prepend = '',
