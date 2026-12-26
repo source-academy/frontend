@@ -1,5 +1,6 @@
 import { WEB_PLUGIN_ID } from '@sourceacademy/common-autocomplete';
 import { WEB_PLUGIN_ID as EDITOR_COMMANDS_WEB_PLUGIN_ID } from '@sourceacademy/common-editor-commands';
+import type { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import type { IConduit } from '@sourceacademy/conductor/conduit';
 import { PluginType } from '@sourceacademy/language-directory';
 import { ModuleLoaderWebPlugin } from '@sourceacademy/web-module-loader';
@@ -11,6 +12,12 @@ import { selectDirectoryPluginUrl } from 'src/features/directory/flagDirectoryPl
 import { associateAutocompleteEvaluator } from '../../../features/conductor/autocompleteModeStore';
 import type AutoCompletePlugin from '../../../features/conductor/AutocompletePlugin';
 import type { BrowserHostPlugin } from '../../../features/conductor/BrowserHostPlugin';
+import {
+  clearConnectionFailureReport,
+  isConnectionFailure,
+  isLasting,
+  reportConnectionFailure,
+} from '../../../features/conductor/connectionFailure';
 import { createConductor } from '../../../features/conductor/createConductor';
 import { DeferredConductorTabService } from '../../../features/conductor/deferredConductorTabService';
 import type EditorCommandsPlugin from '../../../features/conductor/EditorCommandsPlugin';
@@ -62,6 +69,8 @@ type ConductorSession = {
   readonly languageId: string;
   readonly conductors: PreparedConductor[];
   readonly loading: Map<string, Promise<PreparedConductor>>;
+  /** Evaluators whose connection failed for a reason that only a reload can change. */
+  readonly failures: Map<string, ConductorConnectionError>;
   activeConductor: PreparedConductor | null;
   currentEvaluatorPath: string | null;
 };
@@ -75,10 +84,12 @@ function* ensureConductorSessionSaga(): SagaIterator<ConductorSession> {
     return currentSession;
   }
   const previous = currentSession;
+  clearConnectionFailureReport();
   currentSession = {
     languageId,
     conductors: [],
     loading: new Map(),
+    failures: new Map(),
     activeConductor: null,
     currentEvaluatorPath: null,
   };
@@ -268,7 +279,7 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
   );
   hostPluginRef = hostPlugin;
 
-  return {
+  const prepared: PreparedConductor = {
     typeWarningsPlugins,
     path,
     evaluatorUrl,
@@ -281,6 +292,24 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
       currentFiles = files;
     },
   };
+
+  // The evaluator and the host agree on a protocol before anything else happens. A failure here is
+  // neither the student's program nor a reason to wait for a status that will never come.
+  try {
+    await conduit.ready;
+  } catch (error) {
+    terminatePreparedConductor(prepared);
+    if (isConnectionFailure(error)) {
+      reportConnectionFailure(error);
+    }
+    throw error;
+  }
+  // The conduit has ended itself; what is left is to release what it held and to say so.
+  conduit.onConnectionError(error => {
+    reportConnectionFailure(error);
+    terminatePreparedConductor(prepared);
+  });
+  return prepared;
 }
 
 /**
@@ -303,8 +332,13 @@ function* ensurePreparedConductorSaga(
   path: string,
   options?: { forceFresh?: boolean },
 ): SagaIterator<PreparedConductor> {
-  if (!options?.forceFresh && session.activeConductor?.path === path) {
-    return session.activeConductor;
+  const failure = session.failures.get(path);
+  if (failure) {
+    throw failure;
+  }
+  const active = session.activeConductor;
+  if (!options?.forceFresh && active?.path === path && active.lifecycle !== 'released') {
+    return active;
   }
   for (let i = session.conductors.length - 1; i >= 0; i--) {
     const candidate = session.conductors[i];
@@ -333,6 +367,12 @@ function* ensurePreparedConductorSaga(
       // have overwritten it.
       void prepared.moduleLoaderPlugin.onModuleDirectoryURLChange(moduleDirectory);
       return prepared;
+    })
+    .catch(error => {
+      if (currentSession === session && isConnectionFailure(error) && isLasting(error)) {
+        session.failures.set(path, error);
+      }
+      throw error;
     })
     .finally(() => {
       if (session.loading.get(path) === promise) {
