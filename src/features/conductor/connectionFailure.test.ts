@@ -1,7 +1,24 @@
 import { ConductorConnectionError } from '@sourceacademy/conductor/common';
-import { describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { describeConnectionFailure, isLasting } from './connectionFailure';
+import { dismiss, showDangerMessage } from '../../commons/utils/notifications/NotificationsHelper';
+import {
+  clearConnectionFailureReport,
+  describeConnectionFailure,
+  isLasting,
+  reportConnectionFailure,
+} from './connectionFailure';
+
+vi.mock('../../commons/utils/notifications/NotificationsHelper', () => ({
+  dismiss: vi.fn(),
+  showDangerMessage: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  clearConnectionFailureReport();
+  vi.mocked(dismiss).mockClear();
+});
 
 const failure = (
   code: ConductorConnectionError['code'],
@@ -50,5 +67,33 @@ describe('isLasting', () => {
     expect(isLasting(failure('CONDUCTOR_PROTOCOL_MISMATCH'))).toBe(true);
     expect(isLasting(failure('CONDUCTOR_INVALID_HANDSHAKE'))).toBe(true);
     expect(isLasting(failure('CONDUCTOR_HANDSHAKE_TIMEOUT'))).toBe(false);
+  });
+});
+
+describe('the report of a failure', () => {
+  const lasting = () => failure('CONDUCTOR_PROTOCOL_MISMATCH');
+
+  test('is dismissed once it has been shown, and not again', () => {
+    reportConnectionFailure(lasting());
+    clearConnectionFailureReport();
+    clearConnectionFailureReport();
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(dismiss).toHaveBeenCalledWith('conductor-connection-failure');
+  });
+
+  test('is not dismissed when none was shown, as before the toaster exists', () => {
+    clearConnectionFailureReport();
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
+  test('that cannot be shown does not throw, and is not dismissed later', () => {
+    vi.mocked(showDangerMessage).mockImplementationOnce(() => {
+      throw new TypeError("Cannot read properties of undefined (reading 'show')");
+    });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => reportConnectionFailure(lasting())).not.toThrow();
+    clearConnectionFailureReport();
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalled();
   });
 });
