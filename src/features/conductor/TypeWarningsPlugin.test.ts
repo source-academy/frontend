@@ -1,4 +1,5 @@
 import type { ITabService } from '@sourceacademy/common-tabs';
+import type { TypeCheckRequest, TypeWarningsMessage } from '@sourceacademy/common-type-warnings';
 import type { IChannel, IConduit } from '@sourceacademy/conductor/conduit';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
@@ -18,7 +19,7 @@ function setup(evaluatorPath: string) {
     subscribe: (handler: (message: unknown) => void) => {
       deliver = handler;
     },
-  } as unknown as IChannel<unknown>;
+  } as unknown as IChannel<TypeWarningsMessage | TypeCheckRequest>;
   const plugin = new TypeWarningsPlugin({} as IConduit, [channel], tabService);
   return { plugin, sent, deliver: (message: unknown) => deliver(message) };
 }

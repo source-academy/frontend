@@ -51,6 +51,7 @@
     "@sourceacademy/common-autocomplete": "^0.0.3",
     "@sourceacademy/common-editor-commands": "^0.0.2",
     "@sourceacademy/common-tabs": "^0.2.0",
+    "@sourceacademy/common-type-warnings": "^0.0.1",
     "@sourceacademy/conductor": "^1.0.0",
     "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.1",
     "@sourceacademy/sharedb-ace": "2.1.1",
