@@ -6,10 +6,12 @@ import useTypeWarningsInEditor from './UseTypeWarnings';
 
 let published: TypeWarnings | undefined;
 let prepend = '';
+let offered = true;
 const requests: string[] = [];
 vi.mock('../../features/conductor/typeWarningsStore', () => ({
   useTypeWarnings: () => published,
   getRunPrepend: () => prepend,
+  useTypeChecksOffered: () => offered,
   requestTypeCheck: (_path: string | undefined, source: string) => requests.push(source),
 }));
 vi.mock('./useActiveAceMode', () => ({ useActiveEvaluatorPath: () => 'evaluator' }));
@@ -141,6 +143,7 @@ describe('useTypeWarningsInEditor', () => {
       vi.useFakeTimers();
       requests.length = 0;
       published = undefined;
+      offered = true;
     });
     afterEach(() => {
       vi.useRealTimers();
@@ -176,6 +179,28 @@ describe('useTypeWarningsInEditor', () => {
       run(fakeEditor('  \n'));
       vi.advanceTimersByTime(1000);
       expect(requests).toEqual([]);
+    });
+
+    test('an empty editor is not checked even when the run has a prepend', () => {
+      prepend = 'a = 1';
+      run(fakeEditor('  \n'));
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual([]);
+      prepend = '';
+    });
+
+    test('nothing is asked while the evaluator does not offer checks, and the text is asked once it does', () => {
+      offered = false;
+      const editor = fakeEditor('x = 1\n');
+      const view = renderHook(() =>
+        useTypeWarningsInEditor({} as never, {} as never, { current: { editor } } as never),
+      );
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual([]);
+      offered = true;
+      view.rerender();
+      vi.advanceTimersByTime(1000);
+      expect(requests).toEqual(['x = 1\n']);
     });
 
     test('the text asked for has the prepend of the run before it', () => {

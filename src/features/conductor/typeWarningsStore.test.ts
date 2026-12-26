@@ -8,6 +8,7 @@ import {
   getRunPrepend,
   recordRunPrepend,
   requestTypeCheck,
+  useTypeChecksOffered,
   useTypeWarnings,
 } from './typeWarningsStore';
 
@@ -80,5 +81,15 @@ describe('the prepend of a run', () => {
       expect(requestTypeCheck('store/ask', 'c')).toBe(false);
       expect(asked).toEqual(['spare:a', 'running:b']);
     });
+  });
+
+  test('the editor is told when an evaluator starts to offer checks, and when the last one goes', () => {
+    const { result } = renderHook(() => useTypeChecksOffered('store/offer'));
+    expect(result.current).toBe(false);
+    const publisher = publisherFor('store/offer');
+    act(() => publisher.offerChecks(() => {}));
+    expect(result.current).toBe(true);
+    act(() => publisher.dispose());
+    expect(result.current).toBe(false);
   });
 });

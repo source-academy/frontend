@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import {
   getRunPrepend,
   requestTypeCheck,
+  useTypeChecksOffered,
   useTypeWarnings,
 } from '../../features/conductor/typeWarningsStore';
 import type { EditorHook } from './Editor';
@@ -19,11 +20,13 @@ const TYPE_CHECK_PAUSE_MS = 700;
  * that does not stop it from running) as warnings in the gutter, and as underlines of the range of
  * the finding, of the editor that holds the program that was checked. It compares with the text of the session that is shown, so a switch to
  * another file, and an edit, take the warnings away (and a switch back brings them back). After a
- * pause in the editing it asks the evaluator to check the text, if the evaluator offers that.
+ * pause in the editing it asks the evaluator to check the text, once the evaluator (which takes
+ * a while to load) offers that.
  */
 const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) => {
   const evaluatorPath = useActiveEvaluatorPath();
   const published = useTypeWarnings(evaluatorPath);
+  const checksOffered = useTypeChecksOffered(evaluatorPath);
 
   useEffect(() => {
     const editor = reactAceRef.current?.editor;
@@ -55,9 +58,13 @@ const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) =
     let timer: ReturnType<typeof setTimeout> | undefined;
     const askForCheck = () => {
       clearTimeout(timer);
+      if (!checksOffered) {
+        return;
+      }
       timer = setTimeout(() => {
-        const text = checkedText(editor.session.getValue(), getRunPrepend());
-        if (text.trim() !== '' && text.trimEnd() !== published?.source.trimEnd()) {
+        const code = editor.session.getValue();
+        const text = checkedText(code, getRunPrepend());
+        if (code.trim() !== '' && text.trimEnd() !== published?.source.trimEnd()) {
           requestTypeCheck(evaluatorPath, text);
         }
       }, TYPE_CHECK_PAUSE_MS);
@@ -77,7 +84,7 @@ const useTypeWarningsInEditor: EditorHook = (_inProps, _outProps, reactAceRef) =
       clearMarkers();
       editor.session.clearAnnotations();
     };
-  }, [reactAceRef, published, evaluatorPath]);
+  }, [reactAceRef, published, evaluatorPath, checksOffered]);
 
   return {};
 };

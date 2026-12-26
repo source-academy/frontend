@@ -86,13 +86,18 @@ export function createTypeWarningsPublisher(tabService: ITabService) {
         ...(requesters.get(evaluatorPath) ?? []).filter(r => r.owner !== owner),
         { owner, request },
       ]);
+      emit(evaluatorPath);
     },
     dispose(): void {
-      const remaining = (requesters.get(evaluatorPath) ?? []).filter(r => r.owner !== owner);
+      const before = requesters.get(evaluatorPath) ?? [];
+      const remaining = before.filter(r => r.owner !== owner);
       if (remaining.length > 0) {
         requesters.set(evaluatorPath, remaining);
       } else {
         requesters.delete(evaluatorPath);
+      }
+      if (remaining.length !== before.length && remaining.length === 0) {
+        emit(evaluatorPath);
       }
       if (entries.get(evaluatorPath)?.owner !== owner) {
         return;
@@ -121,6 +126,19 @@ export function useTypeWarnings(evaluatorPath: string | undefined): TypeWarnings
   );
   const getSnapshot = useCallback(
     () => (evaluatorPath ? entries.get(evaluatorPath)?.published : undefined),
+    [evaluatorPath],
+  );
+  return useSyncExternalStore(subscribeToPath, getSnapshot, getSnapshot);
+}
+
+/** Whether an evaluator at `evaluatorPath` offers to check a text: false while it is still loading. */
+export function useTypeChecksOffered(evaluatorPath: string | undefined): boolean {
+  const subscribeToPath = useCallback(
+    (listener: () => void) => subscribe(evaluatorPath, listener),
+    [evaluatorPath],
+  );
+  const getSnapshot = useCallback(
+    () => (evaluatorPath ? (requesters.get(evaluatorPath)?.length ?? 0) > 0 : false),
     [evaluatorPath],
   );
   return useSyncExternalStore(subscribeToPath, getSnapshot, getSnapshot);
