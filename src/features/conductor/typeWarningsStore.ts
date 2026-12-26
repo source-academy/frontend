@@ -20,23 +20,13 @@ export type TypeWarnings = {
   readonly warnings: readonly TypeWarning[];
 };
 
-let runPrepend = '';
-
-/**
- * The text that a run puts before the editor's program (the prepend of an assessment), which is part
- * of what the evaluator checks: an editor holds the checked program only with it.
- */
-export function recordRunPrepend(prepend: string): void {
-  runPrepend = prepend;
-}
-
-export function getRunPrepend(): string {
-  return runPrepend;
-}
-
 type Entry = { readonly published: TypeWarnings; readonly owner: symbol };
 
+type Requester = { readonly owner: symbol; readonly request: (source: string) => void };
+
 const entries = new Map<string, Entry>();
+// The newest instance that can be asked last: it is the one that is still alive longest.
+const requesters = new Map<string, Requester[]>();
 const listeners = new Map<string, Set<() => void>>();
 
 function emit(evaluatorPath: string): void {
@@ -76,7 +66,25 @@ export function createTypeWarningsPublisher(tabService: ITabService) {
       entries.set(evaluatorPath, { published, owner });
       emit(evaluatorPath);
     },
+    /** Lets the editor ask this instance to check a text, without a run. */
+    offerChecks(request: (source: string) => void): void {
+      requesters.set(evaluatorPath, [
+        ...(requesters.get(evaluatorPath) ?? []).filter(r => r.owner !== owner),
+        { owner, request },
+      ]);
+      emit(evaluatorPath);
+    },
     dispose(): void {
+      const before = requesters.get(evaluatorPath) ?? [];
+      const remaining = before.filter(r => r.owner !== owner);
+      if (remaining.length > 0) {
+        requesters.set(evaluatorPath, remaining);
+      } else {
+        requesters.delete(evaluatorPath);
+      }
+      if (remaining.length !== before.length && remaining.length === 0) {
+        emit(evaluatorPath);
+      }
       if (entries.get(evaluatorPath)?.owner !== owner) {
         return;
       }
@@ -84,6 +92,16 @@ export function createTypeWarningsPublisher(tabService: ITabService) {
       emit(evaluatorPath);
     },
   };
+}
+
+/**
+ * Asks the newest evaluator at `evaluatorPath` that offers it to check `source` without running it;
+ * the answer is published like the warnings of a run. Returns whether there was one to ask.
+ */
+export function requestTypeCheck(evaluatorPath: string | undefined, source: string): boolean {
+  const requester = evaluatorPath ? requesters.get(evaluatorPath)?.at(-1) : undefined;
+  requester?.request(source);
+  return requester !== undefined;
 }
 
 /** The warnings that the evaluator at `evaluatorPath` has published, if it has published any. */
@@ -94,6 +112,19 @@ export function useTypeWarnings(evaluatorPath: string | undefined): TypeWarnings
   );
   const getSnapshot = useCallback(
     () => (evaluatorPath ? entries.get(evaluatorPath)?.published : undefined),
+    [evaluatorPath],
+  );
+  return useSyncExternalStore(subscribeToPath, getSnapshot, getSnapshot);
+}
+
+/** Whether an evaluator at `evaluatorPath` offers to check a text: false while it is still loading. */
+export function useTypeChecksOffered(evaluatorPath: string | undefined): boolean {
+  const subscribeToPath = useCallback(
+    (listener: () => void) => subscribe(evaluatorPath, listener),
+    [evaluatorPath],
+  );
+  const getSnapshot = useCallback(
+    () => (evaluatorPath ? (requesters.get(evaluatorPath)?.length ?? 0) > 0 : false),
     [evaluatorPath],
   );
   return useSyncExternalStore(subscribeToPath, getSnapshot, getSnapshot);

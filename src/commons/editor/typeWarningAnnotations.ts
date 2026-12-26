@@ -11,6 +11,11 @@ import type { TypeWarning, TypeWarnings } from '../../features/conductor/typeWar
  * newline): the checked text is then `prepend`, a newline and the editor's text, and the warnings in
  * the lines of the prepend are not shown. Their lines are lines of the editor's text.
  */
+/** The text that a run checks for the editor's `code`: with the prepend of the run before it. */
+export function checkedText(code: string, prepend = ''): string {
+  return prepend === '' ? code : `${prepend}\n${code}`;
+}
+
 function shownTypeWarnings(
   published: TypeWarnings | undefined,
   code: string,
@@ -19,8 +24,7 @@ function shownTypeWarnings(
   if (!published) {
     return [];
   }
-  const expected = prepend === '' ? code : `${prepend}\n${code}`;
-  if (published.source.trimEnd() !== expected.trimEnd()) {
+  if (published.source.trimEnd() !== checkedText(code, prepend).trimEnd()) {
     return [];
   }
   const skipped = prepend === '' ? 0 : prepend.split('\n').length;

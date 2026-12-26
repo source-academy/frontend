@@ -50,6 +50,7 @@ export default class TypeWarningsPlugin implements IPlugin {
 
   constructor(_conduit: IConduit, [channel]: IChannel<unknown>[], tabService: ITabService) {
     this.publisher = createTypeWarningsPublisher(tabService);
+    this.publisher.offerChecks(source => channel.send({ type: 'check', source }));
     channel.subscribe(message => {
       if (isTypeWarningsMessage(message)) {
         this.publisher.publish({ source: message.source, warnings: message.warnings });

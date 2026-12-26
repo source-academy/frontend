@@ -5,8 +5,8 @@ import { describe, expect, test } from 'vitest';
 import { associateAutocompleteEvaluator } from './autocompleteModeStore';
 import {
   createTypeWarningsPublisher,
-  getRunPrepend,
-  recordRunPrepend,
+  requestTypeCheck,
+  useTypeChecksOffered,
   useTypeWarnings,
 } from './typeWarningsStore';
 
@@ -50,11 +50,37 @@ describe('type warnings store', () => {
   });
 });
 
-describe('the prepend of a run', () => {
-  test('is the one that the latest run recorded', () => {
-    recordRunPrepend('a = 1');
-    expect(getRunPrepend()).toBe('a = 1');
-    recordRunPrepend('');
-    expect(getRunPrepend()).toBe('');
+describe('checks of the editor text', () => {
+  describe('asking for a check', () => {
+    test('nobody to ask when no evaluator offers it', () => {
+      expect(requestTypeCheck('store/ask-none', 'x')).toBe(false);
+      expect(requestTypeCheck(undefined, 'x')).toBe(false);
+      publisherFor('store/ask-none');
+      expect(requestTypeCheck('store/ask-none', 'x')).toBe(false);
+    });
+
+    test('the newest instance that offers it is asked, and the one before it when that is disposed', () => {
+      const asked: string[] = [];
+      const running = publisherFor('store/ask');
+      const spare = publisherFor('store/ask');
+      running.offerChecks(source => asked.push(`running:${source}`));
+      spare.offerChecks(source => asked.push(`spare:${source}`));
+      expect(requestTypeCheck('store/ask', 'a')).toBe(true);
+      spare.dispose();
+      expect(requestTypeCheck('store/ask', 'b')).toBe(true);
+      running.dispose();
+      expect(requestTypeCheck('store/ask', 'c')).toBe(false);
+      expect(asked).toEqual(['spare:a', 'running:b']);
+    });
+  });
+
+  test('the editor is told when an evaluator starts to offer checks, and when the last one goes', () => {
+    const { result } = renderHook(() => useTypeChecksOffered('store/offer'));
+    expect(result.current).toBe(false);
+    const publisher = publisherFor('store/offer');
+    act(() => publisher.offerChecks(() => {}));
+    expect(result.current).toBe(true);
+    act(() => publisher.dispose());
+    expect(result.current).toBe(false);
   });
 });
