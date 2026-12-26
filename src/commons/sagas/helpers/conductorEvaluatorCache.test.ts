@@ -1,3 +1,4 @@
+import { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import type { IConduit } from '@sourceacademy/conductor/conduit';
 import { runSaga } from 'redux-saga';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -5,8 +6,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 vi.mock('../../../features/conductor/createConductor', () => ({
   createConductor: vi.fn(),
 }));
+vi.mock('../../../features/conductor/connectionFailure', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../features/conductor/connectionFailure')>()),
+  reportConnectionFailure: vi.fn(),
+  clearConnectionFailureReport: vi.fn(),
+}));
 
 import { getAutocompleteEvaluatorPath } from '../../../features/conductor/autocompleteModeStore';
+import {
+  clearConnectionFailureReport,
+  reportConnectionFailure,
+} from '../../../features/conductor/connectionFailure';
 import { createConductor } from '../../../features/conductor/createConductor';
 import { DeferredConductorTabService } from '../../../features/conductor/deferredConductorTabService';
 import { getPreparedConductorSaga, preloadConductorEvaluatorSaga } from './conductorEvaluatorCache';
@@ -16,12 +26,15 @@ type FakeConductor = {
   conduit: IConduit & {
     terminate: ReturnType<typeof vi.fn>;
     lookupPlugin: ReturnType<typeof vi.fn>;
+    onConnectionError: ReturnType<typeof vi.fn>;
   };
   moduleLoaderPlugin: { onModuleDirectoryURLChange: ReturnType<typeof vi.fn> };
 };
 
-function makeFakeConductor(): FakeConductor {
+function makeFakeConductor(ready: Promise<void> = Promise.resolve()): FakeConductor {
   const conduit = {
+    ready,
+    onConnectionError: vi.fn(() => () => {}),
     terminate: vi.fn(),
     lookupPlugin: vi.fn(() => {
       throw new Error('plugin not registered on this fake conduit');
@@ -40,8 +53,8 @@ const createConductorMock = createConductor as unknown as ReturnType<typeof vi.f
 // two concurrent conductor creations queue one call per expected createConductor() invocation, in the
 // order those invocations actually happen (which is not always textual call order - see the
 // session-race test below).
-function mockCreateConductorOnce(): FakeConductor {
-  const fake = makeFakeConductor();
+function mockCreateConductorOnce(ready?: Promise<void>): FakeConductor {
+  const fake = makeFakeConductor(ready);
   createConductorMock.mockReturnValueOnce(fake);
   return fake;
 }
@@ -298,5 +311,92 @@ describe('conductorEvaluatorCache', () => {
     await runSaga(env, preloadConductorEvaluatorSaga, '/evaluator-flaky.mjs').toPromise();
 
     expect(activateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a connection that fails', () => {
+    const connectionError = (code: ConductorConnectionError['code']) =>
+      new ConductorConnectionError(code, code, {
+        localRole: 'host',
+        localVersion: 1,
+        localMinVersion: 1,
+        remoteVersion: 0,
+      });
+
+    test('during the handshake is reported, and what the conductor held is released', async () => {
+      const error = connectionError('CONDUCTOR_PROTOCOL_MISMATCH');
+      const fake = mockCreateConductorOnce(Promise.reject(error));
+      const env = makeEnv(() => 'lang-handshake-fails');
+
+      await expect(
+        runSaga(env, preloadConductorEvaluatorSaga, '/old-evaluator.mjs').toPromise(),
+      ).rejects.toBe(error);
+
+      expect(reportConnectionFailure).toHaveBeenCalledWith(error);
+      expect(fake.conduit.terminate).toHaveBeenCalled();
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fake');
+    });
+
+    test('is no longer reported once another language is selected', async () => {
+      let languageId = 'lang-first';
+      const env = makeEnv(() => languageId);
+      mockCreateConductorOnce(Promise.reject(connectionError('CONDUCTOR_PROTOCOL_MISMATCH')));
+      await expect(
+        runSaga(env, preloadConductorEvaluatorSaga, '/old-evaluator.mjs').toPromise(),
+      ).rejects.toBeInstanceOf(ConductorConnectionError);
+      vi.mocked(clearConnectionFailureReport).mockClear();
+
+      languageId = 'lang-second';
+      mockCreateConductorOnce();
+      await runSaga(env, preloadConductorEvaluatorSaga, '/evaluator.mjs').toPromise();
+
+      expect(clearConnectionFailureReport).toHaveBeenCalled();
+    });
+
+    test('for good is remembered, so the same evaluator is not built and waited for again', async () => {
+      const error = connectionError('CONDUCTOR_PROTOCOL_MISMATCH');
+      mockCreateConductorOnce(Promise.reject(error));
+      const env = makeEnv(() => 'lang-lasting-failure');
+
+      await expect(
+        runSaga(env, preloadConductorEvaluatorSaga, '/old-evaluator.mjs').toPromise(),
+      ).rejects.toBe(error);
+      await expect(runSaga(env, getPreparedConductorSaga, undefined).toPromise()).rejects.toBe(
+        error,
+      );
+
+      expect(createConductorMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('by a timeout is not remembered: the next try builds a new conductor', async () => {
+      mockCreateConductorOnce(Promise.reject(connectionError('CONDUCTOR_HANDSHAKE_TIMEOUT')));
+      const env = makeEnv(() => 'lang-timeout');
+      await expect(
+        runSaga(env, preloadConductorEvaluatorSaga, '/slow-evaluator.mjs').toPromise(),
+      ).rejects.toBeInstanceOf(ConductorConnectionError);
+
+      mockCreateConductorOnce();
+      await runSaga(env, preloadConductorEvaluatorSaga, '/slow-evaluator.mjs').toPromise();
+
+      expect(createConductorMock).toHaveBeenCalledTimes(2);
+    });
+
+    test('after the handshake is reported, and the conductor is released and not reused', async () => {
+      const fake = mockCreateConductorOnce();
+      const env = makeEnv(() => 'lang-fails-later');
+      await runSaga(env, preloadConductorEvaluatorSaga, '/evaluator.mjs').toPromise();
+
+      const error = connectionError('CONDUCTOR_TRANSPORT_ERROR');
+      const listener = fake.conduit.onConnectionError.mock.calls[0][0] as (
+        error: ConductorConnectionError,
+      ) => void;
+      listener(error);
+
+      expect(reportConnectionFailure).toHaveBeenCalledWith(error);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fake');
+
+      mockCreateConductorOnce();
+      await runSaga(env, preloadConductorEvaluatorSaga, '/evaluator.mjs').toPromise();
+      expect(createConductorMock).toHaveBeenCalledTimes(2);
+    });
   });
 });

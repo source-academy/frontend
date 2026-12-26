@@ -4,7 +4,6 @@ import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 
 import { EventType } from '../../../../features/achievement/AchievementTypes';
-import { recordRunPrepend } from '../../../../features/conductor/typeWarningsStore';
 import { selectDefaultFileExtension } from '../../../../features/directory/LanguageDirectoryTypes';
 import type { DeviceSession } from '../../../../features/remoteExecution/RemoteExecutionTypes';
 import type { OverallState } from '../../../application/ApplicationTypes';
@@ -72,7 +71,6 @@ export function* evalEditorSaga(
     if (prepend.length) {
       files[entrypointFilePath] = `${prepend}\n${files[entrypointFilePath]}`;
     }
-    recordRunPrepend(prepend);
     yield call(
       evalCodeConductorSaga,
       files,

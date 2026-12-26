@@ -3793,13 +3793,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/common-autocomplete@npm:^0.0.2":
-  version: 0.0.2
-  resolution: "@sourceacademy/common-autocomplete@npm:0.0.2"
-  checksum: 10c0/56269cec51fe530cc022d34e423c0719ba11f5f1c4d9493a3c3d767ec659a61ae881e4937822feb45b125b7aa124efdaf9816b71e1aca2a4dcc9d1c73dbda005
-  languageName: node
-  linkType: hard
-
 "@sourceacademy/common-autocomplete@npm:^0.0.3":
   version: 0.0.3
   resolution: "@sourceacademy/common-autocomplete@npm:0.0.3"
@@ -3824,10 +3817,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/conductor@npm:^0.8.3":
-  version: 0.8.3
-  resolution: "@sourceacademy/conductor@npm:0.8.3"
-  checksum: 10c0/25a35004fd92abc3f9342c1928a6be884388d3a8465cdc26491ccf56566121dd7a68a0c305defe668dfe7b96eebe61e93059631f80a92e0d9a4dc2775090f3e5
+"@sourceacademy/conductor@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "@sourceacademy/conductor@npm:1.0.0"
+  checksum: 10c0/6dce1a2b289c78810f3e39f072af06829deaebd2042fc45ee6aa5c9c4cab6e308c316c6ab797ac7f37d4122a85ed067f3bc466e8f9dc3a4897f013260d78baca
   languageName: node
   linkType: hard
 
@@ -3860,46 +3853,46 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/web-autocomplete@npm:^0.0.3":
-  version: 0.0.3
-  resolution: "@sourceacademy/web-autocomplete@npm:0.0.3"
+"@sourceacademy/web-autocomplete@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@sourceacademy/web-autocomplete@npm:0.1.0"
   dependencies:
-    "@sourceacademy/common-autocomplete": "npm:^0.0.2"
+    "@sourceacademy/common-autocomplete": "npm:^0.0.3"
   peerDependencies:
-    "@sourceacademy/conductor": ^0.8.0
-  checksum: 10c0/c76034a357eb936df4d98e060aebb18838c3bd1367689f3d2109dbb0c2325898a4216bad90525a2e19b85e119337a406803d27558d69fcf8655a03c6b0964a4d
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/d282e6bb4f34bcfe43ab02041ef2d62f44683a315ba47f1fb65a7b96ec96803b1a5d1a54e4da1222d45f90d9060f5912281b343f302dfb986d0fc375688ba67d
   languageName: node
   linkType: hard
 
-"@sourceacademy/web-editor-commands@npm:^0.0.2":
-  version: 0.0.2
-  resolution: "@sourceacademy/web-editor-commands@npm:0.0.2"
+"@sourceacademy/web-editor-commands@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@sourceacademy/web-editor-commands@npm:0.1.0"
   dependencies:
     "@sourceacademy/common-editor-commands": "npm:^0.0.2"
   peerDependencies:
-    "@sourceacademy/conductor": ^0.8.0
-  checksum: 10c0/fc565cfa4bc4bcea767fcc090a617594bb9f97e335a864a8c7486f9780a3c436fd992b1ea96f15a4cee3407ed5e194209838acf657c2f5806bb7c7539761204e
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/c8cf81be2b892c0802b5f76d2975a792a9d3a33254da2a153d3a382118410e9b5b2458fea0932def2530dcb92801d0892569ca1de188b894ae3fadd09f083002
   languageName: node
   linkType: hard
 
-"@sourceacademy/web-module-loader@npm:^0.0.2":
-  version: 0.0.2
-  resolution: "@sourceacademy/web-module-loader@npm:0.0.2"
+"@sourceacademy/web-module-loader@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@sourceacademy/web-module-loader@npm:0.1.0"
   peerDependencies:
-    "@sourceacademy/conductor": ">=0.3.0"
-  checksum: 10c0/435c70c122285ed3d611a3067a6da638b2c3cbe056995caa846bba998f0d070c912a535f5553374b616e014b625e8715327b687ee04bcf32f3052e281e960a3a
+    "@sourceacademy/conductor": ^1.0.0
+  checksum: 10c0/5921f24af289aeca09d23246e7b97f3de75492bf1b131a5a6d5592d810d1b733fe90e4181b5cee5120cb06a6cc33b796356a5326065eeba474e1d8a52190423d
   languageName: node
   linkType: hard
 
-"@sourceacademy/web-test@npm:^0.0.2":
-  version: 0.0.2
-  resolution: "@sourceacademy/web-test@npm:0.0.2"
+"@sourceacademy/web-test@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@sourceacademy/web-test@npm:0.1.0"
   peerDependencies:
-    "@sourceacademy/common-tabs": ^0.0.1
-    "@sourceacademy/conductor": ">=0.3.0"
+    "@sourceacademy/common-tabs": ^0.2.1
+    "@sourceacademy/conductor": ^1.0.0
     react: ^19
     react-dom: ^19
-  checksum: 10c0/9b73c4d30afb9308e9c61c45649105a4983f0e4a8871629900fd05889945b7df4ab10576dd17d571e5be39ad6e633ecebb16f0bf4063c5b579803f112af0f11b
+  checksum: 10c0/4b5af98d86178d951c11fb31dc68d5dc06121252719bded685dc4a4ca656077d2a7ecaa8f85e143e81f7dc86e3b2682e374513ae35928756c1f90aba956ba02f
   languageName: node
   linkType: hard
 
@@ -7652,14 +7645,14 @@ __metadata:
     "@sourceacademy/common-autocomplete": "npm:^0.0.3"
     "@sourceacademy/common-editor-commands": "npm:^0.0.2"
     "@sourceacademy/common-tabs": "npm:^0.2.0"
-    "@sourceacademy/conductor": "npm:^0.8.3"
+    "@sourceacademy/conductor": "npm:^1.0.0"
     "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.1"
     "@sourceacademy/sharedb-ace": "npm:2.1.1"
     "@sourceacademy/sling-client": "npm:^0.1.0"
-    "@sourceacademy/web-autocomplete": "npm:^0.0.3"
-    "@sourceacademy/web-editor-commands": "npm:^0.0.2"
-    "@sourceacademy/web-module-loader": "npm:^0.0.2"
-    "@sourceacademy/web-test": "npm:^0.0.2"
+    "@sourceacademy/web-autocomplete": "npm:^0.1.0"
+    "@sourceacademy/web-editor-commands": "npm:^0.1.0"
+    "@sourceacademy/web-module-loader": "npm:^0.1.0"
+    "@sourceacademy/web-test": "npm:^0.1.0"
     "@szhsin/react-menu": "npm:^4.0.0"
     "@tanstack/react-query": "npm:^5.100.14"
     "@tanstack/react-table": "npm:^8.9.3"
