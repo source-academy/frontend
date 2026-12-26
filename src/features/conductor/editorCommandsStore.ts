@@ -22,12 +22,6 @@ export type EditorCommandsProvider = {
     cursor: EditorPosition,
     selection: EditorRange | null,
   ): Promise<EditorCommandEffect[]>;
-  /**
-   * Whether running the command with the cursor at `position` can open a page. A command that
-   * declares `opensPage` may, unless this says otherwise: it lets a provider that knows more
-   * (whether the name under the cursor has a page, say) spare the learner an empty tab.
-   */
-  mayOpenPage?(commandId: string, position: EditorPosition): boolean;
 };
 
 type Entry = { readonly provider: EditorCommandsProvider; readonly owner: symbol };
