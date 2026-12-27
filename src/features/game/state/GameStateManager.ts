@@ -27,17 +27,14 @@ import type { StateObserver } from './GameStateTypes';
  */
 
 class GameStateManager {
-  // Subscribers
   private subscribers: Map<GameItemType, StateObserver>;
 
-  // Game State
   private gameMap: GameMap;
   private checkpointObjective: GameObjective;
   private checkpointTask: GameTask;
   private chapterNewlyCompleted: boolean;
   private quizScores: Map<ItemId, number>;
 
-  // Triggered Interactions
   private updatedLocations: Set<LocationId>;
   private triggeredInteractions: Map<ItemId, boolean>;
   private triggeredStateChangeActions: ItemId[];
@@ -58,9 +55,6 @@ class GameStateManager {
     this.loadStatesFromSaveManager();
   }
 
-  /**
-   * Loads some game states from the save manager
-   */
   private loadStatesFromSaveManager() {
     this.triggeredStateChangeActions = this.getSaveManager().getTriggeredStateChangeActions();
 
@@ -95,21 +89,10 @@ class GameStateManager {
   //        Subscribers        //
   ///////////////////////////////
 
-  /**
-   * This function is called to set state observers
-   *
-   * @param gameItemType Type of game item the observer wants to watch
-   * @param stateObserver reference to state observer
-   */
   public watchGameItemType(gameItemType: GameItemType, stateObserver: StateObserver) {
     this.subscribers.set(gameItemType, stateObserver);
   }
 
-  /**
-   * Obtains the subscriber that watches the game item
-   *
-   * @param gameItemType the type of item being watched
-   */
   private getSubscriberForItemType(gameItemType: GameItemType) {
     return this.subscribers.get(gameItemType);
   }
@@ -118,11 +101,6 @@ class GameStateManager {
   //        Interaction        //
   ///////////////////////////////
 
-  /**
-   * Record that an interaction has been triggered.
-   *
-   * @param id id of interaction
-   */
   public triggerInteraction(id: string): void {
     this.triggeredInteractions.set(id, true);
   }
@@ -131,19 +109,11 @@ class GameStateManager {
    * Record a state-change action that has been triggered.
    * State-change actions refer to actions that modify the map's
    * original state
-   *
-   * @param actionId actionId of interaction
    */
   public triggerStateChangeAction(actionId: ItemId): void {
     this.triggeredStateChangeActions.push(actionId);
   }
 
-  /**
-   * Checks whether an interaction ID has been triggered or not.
-   *
-   * @param id id of interaction
-   * @returns {boolean}
-   */
   public hasTriggeredInteraction(id: string): boolean | undefined {
     return this.triggeredInteractions.get(id);
   }
@@ -152,38 +122,18 @@ class GameStateManager {
   //          Notifs          //
   ///////////////////////////////
 
-  /**
-   * Adds a location notification for a locationId
-   *
-   * @param locationId locationId of location you want to add notif to
-   */
   public addLocationNotif(locationId: LocationId) {
     this.updatedLocations.add(locationId);
   }
 
-  /**
-   * Removes a location notification for a locationId
-   *
-   * @param locationId locationId of location you want to remove notif of
-   */
   public removeLocationNotif(locationId: LocationId) {
     this.updatedLocations.delete(locationId);
   }
 
-  /**
-   * Gets whether or not the location has a notif
-   *
-   * @param locationId locationId of location you want to find out if got notif
-   */
   public hasLocationNotif(locationId: LocationId) {
     return this.updatedLocations.has(locationId);
   }
 
-  /**
-   * Function to check if current location is the given locationId
-   *
-   * @param locationId locationId that you want to check whether is current one
-   */
   public isCurrentLocation(locationId: LocationId) {
     return locationId === GameGlobalAPI.getInstance().getCurrLocId();
   }
@@ -192,12 +142,6 @@ class GameStateManager {
   //       Location Mode       //
   ///////////////////////////////
 
-  /**
-   * Get modes available to a location based on the location ID.
-   *
-   * @param locationId location ID
-   * @returns {GameMode[]} game modes
-   */
   public getLocationModes(locationId: LocationId): GameMode[] {
     return Array.from(this.gameMap.getLocationAtId(locationId).modes) || [];
   }
@@ -205,9 +149,6 @@ class GameStateManager {
   /**
    * Add a mode to a location. If this is not the current location,
    * then add a notification.
-   *
-   * @param locationId location ID
-   * @param mode game mode to add
    */
   public addLocationMode(locationId: LocationId, mode: GameMode) {
     this.gameMap.getLocationAtId(locationId).modes.add(mode);
@@ -219,9 +160,6 @@ class GameStateManager {
   /**
    * Remove a mode from a location. If this is not the current location,
    * then add a notification.
-   *
-   * @param locationId location ID
-   * @param mode game mode to remove
    */
   public removeLocationMode(locationId: LocationId, mode: GameMode) {
     this.gameMap.getLocationAtId(locationId).modes.delete(mode);
@@ -234,13 +172,6 @@ class GameStateManager {
   //        State Check        //
   ///////////////////////////////
 
-  /**
-   * Get all IDs of a type of game item in a location.
-   *
-   * @param gameItemType type of game item
-   * @param locationId id of location
-   * @returns {ItemId[]} items IDS of all game items of that type in the location
-   */
   public getGameItemsInLocation(gameItemType: GameItemType, locationId: LocationId): ItemId[] {
     const location = this.gameMap.getLocationAtId(locationId);
     const items = location[gameItemType as keyof typeof location];
@@ -250,12 +181,7 @@ class GameStateManager {
 
   /**
    * Add an item ID of a game item type in gamemap's location.
-   *
    * Either render the change instantly, or place a notification inside another location
-   *
-   * @param gameItemType type of game item
-   * @param locationId id of location to add items to
-   * @param itemId item ID to be added
    */
   public addItem(gameItemType: GameItemType, locationId: LocationId, itemId: ItemId) {
     const location = this.gameMap.getLocationAtId(locationId);
@@ -272,12 +198,7 @@ class GameStateManager {
   /**
    * Remove an item ID from game items in gamemap's location.
    * If ID is not found within the game item list, nothing will be executed.
-   *
    * Either render the change instantly, or place a notification inside another location
-   *
-   * @param gameItemType type of game item to remove
-   * @param locationId id of location to remove items from
-   * @param itemId item ID to be removed
    */
   public removeItem(gameItemType: GameItemType, locationId: LocationId, itemId: string) {
     const location = this.gameMap.getLocationAtId(locationId);
@@ -291,17 +212,9 @@ class GameStateManager {
     }
   }
 
-  /**
-   * Replace an object property of the given ID with the new object
-   * property. Commonly used to update a specific object property.
-   *
-   * @param id id of object to change
-   * @param newObjProp new object property to replace the old one
-   */
   public setObjProperty(id: ItemId, newObjProp: ObjectProperty) {
     this.gameMap.setItemInMap(GameItemType.objects, id, newObjProp);
 
-    // Update every location that has the object
     this.gameMap.getLocations().forEach((location, locId) => {
       if (!location.objects.has(id)) {
         return;
@@ -315,17 +228,9 @@ class GameStateManager {
     });
   }
 
-  /**
-   * Replace a bbox property of the given ID with the new bbox
-   * property. Commonly used to update a specific bbox property.
-   *
-   * @param id id of object to change
-   * @param newBBoxProp new object property to replace the old one
-   */
   public setBBoxProperty(id: ItemId, newBBoxProp: BBoxProperty) {
     this.gameMap.setItemInMap(GameItemType.boundingBoxes, id, newBBoxProp);
 
-    // Update every location that has the bbox
     this.gameMap.getLocations().forEach((location, locId) => {
       if (!location.boundingBoxes.has(id)) {
         return;
@@ -339,18 +244,9 @@ class GameStateManager {
     });
   }
 
-  /**
-   * Moves a character to another location and another position
-   *
-   * @param id id of character to change
-   * @param newLocation new location to put this character inside of
-   * @param newPosition new position of the character
-   */
   public moveCharacter(id: ItemId, newLocation: LocationId, newPosition: GamePosition) {
-    // Move position
     this.getCharacterAtId(id).defaultPosition = newPosition;
 
-    // Find location with character and remove him
     this.gameMap.getLocations().forEach((location, locId) => {
       if (!location.characters.has(id)) {
         return;
@@ -358,20 +254,12 @@ class GameStateManager {
       this.removeItem(GameItemType.characters, locId, id);
     });
 
-    // Add updated character to new location
     this.addItem(GameItemType.characters, newLocation, id);
   }
 
-  /**
-   * Changes the default expression of a character
-   *
-   * @param id id of character to change
-   * @param newExpression new expression of the character
-   */
   public updateCharacter(id: ItemId, newExpression: string) {
     this.getCharacterAtId(id).defaultExpression = newExpression;
 
-    // Update every location that has the character
     this.gameMap.getLocations().forEach((location, locId) => {
       if (!location.characters.has(id)) {
         return;
@@ -389,10 +277,6 @@ class GameStateManager {
   //    Chapter Objectives     //
   ///////////////////////////////
 
-  /**
-   * Checks whether all the checkpoint objectives has been completed.
-   * @returns {boolean}
-   */
   public areAllObjectivesComplete(): boolean {
     return this.checkpointObjective.isAllComplete();
   }
@@ -400,9 +284,6 @@ class GameStateManager {
   /**
    * Checks whether a specific objective has been completed.
    * If the objective does not exist, this method still returns true.
-   *
-   * @param key objective name
-   * @returns {boolean}
    */
   public isObjectiveComplete(key: string): boolean {
     return this.checkpointObjective.getObjectiveState(key);
@@ -412,9 +293,6 @@ class GameStateManager {
    * Check whether the objectives are complete or not.
    * All specified objectives must be complete for this method
    * to return true.
-   *
-   * @param keys objective names
-   * @returns {boolean}
    */
   public areObjectivesComplete(keys: string[]): boolean {
     let result = true;
@@ -422,11 +300,6 @@ class GameStateManager {
     return result;
   }
 
-  /**
-   * Record that an objective has been completed.
-   *
-   * @param key objective name
-   */
   public completeObjective(key: string): void {
     this.checkpointObjective.setObjective(key, true);
   }
@@ -438,9 +311,6 @@ class GameStateManager {
   /**
    * Checks whether a specific task has been completed.
    * If the task does not exist, this method still returns true.
-   *
-   * @param key task id
-   * @returns {boolean}
    */
   public isTaskComplete(key: string): boolean {
     return this.checkpointTask.getTaskState(key);
@@ -450,9 +320,6 @@ class GameStateManager {
    * Check whether the tasks are complete or not.
    * All specified tasks must be complete for this method
    * to return true.
-   *
-   * @param keys task ids
-   * @returns {boolean}
    */
   public areTasksComplete(keys: string[]): boolean {
     let result = true;
@@ -460,20 +327,10 @@ class GameStateManager {
     return result;
   }
 
-  /**
-   * Record that a task has been completed.
-   *
-   * @param key task id
-   */
   public completeTask(key: string): void {
     this.checkpointTask.setTask(key, true);
   }
 
-  /**
-   * Indicate that a task should be shown to the user.
-   *
-   * @param key task id
-   */
   public showTask(key: string): void {
     this.checkpointTask.showTask(key);
   }
@@ -486,22 +343,11 @@ class GameStateManager {
   //          Quiz             //
   ///////////////////////////////
 
-  /**
-   * Checks whether a quiz has been obtained full marks.
-   *
-   * @param key quiz id
-   * @returns {boolean}
-   */
+  /** Checks whether a quiz has been obtained full marks. */
   public isQuizComplete(quizId: string): boolean {
     return this.quizScores.get(quizId) === GameGlobalAPI.getInstance().getQuizLength(quizId);
   }
 
-  /**
-   * Checks whether a specific quiz has been played.
-   *
-   * @param key quiz id
-   * @returns {boolean}
-   */
   public isQuizAttempted(quizId: string): boolean {
     return this.quizScores.has(quizId);
   }
@@ -509,21 +355,12 @@ class GameStateManager {
   /**
    * Get the score of a quiz.
    * Return 0 if the quiz has not been played.
-   *
-   * @param quizId
-   * @returns
    */
   public getQuizScore(quizId: ItemId): number {
     const score = this.quizScores.get(quizId);
     return score ?? 0;
   }
 
-  /**
-   * Set the score of a quiz to a given number.
-   *
-   * @param quizId The id of the quiz.
-   * @param newScore The new score to be set.
-   */
   public setQuizScore(quizId: string, newScore: number) {
     this.quizScores.set(quizId, newScore);
   }
@@ -532,38 +369,19 @@ class GameStateManager {
   //          Saving           //
   ///////////////////////////////
 
-  /**
-   * Gets array of all objectives that have been completed.
-   *
-   * @returns {ItemId[]}
-   */
   public getCompletedObjectives(): ItemId[] {
     return convertMapToArray(this.checkpointObjective.getObjectives());
   }
 
-  /**
-   * Gets array of all tasks that have been completed.
-   *
-   * @returns {ItemId[]}
-   */
   public getCompletedTasks(): ItemId[] {
     return convertMapToArray(this.checkpointTask.getAllTasks());
   }
 
-  /**
-   * Gets array of all tasks that have been displayed but yet to be completed.
-   *
-   * @returns {ItemId[]}
-   */
+  /** Gets array of all tasks that have been displayed but yet to be completed. */
   public getIncompleteTasks(): ItemId[] {
     return this.checkpointTask.getAllIncompleteTasks();
   }
 
-  /**
-   * Return an array interactions that have been triggered
-   *
-   * @returns {string[]}
-   */
   public getTriggeredInteractions(): string[] {
     return convertMapToArray(this.triggeredInteractions);
   }
@@ -571,8 +389,6 @@ class GameStateManager {
   /**
    * Return an array interactions of state-change actions that have been triggered
    * State-change actions refer to actions that modify the game map's original state
-   *
-   * @returns {string[]}
    */
   public getTriggeredStateChangeActions(): string[] {
     return this.triggeredStateChangeActions;
@@ -581,8 +397,6 @@ class GameStateManager {
   /**
    * Return an array containing [string, number] pairs
    * representing quizzes and the corresponding scores.
-   *
-   * @returns {[string, number][]}
    */
   public getQuizScores(): [string, number][] {
     return [...this.quizScores];
