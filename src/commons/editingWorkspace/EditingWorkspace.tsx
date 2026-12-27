@@ -91,6 +91,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
+    programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
 
   const { selectedTab } = useSideContent(workspaceLocation);
@@ -668,6 +669,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
                 };
               }),
             editorSessionId: '',
+            programPrepend: programPrependValue,
             sessionDetails: null,
             handleEditorEval: handleEval,
             handleEditorValueChange: handleEditorValueChange,

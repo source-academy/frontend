@@ -141,6 +141,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     currentQuestion: storedQuestionId,
     versionHistory,
     saveStatus,
+    programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
 
   const dispatch = useAppDispatch();
@@ -1052,6 +1053,7 @@ It is safe to close this window.`}
           removeEditorTabByIndex: editorContainerHandlers.removeEditorTabByIndex,
           editorTabs: editorTabs.map(convertEditorTabStateToProps),
           editorSessionId: '',
+          programPrepend: programPrependValue,
           sessionDetails: null,
           handleEditorEval: handleEval,
           handleEditorValueChange: handleEditorValueChange,
