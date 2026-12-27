@@ -1,18 +1,11 @@
 import type { ITabService } from '@sourceacademy/common-tabs';
+import type { TypeWarning as SharedTypeWarning } from '@sourceacademy/common-type-warnings';
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { getAutocompleteEvaluatorPath } from './autocompleteModeStore';
 
 /** A type warning of an evaluator's type check: advice about a program that still runs. */
-export type TypeWarning = {
-  readonly message: string;
-  /** Lines count from 1, columns from 0. */
-  readonly line: number;
-  readonly column: number;
-  readonly endLine: number;
-  readonly endColumn: number;
-  readonly rule?: string;
-};
+export type TypeWarning = Readonly<SharedTypeWarning>;
 
 /** The warnings of the latest program that the evaluator checked, and the text of that program. */
 export type TypeWarnings = {
