@@ -8,13 +8,17 @@ import { queries } from 'src/queryKeys';
 import { fetchGradingOverviews } from '../gradingApi';
 import type { GradingOverviews, GradingOverviewsParams } from '../GradingTypes';
 
-export function useGradingOverviewsQuery(params: GradingOverviewsParams) {
+/**
+ * @param isShown whether the list is on the screen. The submissions are fetched again each time it
+ * comes back, as grading one of them changes it.
+ */
+export function useGradingOverviewsQuery(params: GradingOverviewsParams, isShown: boolean) {
   const { courseId, userId, role } = useSession();
   const tokens = useTokens({ throwWhenEmpty: false });
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: queries.grading.overviews(courseId!, userId!, params).queryKey,
     queryFn: () => fetchGradingOverviews(tokens as Required<typeof tokens>, params),
-    enabled: !!tokens.accessToken && courseId !== undefined && role !== Role.Student,
+    enabled: isShown && !!tokens.accessToken && courseId !== undefined && role !== Role.Student,
     // Other graders may have changed the submissions since they were last shown
     staleTime: 0,
     retry: false,

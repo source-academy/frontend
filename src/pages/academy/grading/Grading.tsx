@@ -78,13 +78,16 @@ function Grading() {
     isError,
     isFetching,
     refetch,
-  } = useGradingOverviewsQuery({
-    group: showUserGroups,
-    publishedFilter: unpublishedToBackendParams(showAllSubmissions),
-    pageParams: paginationToBackendParams(page, pageSize),
-    filterParams,
-    sortedBy: { sortBy: sort?.sortBy ?? '', sortDirection: sort?.direction ?? '' },
-  });
+  } = useGradingOverviewsQuery(
+    {
+      group: showUserGroups,
+      publishedFilter: unpublishedToBackendParams(showAllSubmissions),
+      pageParams: paginationToBackendParams(page, pageSize),
+      filterParams,
+      sortedBy: { sortBy: sort?.sortBy ?? '', sortDirection: sort?.direction ?? '' },
+    },
+    params.submissionId === undefined,
+  );
 
   const submissions = useMemo<GradingOverview[]>(
     () =>

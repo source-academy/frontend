@@ -43,12 +43,12 @@ const overviews = (count: number) => ({ count, data: [] });
 const renderGrading = () => {
   const client = new QueryClient();
   return renderHook(
-    ({ page }) => ({
-      query: useGradingOverviewsQuery(paramsOfPage(page)),
+    ({ page, isShown = true }: { page: number; isShown?: boolean }) => ({
+      query: useGradingOverviewsQuery(paramsOfPage(page), isShown),
       mutations: useGradingMutations(),
     }),
     {
-      initialProps: { page: 0 },
+      initialProps: { page: 0 } as { page: number; isShown?: boolean },
       wrapper: ({ children }) => (
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       ),
@@ -90,6 +90,18 @@ describe('grading overviews', () => {
     await act(async () => resolve(null));
     await waitFor(() => expect(result.current.query.isError).toBe(true));
     expect(result.current.query.overviews).toEqual(overviews(1));
+  });
+
+  test('are requested again when the list is shown again', async () => {
+    const { result, rerender } = renderGrading();
+    await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(1)));
+    vi.mocked(getGradingOverviews).mockResolvedValue(overviews(2));
+
+    rerender({ page: 0, isShown: false });
+    expect(getGradingOverviews).toHaveBeenCalledTimes(1);
+    rerender({ page: 0, isShown: true });
+
+    await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(2)));
   });
 
   test('are requested again after a row action', async () => {

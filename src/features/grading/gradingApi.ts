@@ -27,7 +27,8 @@ export async function fetchGradingOverviews(
       filterParams,
       sortedBy,
     );
-    return { count: data?.length ?? 0, data: data ?? [] };
+    // Copies, so that a later change to the mock data does not also change what was fetched before
+    return { count: data?.length ?? 0, data: data?.map(overview => ({ ...overview })) ?? [] };
   }
   const overviews = await getGradingOverviews(
     tokens,
