@@ -6,7 +6,6 @@ import { Ace } from 'ace-builds';
 import classNames from 'classnames';
 import { useEffect, useRef } from 'react';
 import AceEditor from 'react-ace';
-import ReactAce from 'react-ace/lib/ace';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 
 import { useActiveAceMode } from '../editor/useActiveAceMode';
@@ -30,7 +29,7 @@ export type ReplInputProps = {
 export function ReplInput(props: ReplInputProps) {
   const { onFocus, onBlur } = props;
 
-  const replInput = useRef<ReactAce>(null);
+  const replInput = useRef<AceEditor>(null);
   const replInputBottom = useRef<HTMLDivElement>(null);
 
   const { isDesktopBreakpoint } = useResponsive();
