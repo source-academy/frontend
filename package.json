@@ -154,6 +154,7 @@
     "husky": "^9.0.0",
     "jsdom": "^30.0.0",
     "knip": "^6.23.0",
+    "lint-staged": "^17.7.1",
     "oxfmt": "^0.72.0",
     "react-error-overlay": "^6.0.11",
     "redux-saga-test-plan": "^4.0.6",
@@ -188,5 +189,14 @@
   "resolutions": {
     "@types/estree": "1.0.10",
     "vite": "8.1.6"
+  },
+  "lint-staged": {
+    "src/**/*.{js,jsx,ts,tsx}": [
+      "oxfmt --write",
+      "eslint"
+    ],
+    "src/**/*.{scss,json}": [
+      "oxfmt --write"
+    ]
   }
 }
