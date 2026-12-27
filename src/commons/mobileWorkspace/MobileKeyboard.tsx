@@ -19,8 +19,7 @@ function MobileKeyboard(props: Props) {
   const [isKeyboardShown, setIsKeyboardShown] = useState(false);
   const [buttonContent, setButtonContent] = useState('ᐸ');
   const [keyboardPosition, setKeyboardPosition] = useState({ x: 0, y: 0 });
-  const [targetKeyboardInput, setTargetKeyboardInput] = useState<Ace.Editor | null>(null);
-  const [lastKeyPressed, setLastKeyPressed] = useState<string>('');
+  const pendingKeyPressRef = useRef<{ editor: Ace.Editor; key: string } | null>(null);
   const [touchStartInfo, setTouchStartInfo] = useState({ x: 0, y: 0, time: 0 });
 
   const onDrag: DraggableEventHandler = (
@@ -52,13 +51,20 @@ function MobileKeyboard(props: Props) {
     }
   };
 
+  const clearPendingKeyPress = () => {
+    pendingKeyPressRef.current = null;
+  };
+
   const handleKeyPress = (button: string) => {
-    if (!props.targetKeyboardInput) {
+    if (!props.targetKeyboardInput || !button) {
+      clearPendingKeyPress();
       return;
     }
 
-    setTargetKeyboardInput(props.targetKeyboardInput);
-    setLastKeyPressed(button);
+    pendingKeyPressRef.current = {
+      editor: props.targetKeyboardInput,
+      key: button,
+    };
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -88,15 +94,20 @@ function MobileKeyboard(props: Props) {
       deltaTime < tapThresholdTime
     ) {
       handleKeyRelease();
+    } else {
+      clearPendingKeyPress();
     }
   };
 
   const handleKeyRelease = () => {
-    if (!targetKeyboardInput) {
+    const pendingKeyPress = pendingKeyPressRef.current;
+    clearPendingKeyPress();
+
+    if (!pendingKeyPress) {
       return;
     }
 
-    executeMobileKeyboardAction(targetKeyboardInput, lastKeyPressed);
+    executeMobileKeyboardAction(pendingKeyPress.editor, pendingKeyPress.key);
   };
 
   const keyboardProps = {
@@ -107,6 +118,7 @@ function MobileKeyboard(props: Props) {
       default: MOBILE_KEYBOARD_LAYOUT,
     },
     display: MOBILE_KEYBOARD_DISPLAY,
+    mergeDisplay: true,
     buttonTheme: [
       {
         class: 'mobile-editor-action',
@@ -149,6 +161,7 @@ function MobileKeyboard(props: Props) {
             className="mobile-keyboard-container"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
+            onTouchCancel={clearPendingKeyPress}
           >
             <Keyboard {...keyboardProps} />
           </div>

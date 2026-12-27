@@ -31,18 +31,33 @@ export function executeMobileKeyboardAction(editor: Ace.Editor, key: string): vo
       editor.insert('\t');
       return;
     case '{undo}':
+      if (editor.getReadOnly()) {
+        return;
+      }
       editor.undo();
       return;
     case '{redo}':
+      if (editor.getReadOnly()) {
+        return;
+      }
       editor.redo();
       return;
     case '{comment}':
+      if (editor.getReadOnly()) {
+        return;
+      }
       editor.toggleCommentLines();
       return;
     case '{indent}':
+      if (editor.getReadOnly()) {
+        return;
+      }
       editor.indent();
       return;
     case '{outdent}':
+      if (editor.getReadOnly()) {
+        return;
+      }
       editor.blockOutdent();
       return;
     default:
