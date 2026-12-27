@@ -282,6 +282,8 @@ describe('EVAL_EDITOR under Conductor', () => {
   });
 });
 
+type FakeEvent = { output: string } | { result: unknown } | { error: unknown };
+
 /**
  * A minimal fake Conductor host driving evalCodeConductorSaga's real session-management logic
  * while faking only the underlying Worker transport. startEvaluator()/sendChunk() each simulate a
@@ -296,8 +298,6 @@ describe('EVAL_EDITOR under Conductor', () => {
  * `setNextStatus` below, it can also be changed later via `setNextError` for a later chunk (e.g. a
  * REPL line sent to an already-live session) sent to this same fake.
  */
-type FakeEvent = { output: string } | { result: unknown } | { error: unknown };
-
 function makeFakeConductor(
   options: { error?: unknown; lateOutput?: string[]; hold?: boolean; events?: FakeEvent[] } = {},
 ) {
@@ -669,14 +669,18 @@ describe('Conductor delivery under protocol 1', () => {
   });
 
   test('an undefined result shows nothing and does not leave the run waiting for it', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fake = makeFakeConductor({
       events: [{ output: 'a' }, { result: undefined }, { output: 'b' }],
     });
+    fake.setNextStatus(RunnerStatus.STOPPED);
 
-    expect(await evaluate(fake)).toEqual(['output a', 'output b']);
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Timed out waiting'));
-    warn.mockRestore();
+    const started = Date.now();
+    const seen = await evaluate(fake);
+
+    expect(seen).toEqual(['output a', 'output b']);
+    // The run ends by itself only once every counted message has arrived; a result that is not
+    // counted would hold it for the whole drain timeout, until `evaluate` cancels it.
+    expect(Date.now() - started).toBeLessThan(500);
   });
 
   test('an input request is answered with what the user typed, and the wait ends', async () => {
