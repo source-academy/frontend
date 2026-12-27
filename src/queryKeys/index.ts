@@ -5,9 +5,4 @@ import { grading } from './grading';
 import { sicp } from './sicp';
 
 // Merge all query keys into a single store
-export const queries = mergeQueryKeys(
-  // TODO: Add more query key stores as needed
-  contributors,
-  grading,
-  sicp,
-);
+export const queries = mergeQueryKeys(contributors, grading, sicp);
