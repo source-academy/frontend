@@ -39,7 +39,7 @@ const SessionActions = createActions('session', {
   fetchAssessment: (
     assessmentId: number,
     assessmentPassword?: string,
-    entry?: { signal: AbortSignal; onComplete: (success: boolean) => void },
+    entry?: { onComplete: (success: boolean) => void },
   ) => ({
     entry,
     assessmentId,

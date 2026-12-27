@@ -43,14 +43,11 @@ function AssessmentEntry({ needsPassword, ...props }: Props) {
       }
       password.current = code;
     }
-    const controller = new AbortController();
     dispatch(
       SessionActions.fetchAssessment(props.assessmentId, password.current, {
-        signal: controller.signal,
         onComplete: success => setStatus(success ? 'ready' : 'failed'),
       }),
     );
-    return () => controller.abort();
     // Only check on entry or retry, not when navigating between questions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);

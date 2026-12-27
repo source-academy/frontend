@@ -632,7 +632,7 @@ describe('Test FETCH_ASSESSMENT action', () => {
   test.each(['ready', 'paused', 'switched', 'failed'])(
     'student entry checks current access before unlocking (%s)',
     async status => {
-      const entry = { signal: new AbortController().signal, onComplete: vi.fn() };
+      const entry = { onComplete: vi.fn() };
       const saga = expectSaga(BackendSaga)
         .withState({
           session: { ...mockTokens, role: Role.Student, courseId: 1 },

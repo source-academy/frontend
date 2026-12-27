@@ -167,9 +167,7 @@ function* selectAssessmentLanguageSaga(
 // Assessment entry and background refreshes must not overwrite a newer session.
 let sessionRequest = 0;
 
-function* refreshUserAndCourse(
-  signal?: AbortSignal,
-): SagaIterator<Awaited<ReturnType<typeof getUser>> | undefined> {
+function* refreshUserAndCourse(): SagaIterator<Awaited<ReturnType<typeof getUser>> | undefined> {
   const request = ++sessionRequest;
   const tokens: Tokens = yield selectTokens();
   let session: Awaited<ReturnType<typeof getUser>>;
@@ -179,7 +177,7 @@ function* refreshUserAndCourse(
     return;
   }
   const current: Tokens = yield selectTokens();
-  if (signal?.aborted || request !== sessionRequest || !current.refreshToken || !session.user) {
+  if (request !== sessionRequest || !current.refreshToken || !session.user) {
     return;
   }
 
@@ -278,7 +276,7 @@ const newBackendSagaOne = combineSagaHandlers({
         (state: OverallState) => state.session,
       );
       if (role === Role.Student) {
-        const session = yield* refreshUserAndCourse(entry.signal);
+        const session = yield* refreshUserAndCourse();
         if (
           !session?.courseRegistration ||
           session.courseRegistration.courseId !== courseId ||
@@ -290,9 +288,6 @@ const newBackendSagaOne = combineSagaHandlers({
           return;
         }
       }
-      if (entry.signal.aborted) {
-        return;
-      }
     }
     const tokens: Tokens = yield selectTokens();
 
@@ -303,7 +298,7 @@ const newBackendSagaOne = combineSagaHandlers({
       undefined,
       assessmentPassword,
     );
-    if (assessment && !entry?.signal.aborted) {
+    if (assessment) {
       yield put(actions.updateAssessment(assessment));
       entry?.onComplete(true);
       yield call(selectAssessmentLanguageSaga, assessment);
