@@ -84,7 +84,10 @@ export default class RoomPreview extends Phaser.Scene {
   private room: RoomProgram = {};
   private preloadImageMap: Map<string, string>;
   private preloadSoundMap: Map<string, string>;
-  private preloadSpritesheetMap: Map<string, [string, object]>;
+  private preloadSpritesheetMap: Map<
+    string,
+    [string, Phaser.Types.Loader.FileTypes.ImageFrameConfig]
+  >;
 
   private verifCont: Phaser.GameObjects.Container | undefined;
 
@@ -96,7 +99,10 @@ export default class RoomPreview extends Phaser.Scene {
     super('RoomPreview');
     this.preloadImageMap = new Map<string, string>();
     this.preloadSoundMap = new Map<string, string>();
-    this.preloadSpritesheetMap = new Map<string, [string, object]>();
+    this.preloadSpritesheetMap = new Map<
+      string,
+      [string, Phaser.Types.Loader.FileTypes.ImageFrameConfig]
+    >();
   }
 
   public init() {

@@ -81,7 +81,7 @@ export const loadSpritesheet = (
   scene: Phaser.Scene,
   assetKey: AssetKey,
   assetPath: AssetPath,
-  config: any,
+  config: Phaser.Types.Loader.FileTypes.ImageFrameConfig,
 ) =>
   new Promise<AssetKey>(resolve => {
     if (scene.textures.get(assetKey).key !== '__MISSING') {
