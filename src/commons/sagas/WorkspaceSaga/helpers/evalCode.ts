@@ -1,3 +1,4 @@
+import type { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import type { IConduit } from '@sourceacademy/conductor/conduit';
 import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { IEvaluatorDefinition } from '@sourceacademy/language-directory/dist/types';
@@ -41,7 +42,10 @@ const EVALUATOR_INITIALIZATION_TIMEOUT_MS = 5_000;
  * clone lands on plain `Error.prototype`) but keeps own properties such as `line`/`column`/`rawMessage`, so this
  * checks shape rather than `instanceof EvaluatorError`.
  */
-function toConductorInterpreterError(error: unknown, lineOffset: number = 0): InterpreterError {
+export function toConductorInterpreterError(
+  error: unknown,
+  lineOffset: number = 0,
+): InterpreterError {
   if (
     typeof error === 'object' &&
     error !== null &&
@@ -526,7 +530,7 @@ export function* evalCodeConductorSaga(
   workspaceLocation: WorkspaceLocation,
   actionType: string,
   storyEnv?: string,
-): SagaIterator {
+): SagaIterator<ConductorConnectionError | undefined> {
   // Wait 5 seconds for language directory to initialise before continuing evaluation
   let evaluator: IEvaluatorDefinition | undefined = yield call(getEvaluatorDefinitionSaga);
   if (!evaluator?.path) {
@@ -563,7 +567,7 @@ export function* evalCodeConductorSaga(
     } catch (runError) {
       yield* surfaceConductorError(runError, workspaceLocation);
       yield* endReplSessionSaga(workspaceLocation);
-      return;
+      return undefined;
     }
     const { terminal } = yield* waitForChunkSettled(
       workspaceLocation,
@@ -572,7 +576,7 @@ export function* evalCodeConductorSaga(
     if (terminal) {
       yield* endReplSessionSaga(workspaceLocation);
     }
-    return;
+    return undefined;
   }
 
   // Starting a fresh session: a Run supersedes any live REPL session; a REPL line with no live session for the same
@@ -681,6 +685,7 @@ export function* evalCodeConductorSaga(
     if (terminal) {
       yield* endReplSessionSaga(workspaceLocation);
     }
+    return undefined;
   } catch (runError) {
     // Defensive: surface any setup error (e.g. failing to obtain the conductor) or synchronous
     // startEvaluator rejection here rather than letting it escape as an uncaught saga error. The
@@ -697,6 +702,8 @@ export function* evalCodeConductorSaga(
     if (!hadSession) {
       yield* resetRunStateIfCurrent(workspaceLocation, generation);
     }
+    // Nothing was written to the REPL for it, so a caller that reads the output must be told.
+    return isConnectionFailure(runError) ? runError : undefined;
   } finally {
     // Guards against this call being cancelled mid-setup (a second Run's takeLatest): spawn()ed tasks and the conduit do
     // not die with this call, so without this they would be orphaned. A no-op before replSessions.set() has run, since

@@ -1,5 +1,7 @@
+import type { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import { call, put, select, type StrictEffect } from 'redux-saga/effects';
 
+import { describeConnectionFailure } from '../../../../features/conductor/connectionFailure';
 import LanguageDirectoryActions from '../../../../features/directory/LanguageDirectoryActions';
 import { selectTestCaseLanguage } from '../../../../features/directory/testCaseLanguage';
 import type { OverallState } from '../../../application/ApplicationTypes';
@@ -10,7 +12,7 @@ import { actions } from '../../../utils/ActionsHelper';
 import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
 import { EVAL_SILENT, type WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
 import { selectWorkspace } from '../../SafeEffects';
-import { evalCodeConductorSaga } from './evalCode';
+import { evalCodeConductorSaga, toConductorInterpreterError } from './evalCode';
 
 /**
  * Runs a testcase under Conductor.
@@ -135,8 +137,9 @@ export function* runTestCaseConductor(
     yield put(LanguageDirectoryActions.setSelectedEvaluator(graderLanguage.evaluatorId));
   }
 
+  let connectionFailure: ConductorConnectionError | undefined;
   try {
-    yield call(
+    connectionFailure = yield call(
       evalCodeConductorSaga,
       { [combinedFilePath]: combinedCode },
       combinedFilePath,
@@ -162,7 +165,14 @@ export function* runTestCaseConductor(
   const lastOutput = output[output.length - 1];
 
   let passed: boolean;
-  if (lastOutput?.type === 'errors') {
+  if (connectionFailure) {
+    // The run wrote nothing, so the output holds only what an earlier run left.
+    const error = toConductorInterpreterError(
+      new Error(describeConnectionFailure(connectionFailure)),
+    );
+    yield put(actions.evalTestcaseFailure([error], workspaceLocation, index));
+    passed = false;
+  } else if (lastOutput?.type === 'errors') {
     const errors: InterpreterError[] = lastOutput.errors;
     const correctedErrors =
       prependLineOffset > 0

@@ -1078,6 +1078,41 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       });
   });
 
+  test('a testcase whose evaluator could not connect is a failure, not an empty success', () => {
+    const connectionFailure = new ConductorConnectionError(
+      'CONDUCTOR_PROTOCOL_MISMATCH',
+      'mismatch',
+      {
+        localRole: 'host',
+        localVersion: 1,
+        localMinVersion: 1,
+        remoteVersion: 0,
+      },
+    );
+
+    return expectSaga(
+      runTestCaseConductor,
+      workspaceLocation,
+      testcaseId,
+      editorValue,
+      testcaseProgram,
+      TestcaseTypes.public,
+      programPrependValue,
+      programPostpendValue,
+    )
+      .withState(gradedState({ output: [] }))
+      .provide([[matchers.call.fn(evalCodeConductorSaga), connectionFailure]])
+      .put.like({
+        action: {
+          type: InterpreterActions.evalTestcaseFailure.type,
+          payload: { workspaceLocation, index: testcaseId },
+        },
+      })
+      .not.put.like({ action: { type: InterpreterActions.evalTestcaseSuccess.type } })
+      .returns(false)
+      .silentRun();
+  });
+
   test('reports failure without crashing when the Conductor run errors', () => {
     const errors: InterpreterError[] = [
       {
