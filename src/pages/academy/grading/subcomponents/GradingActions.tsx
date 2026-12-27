@@ -2,12 +2,11 @@ import { Button, Classes, Icon, Position, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { Link } from 'react-router';
-import SessionActions from 'src/commons/application/actions/SessionActions';
 import type { ProgressStatus } from 'src/commons/assessment/AssessmentTypes';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
+import { useGradingMutations } from 'src/features/grading/hooks/useGradingMutations';
 
 import Flex from '../../../../commons/ui/Flex';
 
@@ -24,7 +23,7 @@ const buttonClasses = [
 ];
 
 function GradingActions({ submissionId, style, progress, filterMode }: Props) {
-  const dispatch = useAppDispatch();
+  const { reautograde, unsubmit, publish, unpublish } = useGradingMutations();
   const { courseId } = useSession();
 
   const handleReautogradeClick = async () => {
@@ -39,7 +38,7 @@ function GradingActions({ submissionId, style, progress, filterMode }: Props) {
       positiveLabel: 'Reautograde',
     });
     if (confirm) {
-      dispatch(SessionActions.reautogradeSubmission(submissionId));
+      reautograde(submissionId);
     }
   };
 
@@ -50,7 +49,7 @@ function GradingActions({ submissionId, style, progress, filterMode }: Props) {
       positiveLabel: 'Unsubmit',
     });
     if (confirm) {
-      dispatch(SessionActions.unsubmitSubmission(submissionId));
+      unsubmit(submissionId);
     }
   };
 
@@ -61,7 +60,7 @@ function GradingActions({ submissionId, style, progress, filterMode }: Props) {
       positiveLabel: 'Publish',
     });
     if (confirm) {
-      dispatch(SessionActions.publishGrading(submissionId));
+      publish(submissionId);
     }
   };
 
@@ -72,7 +71,7 @@ function GradingActions({ submissionId, style, progress, filterMode }: Props) {
       positiveLabel: 'Unpublish',
     });
     if (confirm) {
-      dispatch(SessionActions.unpublishGrading(submissionId));
+      unpublish(submissionId);
     }
   };
 

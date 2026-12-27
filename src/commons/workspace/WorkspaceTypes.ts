@@ -1,6 +1,5 @@
 import type { CollabEditingAccess } from '@sourceacademy/sharedb-ace/types';
 
-import type { AllColsSortStates } from '../../features/grading/GradingTypes';
 import type { InterpreterOutput } from '../application/ApplicationTypes';
 import type { AutogradingResult, Testcase } from '../assessment/AssessmentTypes';
 import type { HighlightedLines, Position } from '../editor/EditorTypes';
@@ -42,12 +41,6 @@ type GradingWorkspaceAttr = {
   readonly currentSubmission?: number;
   readonly currentQuestion?: number;
   readonly hasUnsavedChanges: boolean;
-  // TODO: The below should be a separate state
-  // instead of using the grading workspace state
-  readonly submissionsTableFilters: SubmissionsTableFilters;
-  readonly requestCounter: number;
-  readonly allColsSortStates: AllColsSortStates;
-  readonly hasLoadedBefore: boolean;
 };
 
 type GradingWorkspaceState = GradingWorkspaceAttr & WorkspaceState;
@@ -98,8 +91,4 @@ type ReplHistory = {
   browseIndex: null | number; // [0, 49] if browsing, else null
   records: string[];
   originalValue: string;
-};
-
-export type SubmissionsTableFilters = {
-  columnFilters: { id: string; value: unknown }[];
 };
