@@ -59,8 +59,7 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     plugins: { local: { rules: { 'todo-needs-issue': todoNeedsIssue } } },
-    // The dev server runs ESLint through its Node API, which cannot apply eslint-suppressions.json (ESLint 9).
-    rules: { 'local/todo-needs-issue': process.env.NODE_ENV === 'development' ? 'off' : 'error' },
+    rules: { 'local/todo-needs-issue': 'error' },
   },
   // TODO: Enable when ready
   {

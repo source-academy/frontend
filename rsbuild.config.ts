@@ -73,7 +73,7 @@ export default defineConfig({
     ],
   },
   tools: {
-    // TODO: See if still needed
+    // TODO(#4775): See if still needed
     rspack: config => {
       // // avoid the entire process.env being inserted into the service worker
       // // if SW_EXCLUDE_REGEXES is unset
