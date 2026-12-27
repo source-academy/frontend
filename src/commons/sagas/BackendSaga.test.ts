@@ -56,6 +56,7 @@ import {
   getTeamFormationOverviews,
   getUser,
   getUserCourseRegistrations,
+  pauseUser,
   postAcknowledgeNotifications,
   postAnswer,
   postAssessment,
@@ -70,6 +71,7 @@ import {
   putNewUsers,
   putUserRole,
   removeUserCourseRegistration,
+  validateResumeCode,
 } from './RequestsSaga';
 
 // ----------------------------------------
@@ -118,6 +120,7 @@ const mockUser: User = {
       viewable: true,
     },
   ],
+  isPaused: false,
 };
 
 const mockCourseRegistration1: CourseRegistration = {
@@ -145,11 +148,14 @@ const mockCourseConfiguration1: CourseConfiguration = {
   enableAchievements: true,
   enableOverallLeaderboard: true,
   enableContestLeaderboard: true,
+  enableExamMode: false,
   topLeaderboardDisplay: 100,
   topContestLeaderboardDisplay: 10,
   sourceChapter: 1,
   moduleHelpText: 'Help text',
   assetsPrefix: '',
+  isOfficialCourse: false,
+  resumeCode: '',
 };
 
 const mockCourseRegistration2: CourseRegistration = {
@@ -179,9 +185,12 @@ const mockCourseConfiguration2: CourseConfiguration = {
   enableContestLeaderboard: true,
   topLeaderboardDisplay: 100,
   topContestLeaderboardDisplay: 10,
+  enableExamMode: false,
   sourceChapter: 4,
   moduleHelpText: 'Help text',
   assetsPrefix: '',
+  isOfficialCourse: false,
+  resumeCode: '',
 };
 
 const mockAssessmentConfigurations: AssessmentConfiguration[] = [
@@ -445,6 +454,7 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
       .put(SessionActions.setCourseRegistration(courseRegistration))
       .put(SessionActions.setCourseConfiguration(courseConfiguration))
       .put(SessionActions.setAssessmentConfigurations(assessmentConfigurations))
+      .put(SessionActions.finishSessionRefresh('ready'))
       .provide([
         [
           call(getUser, mockTokens),
@@ -472,6 +482,7 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
       .call(getUser, mockTokens)
       .put(SessionActions.setUser(user))
       .put(SessionActions.updateLatestViewedCourse(user.courses[0].courseId))
+      .put(SessionActions.finishSessionRefresh('noCourse'))
       .not.put.actionType(SessionActions.setCourseRegistration.type)
       .not.put.actionType(SessionActions.setCourseConfiguration.type)
       .not.put.actionType(SessionActions.setAssessmentConfigurations.type)
@@ -622,11 +633,12 @@ describe('Test FETCH_STUDENTS action', () => {
 describe('Test FETCH_ASSESSMENT action', () => {
   test('when assessment is obtained', () => {
     const mockId = mockAssessment.id;
+    const state = { session: mockTokens, languageDirectory: defaultLanguageDirectory };
     return expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState(state)
       .provide([[call(getAssessment, mockId, mockTokens, undefined, undefined), mockAssessment]])
       .put(SessionActions.updateAssessment(mockAssessment))
-      .hasFinalState({ session: mockTokens })
+      .hasFinalState(state)
       .dispatch({ type: SessionActions.fetchAssessment.type, payload: { assessmentId: mockId } })
       .silentRun();
   });
@@ -1068,9 +1080,12 @@ describe('Test UPDATE_COURSE_CONFIG action', () => {
     enableContestLeaderboard: true,
     topLeaderboardDisplay: 100,
     topContestLeaderboardDisplay: 10,
+    enableExamMode: false,
     sourceChapter: 4,
     moduleHelpText: 'Help',
     assetsPrefix: '',
+    isOfficialCourse: false,
+    resumeCode: '',
   };
 
   test('when course config is changed', () => {
@@ -1165,8 +1180,11 @@ describe('Test CREATE_COURSE action', () => {
     enableAchievements: true,
     enableOverallLeaderboard: true,
     enableContestLeaderboard: true,
+    enableExamMode: false,
     sourceChapter: 1,
     moduleHelpText: 'Help Text',
+    isOfficialCourse: false,
+    resumeCode: '',
   };
   const user = mockUser;
   const courseConfiguration = mockCourseConfiguration1;
@@ -1522,4 +1540,54 @@ describe('Test REAUTOGRADE_ANSWER Action', () => {
       })
       .silentRun();
   });
+});
+
+describe('exam pause recovery', () => {
+  test.each([true, false])('rechecks status after a pause request returning %s', async paused => {
+    const complete = vi.fn();
+    const saga = expectSaga(BackendSaga)
+      .withState({ session: mockTokens })
+      .provide([
+        [call(pauseUser, mockTokens), paused],
+        [call(getUser, mockTokens), { user: null }],
+      ])
+      .put(SessionActions.fetchUserAndCourse())
+      .dispatch(SessionActions.pauseUser(complete));
+    if (paused) {
+      saga.put(SessionActions.setExamPaused(true));
+    } else {
+      saga.not.put.actionType(SessionActions.setExamPaused.type);
+    }
+    await saga.silentRun();
+    expect(complete).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ['rejected', 'Resume code was not accepted.'],
+    ['unconfirmed', 'Could not confirm resume. Check your connection and try again.'],
+  ])('keeps the overlay and reconciles a %s resume', async (result, message) => {
+    await expectSaga(BackendSaga)
+      .withState({ session: mockTokens })
+      .provide([
+        [call(validateResumeCode, mockTokens, '1234'), result],
+        [call(getUser, mockTokens), { user: null }],
+      ])
+      .call(showWarningMessage, message)
+      .not.put(SessionActions.setExamPaused(false))
+      .put(SessionActions.fetchUserAndCourse())
+      .dispatch(SessionActions.validateResumeCode('1234'))
+      .silentRun();
+  });
+
+  test('a confirmed resume releases the pause even if the subsequent refresh fails', () =>
+    expectSaga(BackendSaga)
+      .withState({ session: mockTokens })
+      .provide([
+        [call(validateResumeCode, mockTokens, '1234'), 'resumed'],
+        [call(getUser, mockTokens), { user: null }],
+      ])
+      .put(SessionActions.setExamPaused(false))
+      .put(SessionActions.fetchUserAndCourse())
+      .dispatch(SessionActions.validateResumeCode('1234'))
+      .silentRun());
 });

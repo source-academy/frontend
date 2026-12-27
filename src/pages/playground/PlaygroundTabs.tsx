@@ -2,7 +2,7 @@ import { type IconName, IconNames } from '@blueprintjs/icons';
 import type { IPluginTab } from '@sourceacademy/language-directory/dist/types';
 import type { SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
 import SideContentRemoteExecution from 'src/commons/sideContent/content/remoteExecution/SideContentRemoteExecution';
-import SideContentDocumentation from 'src/commons/sideContent/content/SideContentDocumentation';
+import SideContentDocumentation from 'src/commons/sideContent/content/sideContentDocumentation/SideContentDocumentation';
 import SideContentSessionManagement from 'src/commons/sideContent/content/SideContentSessionManagement';
 import {
   type SideContentLocation,

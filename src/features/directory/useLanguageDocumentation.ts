@@ -4,6 +4,7 @@ type LanguageDocumentationLinks = {
   languageName: string;
   languageDocsUrl: string;
   modulesDocsUrl?: string;
+  textbookRoute?: string;
 };
 
 /** The documentation pages of the selected language, or `undefined` if it has none. */
@@ -19,6 +20,7 @@ export function useLanguageDocumentation(): LanguageDocumentationLinks | undefin
         languageName: directoryLanguage.name,
         languageDocsUrl: documentation.languageUrl,
         modulesDocsUrl: documentation.modulesUrl,
+        textbookRoute: directoryLanguage.textbook?.route,
       }
     : undefined;
 }

@@ -74,8 +74,9 @@ const useShareAce: EditorHook = (inProps, _outProps, reactAceRef) => {
       namespace: 'sa',
     });
 
+    let disposed = false;
     const updateUsers = (binding: SharedbAceBinding) => {
-      if (binding.connectedUsers === undefined) {
+      if (disposed || binding.connectedUsers === undefined) {
         return;
       }
       propsRef.current.setUsers?.(binding.connectedUsers);
@@ -91,7 +92,7 @@ const useShareAce: EditorHook = (inProps, _outProps, reactAceRef) => {
     };
 
     const shareAceReady = () => {
-      if (!sessionDetails) {
+      if (disposed) {
         return;
       }
       const binding = ShareAce.add(editor, ['contents'], {
@@ -131,35 +132,36 @@ const useShareAce: EditorHook = (inProps, _outProps, reactAceRef) => {
     // eslint-disable-next-line prefer-const
     let interval: any;
     const checkStatus = async () => {
-      if (ShareAce === null) {
-        return;
-      }
       try {
         const docInfo = await getDocInfoFromSessionId(editorSessionId);
-        if (docInfo === null) {
+        if (!disposed && docInfo === null) {
           clearInterval(interval);
           WS.close();
         }
       } catch {
-        WS.reconnect();
+        if (!disposed) {
+          WS.reconnect();
+        }
       }
     };
     // Checks connection status every 5sec
     interval = setInterval(checkStatus, COLLABORATION_STATUS_POLL_INTERVAL_MS);
 
-    WS.addEventListener('open', () => {
-      propsRef.current.handleSetSharedbConnected!(true);
-    });
-    WS.addEventListener('close', () => {
-      propsRef.current.handleSetSharedbConnected!(false);
-    });
+    const onOpen = () => propsRef.current.handleSetSharedbConnected!(true);
+    const onClose = () => propsRef.current.handleSetSharedbConnected!(false);
+    WS.addEventListener('open', onOpen);
+    WS.addEventListener('close', onClose);
 
     return () => {
+      disposed = true;
       clearInterval(interval);
       for (const connection of Object.values<any>(ShareAce.connections)) {
         connection.unlisten();
       }
-      ShareAce.WS.close();
+      WS.removeEventListener('open', onOpen);
+      WS.removeEventListener('close', onClose);
+      WS.close();
+      onClose();
 
       ShareAce.off('ready', shareAceReady);
       ShareAce.off('error', shareAceError);

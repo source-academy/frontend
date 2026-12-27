@@ -1,24 +1,33 @@
 import type { Store } from '@reduxjs/toolkit';
 import { plugins } from '@sourceacademy/language-directory';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { edit } from 'ace-builds';
 import { compressToEncodedURIComponent } from 'lz-string';
 import qs from 'query-string';
 import { act } from 'react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
-import { defaultEditorValue, type OverallState } from 'src/commons/application/ApplicationTypes';
+import SessionActions from 'src/commons/application/actions/SessionActions';
+import {
+  defaultEditorValue,
+  type OverallState,
+  Role,
+} from 'src/commons/application/ApplicationTypes';
 import { createStore } from 'src/commons/application/store';
 import type { Router } from 'src/commons/application/types/CommonsTypes';
+import * as fileSystem from 'src/commons/fileSystem/utils';
 import MainSaga from 'src/commons/sagas/MainSaga';
 import { visitSideContent } from 'src/commons/sideContent/SideContentActions';
 import sideContentManager from 'src/commons/sideContent/SideContentManager';
 import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
+import Constants from 'src/commons/utils/Constants';
 import { recordLegacyUsage } from 'src/commons/utils/legacyUsage';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import PluginDirectoryActions from 'src/features/directory/PluginDirectoryActions';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { generateLzString } from 'src/features/playground/PlaygroundActions';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import Playground from './Playground';
 
@@ -50,6 +59,11 @@ describe('Playground tests', () => {
 
   const getEditorValueFromStore = (store: Store<OverallState>) =>
     store.getState().workspaces.playground.editorTabs[0].value;
+
+  afterEach(() => {
+    localStorage.removeItem(Constants.isPreviewExamModeLocalStorageKey);
+    vi.restoreAllMocks();
+  });
 
   beforeEach(() => {
     mockStore = createStore(MainSaga);
@@ -243,4 +257,102 @@ describe('Playground tests', () => {
       sideContentManager.setWorkspaceLocation('playground');
     }
   });
+  test.each([Role.Student, Role.Admin])(
+    'sharing and shortcut help follow restrictions for %s and recover afterward',
+    async role => {
+      vi.spyOn(fileSystem, 'retrieveFilesInWorkspaceAsRecord').mockResolvedValue({
+        '/playground/program.py': 'print(1)',
+      });
+      localStorage.setItem(
+        Constants.isPreviewExamModeLocalStorageKey,
+        JSON.stringify(role === Role.Admin),
+      );
+      mockStore.dispatch(SessionActions.setCourseRegistration({ role: Role.Student }));
+      mockStore.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: false }));
+      const dispatch = vi.spyOn(mockStore, 'dispatch');
+      const router = createMemoryRouter(routes, { initialEntries: ['/playground'] });
+      const tree = await renderTree(router);
+      const editorElement = tree.querySelector<HTMLDivElement>('.ace_editor');
+      if (!editorElement) {
+        throw new Error('Playground editor did not mount');
+      }
+      const editor = edit(editorElement);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Shortcuts' }));
+      expect(await screen.findByText('Open the Share popover and generate the link.')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Shortcuts' }));
+      act(() => {
+        editor.commands.exec('share', editor, undefined);
+      });
+      expect(dispatch).toHaveBeenCalledWith(generateLzString());
+      expect(await screen.findByPlaceholderText('custom string (optional)')).toBeTruthy();
+
+      act(() => {
+        mockStore.dispatch(SessionActions.setCourseRegistration({ role }));
+        mockStore.dispatch(
+          SessionActions.setCourseConfiguration({ enableExamMode: role === Role.Student }),
+        );
+      });
+      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+      expect(editor.commands.byName.share).toBeUndefined();
+      dispatch.mockClear();
+      act(() => {
+        editor.commands.exec('share', editor, undefined);
+      });
+      expect(dispatch).not.toHaveBeenCalledWith(generateLzString());
+      await waitFor(() =>
+        expect(screen.queryByPlaceholderText('custom string (optional)')).toBeNull(),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Shortcuts' }));
+      await waitFor(() =>
+        expect(screen.queryByText('Open the Share popover and generate the link.')).toBeNull(),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Shortcuts' }));
+
+      act(() => {
+        mockStore.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: false }));
+        mockStore.dispatch(SessionActions.setCourseRegistration({ role: Role.Student }));
+      });
+      expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+      expect(screen.queryByPlaceholderText('custom string (optional)')).toBeNull();
+      expect(editor.commands.byName.share).toBeDefined();
+      dispatch.mockClear();
+      act(() => {
+        editor.commands.exec('share', editor, undefined);
+      });
+      expect(dispatch).toHaveBeenCalledWith(generateLzString());
+      expect(await screen.findByPlaceholderText('custom string (optional)')).toBeTruthy();
+    },
+  );
+
+  test.each([Role.Student, Role.Admin])(
+    'exam mode keeps local work for %s on shared links',
+    async role => {
+      localStorage.setItem(
+        Constants.isPreviewExamModeLocalStorageKey,
+        JSON.stringify(role === Role.Admin),
+      );
+      mockStore.dispatch(SessionActions.setCourseRegistration({ role }));
+      mockStore.dispatch(
+        SessionActions.setCourseConfiguration({ enableExamMode: role === Role.Student }),
+      );
+      mockStore.dispatch(WorkspaceActions.updateEditorValue('playground', 0, 'local draft'));
+      const router = createMemoryRouter(routes, {
+        initialEntries: ['/playground?keep=1#chap=2&prgrm=CYSwzgDgNghgngCgOQAsCmUoHsCESCUA3EA'],
+      });
+      await renderTree(router);
+      localStorage.removeItem(Constants.isPreviewExamModeLocalStorageKey);
+      expect(router.state.location).toMatchObject({ hash: '', search: '?keep=1' });
+      expect(router.state.historyAction).toBe('REPLACE');
+      expect(getEditorValueFromStore(mockStore)).toBe('local draft');
+      expect(mockStore.getState().languageDirectory.selectedLanguageId).not.toBe('javascript2');
+      await act(() => router.navigate('/playground#language=source4&isFolder=true'));
+      expect(router.state.location.hash).toBe('');
+      act(() => {
+        mockStore.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: false }));
+      });
+      expect(getEditorValueFromStore(mockStore)).toBe('local draft');
+      expect(mockStore.getState().workspaces.playground.isFolderModeEnabled).toBe(false);
+    },
+  );
 });

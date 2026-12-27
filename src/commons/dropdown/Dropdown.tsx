@@ -2,6 +2,7 @@ import { Menu, MenuItem, Popover, Position } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
 import { useSession } from 'src/commons/hooks/useSession';
 
 import { logOut } from '../application/actions/CommonsActions';
@@ -21,8 +22,10 @@ function Dropdown() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMyCoursesOpen, setIsMyCoursesOpen] = useState(false);
   const [isCreateCourseOpen, setIsCreateCourseOpen] = useState(false);
+  const isExamModePreview = useExamModePreview();
 
-  const { isLoggedIn, name, courses, courseId } = useSession();
+  const { isLoggedIn, name, courses, courseId, isExamStudent } = useSession();
+  const canViewProfile = !isExamStudent;
   const dispatch = useAppDispatch();
   const handleLogOut = () => dispatch(logOut());
 
@@ -38,7 +41,7 @@ function Dropdown() {
   const toggleCreateCourseOpen = () => setIsCreateCourseOpen(oldValue => !oldValue);
 
   const profile =
-    isLoggedIn && courseId != null ? (
+    isLoggedIn && courseId != null && canViewProfile ? (
       // Name is defined when user is logged in
       <MenuItem icon={IconNames.USER} onClick={toggleProfileOpen} text={titleCase(name!)} />
     ) : null;
@@ -48,8 +51,12 @@ function Dropdown() {
   ) : null;
 
   // Shown only to admins of at least one course. Whether creating a course is allowed is still
-  // decided by the backend.
-  const canCreateCourse = isLoggedIn && courses.some(course => course.role === Role.Admin);
+  // decided by the backend. Students cannot create courses during an exam.
+  const canCreateCourse =
+    isLoggedIn &&
+    !isExamModePreview &&
+    courses.some(course => course.role === Role.Admin) &&
+    !isExamStudent;
 
   const createCourse = canCreateCourse ? (
     <MenuItem icon={IconNames.ADD} onClick={toggleCreateCourseOpen} text={'Create Course'} />
@@ -90,7 +97,7 @@ function Dropdown() {
           {canCreateCourse ? (
             <DropdownCreateCourse isOpen={isCreateCourseOpen} onClose={toggleCreateCourseOpen} />
           ) : null}
-          <Profile isOpen={isProfileOpen} onClose={toggleProfileOpen} />
+          {canViewProfile && <Profile isOpen={isProfileOpen} onClose={toggleProfileOpen} />}
         </>
       ) : null}
     </>

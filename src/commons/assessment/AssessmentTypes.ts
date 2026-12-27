@@ -87,6 +87,7 @@ export type AssessmentOverview = {
  * Used when an assessment is being actively attempted/graded.
  */
 export type Assessment = {
+  number?: string;
   type: AssessmentType;
   globalDeployment?: Library; // For mission control
   graderDeployment?: Library; // For mission control

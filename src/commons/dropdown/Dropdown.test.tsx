@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { type OverallState, Role } from 'src/commons/application/ApplicationTypes';
 import type { UserCourse } from 'src/commons/application/types/SessionTypes';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
+import Constants from 'src/commons/utils/Constants';
 import { renderTreeJson } from 'src/commons/utils/TestUtils';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
 import { expect, test, vi } from 'vitest';
@@ -23,6 +24,7 @@ const getMockedStore = ({
   mockInitialStore({
     session: {
       name,
+      role: courses[0]?.role,
       courses,
       courseId,
     },
@@ -91,4 +93,16 @@ test('Create Course is not shown to a logged-in user with no courses', async () 
   openMenu([]);
   expect(await screen.findByText('My Courses')).toBeTruthy();
   expect(screen.queryByText('Create Course')).toBeNull();
+});
+
+test('a stored admin preview does not lock a student in an ordinary course', async () => {
+  localStorage.setItem(Constants.isPreviewExamModeLocalStorageKey, 'true');
+  try {
+    openMenu([course(1, Role.Student), course(2, Role.Admin)]);
+    expect(await screen.findByText('Create Course')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('My Courses'));
+    expect(await screen.findByRole('combobox')).toBeEnabled();
+  } finally {
+    localStorage.removeItem(Constants.isPreviewExamModeLocalStorageKey);
+  }
 });

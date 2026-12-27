@@ -686,7 +686,7 @@ exports[`Parse snippet > SNIPPET no eval successful 1`] = `
       </span>
       <span
         class="token token"
-        style="color: rgb(255, 98, 140);"
+        style="color: rgb(255, 133, 166);"
       >
         1
       </span>
@@ -711,7 +711,7 @@ exports[`Parse snippet > SNIPPET no eval successful 1`] = `
       </span>
       <span
         class="token token"
-        style="color: rgb(255, 98, 140);"
+        style="color: rgb(255, 133, 166);"
       >
         1
       </span>

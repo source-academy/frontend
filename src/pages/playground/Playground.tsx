@@ -8,7 +8,7 @@ import classNames from 'classnames';
 import { isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import InterpreterActions from 'src/commons/application/actions/InterpreterActions';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import {
@@ -19,10 +19,13 @@ import {
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { useExamModePreview } from 'src/commons/hooks/useExamModePreview';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import { useSession } from 'src/commons/hooks/useSession';
 import { changeSideContentHeight } from 'src/commons/sideContent/SideContentActions';
 import { useSideContent } from 'src/commons/sideContent/SideContentHelper';
 import sideContentManager, { useTabOwnerPath } from 'src/commons/sideContent/SideContentManager';
+import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
 import { isToolEvaluator } from 'src/features/conductor/toolEvaluators';
@@ -37,13 +40,13 @@ import {
 } from 'src/features/playground/PlaygroundActions';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 
-import { type OverallState } from '../../commons/application/ApplicationTypes';
+import type { OverallState } from '../../commons/application/ApplicationTypes';
 import ControlBarAutorunButtons from '../../commons/controlBar/ControlBarAutorunButtons';
 import ControlBarChapterSelect from '../../commons/controlBar/ControlBarChapterSelect';
 import ControlBarClearButton from '../../commons/controlBar/ControlBarClearButton';
 import ControlBarEvalButton from '../../commons/controlBar/ControlBarEvalButton';
 import ControlBarGoogleDriveButtons from '../../commons/controlBar/ControlBarGoogleDriveButtons';
-import ControlBarSessionButtons from '../../commons/controlBar/ControlBarSessionButton';
+import ControlBarSessionButton from '../../commons/controlBar/ControlBarSessionButton';
 import ControlBarShareButton from '../../commons/controlBar/ControlBarShareButton';
 import ControlBarShortcutsButton from '../../commons/controlBar/controlBarShortcutsButton/ControlBarShortcutsButton';
 import ControlBarToggleFolderModeButton from '../../commons/controlBar/ControlBarToggleFolderModeButton';
@@ -90,8 +93,7 @@ export type PlaygroundProps = {
 // render (it compares by reference), forcing this component to re-render in a loop.
 const EMPTY_EVALUATORS: readonly IEvaluatorDefinition[] = [];
 
-function Playground(props: PlaygroundProps) {
-  const { isSicpEditor } = props;
+function Playground({ isSicpEditor, initialEditorValueHash, prependLength }: PlaygroundProps) {
   const workspaceLocation: WorkspaceLocation = isSicpEditor ? 'sicp' : 'playground';
   // sideContentManager only shows tabs registered for whichever workspace it currently thinks is
   // active (see its own getTabs()/setWorkspaceLocation() - it's a single app-wide value, not scoped
@@ -137,9 +139,7 @@ function Playground(props: PlaygroundProps) {
   const { queryString, shareLink, persistenceFile, githubSaveInfo } = useAppSelector(
     state => state.playground,
   );
-  const { googleUser: persistenceUser, githubOctokitObject } = useAppSelector(
-    state => state.session,
-  );
+  const { googleUser: persistenceUser, githubOctokitObject, isExamStudent } = useSession();
 
   const dispatch = useAppDispatch();
   const {
@@ -220,14 +220,29 @@ function Playground(props: PlaygroundProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editorSessionId, hasLanguage, sessionLanguage]);
 
-  const hash = isSicpEditor ? props.initialEditorValueHash : location.hash;
+  const isExamModePreview = useExamModePreview();
+  const applyEnableExamMode = isExamModePreview || isExamStudent;
+  const { playgroundCode } = useParams();
+  const blockSharedContent = !isSicpEditor && applyEnableExamMode;
+  const hash = isSicpEditor ? initialEditorValueHash : location.hash;
 
   useEffect(() => {
-    if (!hash) {
+    if (blockSharedContent && (hash || playgroundCode)) {
+      navigate({ pathname: '/playground', search: location.search }, { replace: true });
+      showWarningMessage('Shared Playground links are disabled during exams.');
+    }
+  }, [blockSharedContent, hash, playgroundCode, location.search, navigate]);
+
+  useEffect(() => {
+    if (!hash || blockSharedContent) {
       return;
     }
-    handleHash(hash, workspaceLocation, dispatch, fileSystem);
-  }, [dispatch, fileSystem, hash, workspaceLocation]);
+    const controller = new AbortController();
+    handleHash(hash, workspaceLocation, dispatch, fileSystem, controller.signal).catch(() => {
+      showWarningMessage('Could not load the shared program.');
+    });
+    return () => controller.abort();
+  }, [blockSharedContent, dispatch, fileSystem, hash, workspaceLocation]);
 
   /**
    * Handles toggling of relevant SideContentTabs when mobile breakpoint it hit
@@ -402,7 +417,7 @@ function Playground(props: PlaygroundProps) {
 
   const sessionButtons = useMemo(
     () => (
-      <ControlBarSessionButtons
+      <ControlBarSessionButton
         isFolderModeEnabled={isFolderModeEnabled}
         editorSessionId={editorSessionId}
         getEditorValue={getEditorValue}
@@ -427,17 +442,23 @@ function Playground(props: PlaygroundProps) {
   const languageDirectory = useAppSelector(state => state.languageDirectory);
 
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const canShare = !applyEnableExamMode && (isVscode || !isMobileBreakpoint);
+  if (applyEnableExamMode && isShareOpen) {
+    setIsShareOpen(false);
+  }
+
   const handleEditorShare = useCallback(() => {
+    if (applyEnableExamMode) {
+      return;
+    }
     dispatch(generateLzString());
     dispatch(resetShareLink());
     setIsShareOpen(true);
-  }, [dispatch]);
+  }, [dispatch, applyEnableExamMode]);
 
   const shareButton = useMemo(() => {
     const qs = isSicpEditor
-      ? Links.playground +
-        '#' +
-        snippetShareHash(props.initialEditorValueHash ?? '', languageDirectory)
+      ? Links.playground + '#' + snippetShareHash(initialEditorValueHash ?? '', languageDirectory)
       : queryString;
     return (
       <ControlBarShareButton
@@ -455,7 +476,7 @@ function Playground(props: PlaygroundProps) {
   }, [
     dispatch,
     isSicpEditor,
-    props.initialEditorValueHash,
+    initialEditorValueHash,
     languageDirectory,
     queryString,
     shareLink,
@@ -629,6 +650,7 @@ function Playground(props: PlaygroundProps) {
     () => makeIntroductionTabFrom(conductorWelcomeText ?? DEFAULT_WELCOME_TEXT),
     [conductorWelcomeText],
   );
+
   const tabs = useMemo(() => {
     const tabs: SideContentTab[] = [playgroundIntroductionTab];
 
@@ -636,7 +658,7 @@ function Playground(props: PlaygroundProps) {
       tabs.push(makeDocumentationTabFrom(workspaceLocation));
     }
 
-    if (!isSicpEditor && !Constants.playgroundOnly) {
+    if (!isSicpEditor && !Constants.playgroundOnly && !applyEnableExamMode) {
       tabs.push(remoteExecutionTab);
     }
 
@@ -658,6 +680,7 @@ function Playground(props: PlaygroundProps) {
     hasDocumentation,
     toolTabs,
     remoteExecutionTab,
+    applyEnableExamMode,
   ]);
 
   // Remove Intro and Remote Execution tabs for mobile
@@ -665,22 +688,22 @@ function Playground(props: PlaygroundProps) {
 
   const trailingTabs: SideContentTab[] = useMemo(
     () =>
-      !isSicpEditor && !Constants.playgroundOnly && editorSessionId !== ''
+      !isSicpEditor && !Constants.playgroundOnly && !applyEnableExamMode && editorSessionId !== ''
         ? [sessionManagementTab]
         : [],
-    [isSicpEditor, editorSessionId, sessionManagementTab],
+    [isSicpEditor, editorSessionId, sessionManagementTab, applyEnableExamMode],
   );
 
   const onLoadMethod = useCallback(
     (editor: Ace.Editor) => {
       const addFold = () => {
-        editor.getSession().addFold('    ', new Range(1, 0, props.prependLength!, 0));
+        editor.getSession().addFold('    ', new Range(1, 0, prependLength!, 0));
         editor.renderer.off('afterRender', addFold);
       };
 
       editor.renderer.on('afterRender', addFold);
     },
-    [props.prependLength],
+    [prependLength],
   );
 
   const onChangeMethod = useCallback(
@@ -758,8 +781,8 @@ function Playground(props: PlaygroundProps) {
     };
   }, [dispatch, workspaceLocation]);
   const editorContainerProps: NormalEditorContainerProps = {
-    editorSessionId,
-    sessionDetails,
+    editorSessionId: applyEnableExamMode ? '' : editorSessionId,
+    sessionDetails: applyEnableExamMode ? null : sessionDetails,
     editorVariant: 'normal',
     baseFilePath: WORKSPACE_BASE_PATHS[workspaceLocation],
     isFolderModeEnabled,
@@ -774,10 +797,10 @@ function Playground(props: PlaygroundProps) {
     onChange: onChangeMethod,
     onCursorChange: onCursorChangeMethod,
     onSelectionChange: onSelectionChangeMethod,
-    onLoad: isSicpEditor && props.prependLength ? onLoadMethod : undefined,
+    onLoad: isSicpEditor && prependLength ? onLoadMethod : undefined,
     handleEditorValueChange: onEditorValueChange,
     // On a mobile layout the Share button sits in the closed cog menu, so there is no popover to open
-    handleEditorShare: !isVscode && isMobileBreakpoint ? undefined : handleEditorShare,
+    handleEditorShare: canShare ? handleEditorShare : undefined,
     handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
     setUsers,
   };
@@ -838,13 +861,13 @@ function Playground(props: PlaygroundProps) {
     controlBarProps: {
       editorButtons: [
         autorunButtons,
-        shareButton,
-        <ControlBarShortcutsButton withShare key="shortcuts" />,
+        applyEnableExamMode ? null : shareButton,
+        <ControlBarShortcutsButton withShare={canShare} key="shortcuts" />,
         chapterSelectButton,
-        isSicpEditor ? null : sessionButtons,
+        isSicpEditor || applyEnableExamMode ? null : sessionButtons,
         toggleFolderModeButton,
-        persistenceButtons,
-        githubButtons,
+        applyEnableExamMode ? null : persistenceButtons,
+        applyEnableExamMode ? null : githubButtons,
       ],
     },
     editorContainerProps: editorContainerProps,
@@ -875,11 +898,11 @@ function Playground(props: PlaygroundProps) {
         editorButtons: [
           autorunButtons,
           chapterSelectButton,
-          shareButton,
-          isSicpEditor ? null : sessionButtons,
+          applyEnableExamMode ? null : shareButton,
+          isSicpEditor || applyEnableExamMode ? null : sessionButtons,
           toggleFolderModeButton,
-          persistenceButtons,
-          githubButtons,
+          applyEnableExamMode ? null : persistenceButtons,
+          applyEnableExamMode ? null : githubButtons,
         ],
       },
       selectedTabId: selectedTab,

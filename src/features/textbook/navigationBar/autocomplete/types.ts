@@ -5,14 +5,14 @@ export type IndexSearchResult = {
   hasSubindex: boolean;
 };
 
-export type TrieNode = {
-  children: Record<string, TrieNode>;
-  value: string[] & IndexSearchResult[];
+export type TrieNode<T> = {
+  children: Record<string, TrieNode<T>>;
+  value: T[];
   key: string;
 };
 
 export type SearchData = {
-  indexTrie: TrieNode;
-  textTrie: TrieNode;
+  indexTrie: TrieNode<IndexSearchResult>;
+  textTrie: TrieNode<string>;
   idToContentMap: Record<string, string>;
 };

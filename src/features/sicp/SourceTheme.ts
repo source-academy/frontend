@@ -53,16 +53,16 @@ export const SourceTheme: { [key: string]: React.CSSProperties } = {
     whiteSpace: 'normal',
   },
   comment: {
-    color: '#0088FF',
+    color: '#66B3FF',
   },
   punctuation: {
     color: 'white',
   },
   boolean: {
-    color: '#FF628C',
+    color: '#FF85A6',
   },
   number: {
-    color: '#FF628C',
+    color: '#FF85A6',
   },
   string: {
     color: '#3AD900',

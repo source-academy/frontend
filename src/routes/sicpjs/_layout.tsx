@@ -1,6 +1,6 @@
 import 'katex/dist/katex.min.css';
 
-import { Classes, NonIdealState, Spinner } from '@blueprintjs/core';
+import { Classes } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router';
@@ -16,12 +16,11 @@ import {
   SICP_INDEX,
   useSicpJsSectionQuery,
 } from 'src/features/textbook/hooks/useTextbookSectionQuery';
+import TextbookLoading from 'src/features/textbook/TextbookLoading';
 
 import SicpErrorBoundary from '../../features/sicp/errors/SicpErrorBoundary';
 import getSicpError, { SicpErrorType } from '../../features/sicp/errors/SicpErrors';
 import Chatbot from '../../pages/sicp/subcomponents/chatbot/Chatbot';
-
-const loadingComponent = <NonIdealState title="Loading Content" icon={<Spinner />} />;
 
 const getText = () => {
   const divs = document.querySelectorAll('p.sicp-text');
@@ -49,7 +48,7 @@ function getSection() {
   return location.pathname.replace('/sicpjs/', '') as SicpSection;
 }
 
-function SicpLayout() {
+function SicpLayoutPage() {
   const { section } = useParams<{ section: string }>();
   const parentRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -91,7 +90,9 @@ function SicpLayout() {
         {/* Close all active code snippet when new page is loaded */}
         <CodeSnippetProvider key={section}>
           {isLoading ? (
-            <div className="sicp-content">{loadingComponent}</div>
+            <div className="sicp-content">
+              <TextbookLoading />
+            </div>
           ) : error ? (
             error.message === 'Not Found' ? (
               getSicpError(SicpErrorType.PAGE_NOT_FOUND_ERROR)
@@ -112,4 +113,6 @@ function SicpLayout() {
   );
 }
 
-export const Component = SicpLayout;
+export const Component = SicpLayoutPage;
+
+export default SicpLayoutPage;

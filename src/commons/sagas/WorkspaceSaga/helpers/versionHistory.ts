@@ -4,6 +4,7 @@ import { call, debounce, delay, put, race, select, take, takeEvery } from 'redux
 import { canSaveAssessment } from '../../../../features/assessments/AssessmentUtils';
 import SessionActions from '../../../application/actions/SessionActions';
 import type { OverallState } from '../../../application/ApplicationTypes';
+import { isExamPaused } from '../../../application/selectors/examMode';
 import type { Tokens } from '../../../application/types/SessionTypes';
 import { QuestionTypes } from '../../../assessment/AssessmentTypes';
 import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
@@ -22,6 +23,9 @@ const AUTOSAVE_DEBOUNCE_MS = 3_000;
  */
 function* shouldAutoSaveCurrentAssessment(): SagaIterator<boolean> {
   return yield select((state: OverallState) => {
+    if (isExamPaused(state.session)) {
+      return false;
+    }
     const assessmentId = state.workspaces.assessment.currentAssessment;
     if (assessmentId === undefined) {
       return false;
@@ -324,6 +328,9 @@ function* performAutoSave(workspaceLocation: WorkspaceLocation): SagaIterator {
   yield put(WorkspaceActions.setIsAutoSaving(workspaceLocation, true));
 
   try {
+    if (!(yield call(shouldAutoSaveCurrentAssessment))) {
+      return false;
+    }
     // Get the current code from the active editor tab
     const { editorTabs, activeEditorTabIndex } = yield select(
       (state: OverallState) => state.workspaces[workspaceLocation],

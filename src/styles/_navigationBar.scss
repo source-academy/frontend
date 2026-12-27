@@ -78,3 +78,27 @@ a.NavigationBar__link {
     }
   }
 }
+
+// The textbook toolbar uses the same light theme inside dark workspaces.
+.SicpNavigationBar {
+  background-color: $white;
+  box-shadow: $pt-elevation-shadow-1;
+  color: $pt-text-color;
+
+  .#{$ns}-button {
+    color: $pt-text-color;
+
+    .#{$ns}-icon {
+      color: $pt-icon-color;
+    }
+  }
+}
+
+.sicp-toc-drawer {
+  background-color: $white;
+  color: $pt-text-color;
+
+  .#{$ns}-tree .#{$ns}-icon {
+    color: $pt-icon-color;
+  }
+}

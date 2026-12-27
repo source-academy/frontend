@@ -10,6 +10,7 @@ test('Application renders correctly', () => {
   const store = mockInitialStore({
     session: {
       name: 'Bob',
+      initialized: true,
     },
   });
 

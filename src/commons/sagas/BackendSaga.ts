@@ -65,6 +65,7 @@ import {
   getUser,
   getUserCourseRegistrations,
   handleResponseError,
+  pauseUser,
   postAcknowledgeNotifications,
   postAnswer,
   postAssessment,
@@ -87,10 +88,13 @@ import {
   putUserRole,
   removeAssessmentConfig,
   removeUserCourseRegistration,
+  reportFocusLost,
+  reportFocusRegain,
   unpublishGrading,
   unpublishGradingAll,
   updateAssessment,
   uploadAssessment,
+  validateResumeCode,
 } from './RequestsSaga';
 import { safeTakeEvery as takeEvery } from './SafeEffects';
 
@@ -100,6 +104,8 @@ export function selectTokens() {
     refreshToken: state.session.refreshToken,
   }));
 }
+
+const selectRegistrationId = (state: OverallState) => state.session.courseRegId;
 
 function selectRouter() {
   return select((state: OverallState) => state.router);
@@ -189,40 +195,50 @@ const newBackendSagaOne = combineSagaHandlers({
      * - Thus handling navigation in <Login /> allows us to directly access the latest router via `useNavigate`.
      */
   },
-  [SessionActions.fetchUserAndCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
+  [SessionActions.fetchUserAndCourse.type]: {
+    takeLatest: function* () {
+      const tokens: Tokens = yield selectTokens();
 
-    // Note: courseRegistration, courseConfiguration and assessmentConfigurations
-    // are either all null OR all not null
-    const {
-      user,
-      courseRegistration,
-      courseConfiguration,
-      assessmentConfigurations,
-    }: {
-      user: User | null;
-      courseRegistration: CourseRegistration | null;
-      courseConfiguration: CourseConfiguration | null;
-      assessmentConfigurations: AssessmentConfiguration[] | null;
-    } = yield call(getUser, tokens);
+      // Note: courseRegistration, courseConfiguration and assessmentConfigurations
+      // are either all null OR all not null
+      const {
+        user,
+        courseRegistration,
+        courseConfiguration,
+        assessmentConfigurations,
+      }: {
+        user: User | null;
+        courseRegistration: CourseRegistration | null;
+        courseConfiguration: CourseConfiguration | null;
+        assessmentConfigurations: AssessmentConfiguration[] | null;
+      } = yield call(getUser, tokens);
 
-    if (!user) {
-      return;
-    }
+      const current: Tokens = yield selectTokens();
+      if (!current.refreshToken) {
+        return;
+      }
+      if (!user) {
+        yield put(actions.finishSessionRefresh('failed'));
+        return;
+      }
 
-    yield put(actions.setUser(user));
+      yield put(actions.setUser(user));
 
-    // Handle case where user does not have a latest viewed course in the backend
-    // but is enrolled in some course (this happens occationally due to e.g. removal from a course)
-    if (courseConfiguration === null && user.courses.length > 0) {
-      yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
-    }
+      // Handle case where user does not have a latest viewed course in the backend
+      // but is enrolled in some course (this happens occationally due to e.g. removal from a course)
+      if (courseConfiguration === null && user.courses.length > 0) {
+        yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
+      }
 
-    if (courseRegistration && courseConfiguration && assessmentConfigurations) {
-      yield put(actions.setCourseRegistration(courseRegistration));
-      yield put(actions.setCourseConfiguration(courseConfiguration));
-      yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
-    }
+      if (courseRegistration && courseConfiguration && assessmentConfigurations) {
+        yield put(actions.setCourseRegistration(courseRegistration));
+        yield put(actions.setCourseConfiguration(courseConfiguration));
+        yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
+        yield put(actions.finishSessionRefresh('ready'));
+      } else {
+        yield put(actions.finishSessionRefresh('noCourse'));
+      }
+    },
   },
   [SessionActions.fetchCourseConfig.type]: function* () {
     const tokens: Tokens = yield selectTokens();
@@ -618,6 +634,52 @@ const newBackendSagaOne = combineSagaHandlers({
     yield call(showSuccessMessage, 'Unpublish grading successful', BRIEF_NOTIFICATION_TIMEOUT_MS);
     yield put(actions.updateGradingOverviews({ count: totalPossibleEntries, data: newOverviews }));
   },
+  [SessionActions.validateResumeCode.type]: {
+    takeLeading: function* (action) {
+      const tokens: Tokens = yield selectTokens();
+      const registrationId: number = yield select(selectRegistrationId);
+      const result: Awaited<ReturnType<typeof validateResumeCode>> = yield call(
+        validateResumeCode,
+        tokens,
+        action.payload.resumeCode,
+      );
+      if (registrationId !== (yield select(selectRegistrationId))) {
+        return;
+      }
+      if (result === 'resumed') {
+        yield put(SessionActions.setExamPaused(false));
+      } else if (result === 'rejected') {
+        yield call(showWarningMessage, 'Resume code was not accepted.');
+      } else {
+        yield call(
+          showWarningMessage,
+          'Could not confirm resume. Check your connection and try again.',
+        );
+      }
+      yield put(SessionActions.fetchUserAndCourse());
+    },
+  },
+  [SessionActions.pauseUser.type]: function* (action) {
+    const tokens: Tokens = yield selectTokens();
+    const registrationId: number = yield select(selectRegistrationId);
+    const paused: boolean = yield call(pauseUser, tokens);
+    action.payload.onComplete();
+    if (registrationId !== (yield select(selectRegistrationId))) {
+      return;
+    }
+    if (paused) {
+      yield put(SessionActions.setExamPaused(true));
+    }
+    yield put(SessionActions.fetchUserAndCourse());
+  },
+  [SessionActions.reportFocusLost.type]: function* () {
+    const tokens: Tokens = yield selectTokens();
+    yield call(reportFocusLost, tokens);
+  },
+  [SessionActions.reportFocusRegain.type]: function* () {
+    const tokens: Tokens = yield selectTokens();
+    yield call(reportFocusRegain, tokens);
+  },
   [SessionActions.submitGrading.type]: sendGrade,
   [SessionActions.submitGradingAndContinue.type]: sendGradeAndContinue,
 });
@@ -779,6 +841,21 @@ const newBackendSagaTwo = combineSagaHandlers({
       courseConfiguration: CourseConfiguration | null;
       assessmentConfigurations: AssessmentConfiguration[] | null;
     } = yield call(getLatestCourseRegistrationAndConfiguration, tokens);
+
+    if (courseConfiguration?.enableExamMode) {
+      const {
+        user,
+      }: {
+        user: User | null;
+        courseRegistration: CourseRegistration | null;
+        courseConfiguration: CourseConfiguration | null;
+        assessmentConfigurations: AssessmentConfiguration[] | null;
+      } = yield call(getUser, tokens);
+
+      if (user) {
+        yield put(actions.setUser(user));
+      }
+    }
 
     if (!courseRegistration || !courseConfiguration || !assessmentConfigurations) {
       yield call(showWarningMessage, `Failed to load course!`);

@@ -41,6 +41,7 @@ const sicpBackendUrl =
   process.env.REACT_APP_SICPJS_BACKEND_URL || 'https://sicp.sourceacademy.org/';
 const workspaceSettingsLocalStorageKey = 'workspace-settings';
 const collabSessionIdLocalStorageKey = 'playground-session-id';
+const isPreviewExamModeLocalStorageKey = 'is-preview-exam-mode';
 
 // For achievements feature (CA - Continual Assessment)
 // TODO: remove dependency of the ca levels on the env file
@@ -165,6 +166,7 @@ const Constants = {
   caFulfillmentLevel,
   featureFlags,
   conductorConfig,
+  isPreviewExamModeLocalStorageKey,
 };
 
 export default Constants;

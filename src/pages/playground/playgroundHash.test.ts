@@ -1,5 +1,7 @@
+import type { FSModule } from 'browserfs/dist/node/core/FS';
 import { describe, expect, test, vi } from 'vitest';
 
+import * as files from '../../commons/fileSystem/utils';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import { handleHash } from './playgroundHash';
 
@@ -30,4 +32,25 @@ describe('handleHash', () => {
       { languageId: 'source3', evaluatorId: undefined, isDefault: false },
     ]);
   });
+});
+
+test('cancelling a shared import restores local files and skips editor and language changes', async () => {
+  const controller = new AbortController();
+  const dispatch = vi.fn();
+  const local = { '/playground/program.js': 'draft' };
+  const fs = {} as FSModule;
+  const read = vi.spyOn(files, 'retrieveFilesInWorkspaceAsRecord').mockResolvedValue(local);
+  const write = vi
+    .spyOn(files, 'overwriteFilesInWorkspace')
+    .mockImplementationOnce(async () => controller.abort())
+    .mockResolvedValue(undefined);
+  try {
+    await handleHash('language=source4', 'playground', dispatch, fs, controller.signal);
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenLastCalledWith('playground', fs, local);
+    expect(dispatch).not.toHaveBeenCalled();
+  } finally {
+    read.mockRestore();
+    write.mockRestore();
+  }
 });

@@ -1670,6 +1670,45 @@ export const removeUserCourseRegistration = async (
 };
 
 /**
+ * POST /courses/{courseId}/resume_code
+ */
+export const validateResumeCode = async (tokens: Tokens, resumeCode: string) => {
+  const resp = await request(`${courseId()}/resume_code`, 'POST', {
+    ...tokens,
+    body: { resume_code: resumeCode },
+    returnForbidden: true,
+  });
+  if (resp?.ok) {
+    return 'resumed';
+  }
+  return resp?.status === 403 ? 'rejected' : 'unconfirmed';
+};
+
+export const pauseUser = async (tokens: Tokens): Promise<boolean> => {
+  const resp = await request(`${courseId()}/user/pause`, 'PUT', {
+    ...tokens,
+  });
+
+  return resp != null && resp.ok;
+};
+
+export const reportFocusLost = async (tokens: Tokens): Promise<boolean> => {
+  const resp = await request(`${courseId()}/user/focus/0`, 'POST', {
+    ...tokens,
+  });
+
+  return resp != null && resp.ok;
+};
+
+export const reportFocusRegain = async (tokens: Tokens): Promise<boolean> => {
+  const resp = await request(`${courseId()}/user/focus/1`, 'POST', {
+    ...tokens,
+  });
+
+  return resp != null && resp.ok;
+};
+
+/**
  * GET /devices
  */
 export async function fetchDevices(tokens: Tokens): Promise<Device | null> {

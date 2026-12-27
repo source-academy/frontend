@@ -1,6 +1,6 @@
 import type { SearchData, TrieNode } from './types';
 
-function autocomplete(prefix: string, trie: TrieNode, n: number = 25): string[] {
+function autocomplete<T>(prefix: string, trie: TrieNode<T>, n: number = 25): string[] {
   let node = trie;
   for (const ch of prefix) {
     if (!node.children[ch]) {
@@ -9,7 +9,7 @@ function autocomplete(prefix: string, trie: TrieNode, n: number = 25): string[] 
     node = node.children[ch];
   }
   const result: string[] = [];
-  const queue: TrieNode[] = [node];
+  const queue: TrieNode<T>[] = [node];
   while (queue.length > 0 && result.length < n) {
     const currNode = queue.shift()!;
     if (currNode.value.length > 0) {
@@ -22,7 +22,7 @@ function autocomplete(prefix: string, trie: TrieNode, n: number = 25): string[] 
   return result;
 }
 
-export function search(keyStr: string, trie: TrieNode) {
+export function search<T>(keyStr: string, trie: TrieNode<T>): T[] {
   let node = trie;
   for (const ch of keyStr) {
     if (!node?.children?.[ch]) {
