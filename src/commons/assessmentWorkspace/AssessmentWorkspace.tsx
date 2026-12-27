@@ -149,6 +149,7 @@ function AssessmentWorkspace({
     currentQuestion: storedQuestionId,
     versionHistory,
     saveStatus,
+    programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
 
   const [showOverlay, setShowOverlay] = useState(
@@ -1055,6 +1056,7 @@ It is safe to close this window.`}
           removeEditorTabByIndex: editorContainerHandlers.removeEditorTabByIndex,
           editorTabs: editorTabs.map(convertEditorTabStateToProps),
           editorSessionId: '',
+          programPrepend: programPrependValue,
           sessionDetails: null,
           handleEditorEval: handleEval,
           handleEditorValueChange: handleEditorValueChange,
