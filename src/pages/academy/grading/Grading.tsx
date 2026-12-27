@@ -1,27 +1,30 @@
 import { Button, Icon, NonIdealState, Position, Spinner, SpinnerSize } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import SessionActions from 'src/commons/application/actions/SessionActions';
 import { Role } from 'src/commons/application/ApplicationTypes';
-import GradingFlex from 'src/commons/grading/GradingFlex';
 import GradingText from 'src/commons/grading/GradingText';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { useSession } from 'src/commons/hooks/useSession';
 import { getAllGradingOverviews } from 'src/commons/sagas/RequestsSaga';
-import SimpleDropdown from 'src/commons/SimpleDropdown';
-import { useAppDispatch, useAppSelector, useSession } from 'src/commons/utils/Hooks';
-import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
+import SimpleDropdown from 'src/commons/ui/SimpleDropdown';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
-import type { GradingOverview } from 'src/features/grading/GradingTypes';
+import { GRADING_PAGE_SIZES } from 'src/features/grading/gradingTableParams';
+import type { ColumnFilter, GradingOverview } from 'src/features/grading/GradingTypes';
 import {
+  convertFilterToBackendParams,
   exportGradingCSV,
   paginationToBackendParams,
   unpublishedToBackendParams,
 } from 'src/features/grading/GradingUtils';
 
-import ContentDisplay from '../../../commons/ContentDisplay';
+import ContentDisplay from '../../../commons/ui/ContentDisplay';
+import Flex from '../../../commons/ui/Flex';
 import { convertParamToInt } from '../../../commons/utils/ParamParseHelper';
+import { useGradingOverviewsQuery } from '../../../features/grading/hooks/useGradingOverviewsQuery';
 import GradingSubmissionsTable from './subcomponents/GradingSubmissionsTable';
 import GradingWorkspace from './subcomponents/GradingWorkspace';
+import { useGradingTableParams } from './useGradingTableParams';
 
 const groupOptions = [
   { value: true, label: 'my groups' },
@@ -33,81 +36,62 @@ const showOptions = [
   { value: true, label: 'all' },
 ];
 
-const pageSizeOptions = [
-  { value: 10, label: '10' },
-  { value: 15, label: '15' },
-  { value: 25, label: '25' },
-  { value: 50, label: '50' },
-];
+const pageSizeOptions = GRADING_PAGE_SIZES.map(size => ({ value: size, label: String(size) }));
 
 function Grading() {
-  const { courseId, gradingOverviews, role, group } = useSession();
+  const { courseId, role, group } = useSession();
   const params = useParams<{ submissionId: string; questionId: string }>();
 
   const isAdmin = role === Role.Admin;
-  const [showUserGroups, setShowUserGroups] = useState(!isAdmin && group !== null);
+  const defaultShowUserGroups = !isAdmin && group !== null;
 
-  const [pageSize, setPageSize] = useState(10);
-  const [showAllSubmissions, setShowAllSubmissions] = useState(false);
-  const [refreshQueryData, setRefreshQueryData] = useState({ page: 1, filterParams: {} });
-  const [refreshQueried, setRefreshQueried] = useState(false); // for callback (immediately becomes false)
+  const tableParams = useGradingTableParams();
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    showAllSubmissions,
+    setShowAllSubmissions,
+    sort,
+    columnFilters,
+  } = tableParams;
+  const showUserGroups = tableParams.showUserGroups ?? defaultShowUserGroups;
+  const setShowUserGroups = (value: boolean) =>
+    tableParams.setShowUserGroups(value === defaultShowUserGroups ? undefined : value);
+  // Text typed into the floating filters of the table
+  const [cellFilters, setCellFilters] = useState<ColumnFilter[]>([]);
   const [animateRefresh, setAnimateRefresh] = useState(false); // for animation (becomes false on animation end)
-  const [submissions, setSubmissions] = useState<GradingOverview[]>([]);
 
-  const dispatch = useAppDispatch();
-  const allColsSortStates = useAppSelector(state => state.workspaces.grading.allColsSortStates);
-  const hasLoadedBefore = useAppSelector(state => state.workspaces.grading.hasLoadedBefore);
-  const requestCounter = useAppSelector(state => state.workspaces.grading.requestCounter);
   const accessToken = useAppSelector(state => state.session.accessToken);
   const refreshToken = useAppSelector(state => state.session.refreshToken);
 
-  const isLoading = useMemo(() => requestCounter > 0, [requestCounter]);
-
-  const updateGradingOverviewsCallback = useCallback(
-    (page: number, filterParams: object) => {
-      setRefreshQueryData({ page, filterParams });
-      dispatch(WorkspaceActions.setGradingHasLoadedBefore());
-      dispatch(WorkspaceActions.increaseRequestCounter());
-      dispatch(
-        SessionActions.fetchGradingOverviews(
-          showUserGroups,
-          unpublishedToBackendParams(showAllSubmissions),
-          paginationToBackendParams(page, pageSize),
-          filterParams,
-          allColsSortStates,
-        ),
-      );
-    },
-    [dispatch, showUserGroups, showAllSubmissions, pageSize, allColsSortStates],
+  // Converts the filters into backend query parameters.
+  const filterParams = useMemo(
+    () =>
+      Object.assign({}, ...[...columnFilters, ...cellFilters].map(convertFilterToBackendParams)),
+    [columnFilters, cellFilters],
   );
 
-  useEffect(() => {
-    if (refreshQueried) {
-      dispatch(WorkspaceActions.increaseRequestCounter());
-      dispatch(
-        SessionActions.fetchGradingOverviews(
-          showUserGroups,
-          unpublishedToBackendParams(showAllSubmissions),
-          paginationToBackendParams(refreshQueryData.page, pageSize),
-          refreshQueryData.filterParams,
-          allColsSortStates,
-        ),
-      );
-      setRefreshQueried(false);
-    }
-  }, [
-    dispatch,
-    showUserGroups,
-    showAllSubmissions,
-    pageSize,
-    allColsSortStates,
-    refreshQueried,
-    refreshQueryData,
-  ]);
+  const {
+    overviews: gradingOverviews,
+    isError,
+    isFetching,
+    refetch,
+  } = useGradingOverviewsQuery(
+    {
+      group: showUserGroups,
+      publishedFilter: unpublishedToBackendParams(showAllSubmissions),
+      pageParams: paginationToBackendParams(page, pageSize),
+      filterParams,
+      sortedBy: { sortBy: sort?.sortBy ?? '', sortDirection: sort?.direction ?? '' },
+    },
+    params.submissionId === undefined,
+  );
 
-  useEffect(() => {
-    setSubmissions(
-      gradingOverviews?.data?.map(e =>
+  const submissions = useMemo<GradingOverview[]>(
+    () =>
+      gradingOverviews?.data.map(e =>
         !e.studentName
           ? {
               ...e,
@@ -117,9 +101,16 @@ function Grading() {
             }
           : e,
       ) ?? [],
-    );
-    dispatch(WorkspaceActions.decreaseRequestCounter());
-  }, [gradingOverviews, dispatch]);
+    [gradingOverviews],
+  );
+
+  const isPastLastPage =
+    !isFetching && gradingOverviews?.data.length === 0 && gradingOverviews.count > 0;
+  useEffect(() => {
+    if (isPastLastPage) {
+      setPage(0);
+    }
+  }, [isPastLastPage, setPage]);
 
   // If submissionId or questionId is defined but not numeric, redirect back to the Grading overviews page
   if (
@@ -139,28 +130,31 @@ function Grading() {
   }
 
   /* Display either a loading screen or a table with overviews. */
-  const loadingDisplay = (
-    <NonIdealState
-      className="Grading"
-      description="Fetching submissions..."
-      icon={<Spinner size={SpinnerSize.LARGE} />}
-    />
-  );
+  const loadingDisplay =
+    isError && !isFetching ? (
+      <NonIdealState
+        className="Grading"
+        description="Could not fetch the submissions."
+        icon={IconNames.ERROR}
+        action={<Button onClick={() => refetch()}>Retry</Button>}
+      />
+    ) : (
+      <NonIdealState
+        className="Grading"
+        description="Fetching submissions..."
+        icon={<Spinner size={SpinnerSize.LARGE} />}
+      />
+    );
 
   return (
     <ContentDisplay
-      loadContentDispatch={() => {
-        if (!hasLoadedBefore) {
-          dispatch(SessionActions.fetchGradingOverviews(showUserGroups));
-        }
-      }}
       display={
-        gradingOverviews?.data === undefined ? (
+        gradingOverviews === undefined ? (
           loadingDisplay
         ) : (
           <div className="grading-table-wrapper">
-            <GradingFlex justifyContent="space-between">
-              <GradingFlex justifyContent="flex-start" style={{ columnGap: '1.5rem' }}>
+            <Flex justifyContent="space-between">
+              <Flex justifyContent="flex-start" style={{ columnGap: '1.5rem' }}>
                 <GradingText style={{ fontSize: '1.125rem', opacity: 0.9 }}>
                   Submissions
                 </GradingText>
@@ -178,12 +172,9 @@ function Grading() {
                 >
                   Export to CSV
                 </Button>
-              </GradingFlex>
-            </GradingFlex>
-            <GradingFlex
-              justifyContent="flex-start"
-              style={{ columnGap: '0.5rem', marginTop: '0.5rem' }}
-            >
+              </Flex>
+            </Flex>
+            <Flex justifyContent="flex-start" style={{ columnGap: '0.5rem', marginTop: '0.5rem' }}>
               <GradingText>Viewing</GradingText>
               <SimpleDropdown
                 options={showOptions}
@@ -213,22 +204,23 @@ function Grading() {
                 className={animateRefresh ? 'grading-refresh-loop' : ''}
                 variant="minimal"
                 style={{ padding: 0 }}
-                onClick={e => {
-                  setRefreshQueried(true);
+                onClick={() => {
+                  refetch();
                   setAnimateRefresh(true);
                 }}
                 onAnimationEnd={e => setAnimateRefresh(false)}
-                disabled={isLoading}
+                disabled={isFetching}
               >
                 <Icon htmlTitle="Refresh" icon={IconNames.REFRESH} />
               </Button>
-            </GradingFlex>
+            </Flex>
             <GradingSubmissionsTable
               showAllSubmissions={showAllSubmissions}
               totalRows={gradingOverviews.count}
               pageSize={pageSize}
               submissions={submissions}
-              updateEntries={updateGradingOverviewsCallback}
+              isLoading={isFetching}
+              onCellFiltersChange={setCellFilters}
             />
           </div>
         )

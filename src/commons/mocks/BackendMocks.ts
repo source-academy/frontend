@@ -2,31 +2,16 @@ import type { SagaIterator } from 'redux-saga';
 import { call, put, select, takeEvery } from 'redux-saga/effects';
 import DashboardActions from 'src/features/dashboard/DashboardActions';
 
-import type {
-  GradingOverviews,
-  GradingQuery,
-  GradingQuestion,
-} from '../../features/grading/GradingTypes';
-import { SortStates } from '../../features/grading/GradingTypes';
+import type { GradingQuery, GradingQuestion } from '../../features/grading/GradingTypes';
 import SessionActions from '../application/actions/SessionActions';
-import {
-  type OverallState,
-  Role,
-  type SALanguage,
-  styliseSublanguage,
-  SupportedLanguage,
-} from '../application/ApplicationTypes';
+import { type OverallState, Role } from '../application/ApplicationTypes';
 import type { AdminPanelCourseRegistration, Tokens } from '../application/types/SessionTypes';
 import {
   type AssessmentOverview,
   AssessmentStatuses,
-  ProgressStatuses,
   type Question,
 } from '../assessment/AssessmentTypes';
-import type {
-  Notification,
-  NotificationFilterFunction,
-} from '../notificationBadge/NotificationBadgeTypes';
+import type { Notification, NotificationFilterFunction } from '../notifications/NotificationTypes';
 import { routerNavigate } from '../sagas/BackendSaga';
 import { actions } from '../utils/ActionsHelper';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
@@ -36,7 +21,7 @@ import {
   mockAssessmentOverviews,
   mockAssessments,
 } from './AssessmentMocks';
-import { mockFetchGrading, mockFetchGradingOverview, mockGradingSummary } from './GradingMocks';
+import { mockFetchGrading, mockGradingSummary } from './GradingMocks';
 import {
   mockBulkUploadTeam,
   mockCreateTeam,
@@ -76,22 +61,10 @@ export function* mockBackendSaga(): SagaIterator {
     const courseRegistration = { ...mockCourseRegistrations[0] };
     const courseConfiguration = { ...mockCourseConfigurations[0] };
     const assessmentConfigurations = [...mockAssessmentConfigurations[0]];
-    const sublanguage: SALanguage = {
-      chapter: courseConfiguration.sourceChapter,
-      variant: courseConfiguration.sourceVariant,
-      displayName: styliseSublanguage(
-        courseConfiguration.sourceChapter,
-        courseConfiguration.sourceVariant,
-      ),
-      mainLanguage: SupportedLanguage.JAVASCRIPT,
-      supports: {},
-    };
-
     yield put(actions.setUser(user));
     yield put(actions.setCourseRegistration(courseRegistration));
     yield put(actions.setCourseConfiguration(courseConfiguration));
     yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
-    yield put(actions.updateSublanguage(sublanguage));
   };
 
   yield takeEvery(SessionActions.fetchUserAndCourse.type, mockGetUserAndCourse);
@@ -101,19 +74,13 @@ export function* mockBackendSaga(): SagaIterator {
     yield put(actions.setCourseConfiguration(courseConfiguration));
   });
 
-  // Mirrors BackendSaga's changeSublanguage handler (Ground Control's "Default language"
+  // Mirrors BackendSaga's changeDefaultLanguage handler (Ground Control's "Default language"
   // selector), minus the network round-trip - lets that control be exercised against the mock
   // backend instead of silently no-oping.
   yield takeEvery(
-    WorkspaceActions.changeSublanguage.type,
-    function* (action: ReturnType<typeof WorkspaceActions.changeSublanguage>) {
-      const { sublang } = action.payload;
-      yield put(
-        actions.setCourseConfiguration({
-          sourceChapter: sublang.chapter,
-          sourceVariant: sublang.variant,
-        }),
-      );
+    WorkspaceActions.changeDefaultLanguage.type,
+    function* (action: ReturnType<typeof WorkspaceActions.changeDefaultLanguage>) {
+      yield put(actions.setCourseConfiguration({ sourceChapter: action.payload.sourceChapter }));
       yield call(showSuccessMessage, 'Updated successfully!', 1000);
     },
   );
@@ -177,36 +144,6 @@ export function* mockBackendSaga(): SagaIterator {
 
       yield call(showSuccessMessage, 'Submitted!', 2000);
       return yield put(actions.updateAssessmentOverviews(newOverviews));
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.fetchGradingOverviews.type,
-    function* (action: ReturnType<typeof actions.fetchGradingOverviews>): any {
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const { filterToGroup, pageParams, filterParams, allColsSortStates } = action.payload;
-      const sortedBy = {
-        sortBy: allColsSortStates.sortBy,
-        sortDirection: '',
-      };
-
-      Object.keys(allColsSortStates.currentState).forEach(key => {
-        if (allColsSortStates.sortBy === key && key) {
-          if (allColsSortStates.currentState[key] !== SortStates.NONE) {
-            sortedBy.sortDirection = allColsSortStates.currentState[key];
-          } else {
-            sortedBy.sortBy = '';
-            sortedBy.sortDirection = '';
-          }
-        }
-      });
-
-      const gradingOverviews = yield call(() =>
-        mockFetchGradingOverview(accessToken, filterToGroup, pageParams, filterParams, sortedBy),
-      );
-      if (gradingOverviews !== null) {
-        yield put(actions.updateGradingOverviews(gradingOverviews));
-      }
     },
   );
 
@@ -309,37 +246,6 @@ export function* mockBackendSaga(): SagaIterator {
       if (grading !== null) {
         yield put(actions.updateGrading(submissionId, grading));
       }
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.unsubmitSubmission.type,
-    function* (action: ReturnType<typeof actions.unsubmitSubmission>) {
-      const { submissionId } = action.payload;
-      const overviews: GradingOverviews = yield select(
-        (state: OverallState) =>
-          state.session.gradingOverviews || {
-            count: 0,
-            data: [],
-          },
-      );
-      const index = overviews.data.findIndex(
-        overview =>
-          overview.submissionId === submissionId &&
-          overview.progress === ProgressStatuses.submitted,
-      );
-      if (index === -1) {
-        yield call(showWarningMessage, '400: Bad Request');
-        return;
-      }
-      const newOverviews = overviews.data.map(overview => {
-        if (overview.submissionId === submissionId) {
-          overview.progress = ProgressStatuses.attempted;
-        }
-        return overview;
-      });
-      yield call(showSuccessMessage, 'Unsubmit successful!', 1000);
-      yield put(actions.updateGradingOverviews({ ...overviews, data: newOverviews }));
     },
   );
 
@@ -450,18 +356,6 @@ export function* mockBackendSaga(): SagaIterator {
       yield put(actions.setCourseConfiguration(courseConfiguration));
       yield put(actions.setAssessmentConfigurations([...mockAssessmentConfigurations[idx]]));
       yield put(actions.setCourseRegistration({ ...mockCourseRegistrations[idx] }));
-      yield put(
-        actions.updateSublanguage({
-          chapter: courseConfiguration.sourceChapter,
-          variant: courseConfiguration.sourceVariant,
-          displayName: styliseSublanguage(
-            courseConfiguration.sourceChapter,
-            courseConfiguration.sourceVariant,
-          ),
-          mainLanguage: SupportedLanguage.JAVASCRIPT,
-          supports: {},
-        }),
-      );
       yield call(showSuccessMessage, `Switched to ${courseConfiguration.courseName}!`, 5000);
     },
   );

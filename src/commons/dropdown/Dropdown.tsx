@@ -1,13 +1,13 @@
 import { Menu, MenuItem, Popover, Position } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useAppDispatch } from 'src/commons/utils/Hooks';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useSession } from 'src/commons/hooks/useSession';
 
 import { logOut } from '../application/actions/CommonsActions';
-import ControlButton from '../ControlButton';
+import { Role } from '../application/ApplicationTypes';
 import Profile from '../profile/Profile';
-import { useSession } from '../utils/Hooks';
+import ControlButton from '../ui/ControlButton';
 import DropdownAbout from './DropdownAbout';
 import DropdownCourses from './DropdownCourses';
 import DropdownCreateCourse from './DropdownCreateCourse';
@@ -21,8 +21,6 @@ function Dropdown() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMyCoursesOpen, setIsMyCoursesOpen] = useState(false);
   const [isCreateCourseOpen, setIsCreateCourseOpen] = useState(false);
-
-  const { t } = useTranslation('commons', { keyPrefix: 'dropdown' });
 
   const { isLoggedIn, name, courses, courseId } = useSession();
   const dispatch = useAppDispatch();
@@ -46,23 +44,19 @@ function Dropdown() {
     ) : null;
 
   const myCourses = isLoggedIn ? (
-    <MenuItem
-      icon={IconNames.PROPERTIES}
-      onClick={toggleMyCoursesOpen}
-      text={t($ => $['My Courses'])}
-    />
+    <MenuItem icon={IconNames.PROPERTIES} onClick={toggleMyCoursesOpen} text={'My Courses'} />
   ) : null;
 
-  const createCourse = isLoggedIn ? (
-    <MenuItem
-      icon={IconNames.ADD}
-      onClick={toggleCreateCourseOpen}
-      text={t($ => $['Create Course'])}
-    />
+  // Shown only to admins of at least one course. Whether creating a course is allowed is still
+  // decided by the backend.
+  const canCreateCourse = isLoggedIn && courses.some(course => course.role === Role.Admin);
+
+  const createCourse = canCreateCourse ? (
+    <MenuItem icon={IconNames.ADD} onClick={toggleCreateCourseOpen} text={'Create Course'} />
   ) : null;
 
   const logout = isLoggedIn ? (
-    <MenuItem icon={IconNames.LOG_OUT} text={t($ => $['Logout'])} onClick={handleLogOut} />
+    <MenuItem icon={IconNames.LOG_OUT} text={'Logout'} onClick={handleLogOut} />
   ) : null;
 
   const menu = (
@@ -70,9 +64,9 @@ function Dropdown() {
       {profile}
       {myCourses}
       {createCourse}
-      <MenuItem icon={IconNames.COG} onClick={toggleSettingsOpen} text={t($ => $['Settings'])} />
-      <MenuItem icon={IconNames.HELP} onClick={toggleAboutOpen} text={t($ => $['About'])} />
-      <MenuItem icon={IconNames.ERROR} onClick={toggleHelpOpen} text={t($ => $['Help'])} />
+      <MenuItem icon={IconNames.COG} onClick={toggleSettingsOpen} text={'Settings'} />
+      <MenuItem icon={IconNames.HELP} onClick={toggleAboutOpen} text={'About'} />
+      <MenuItem icon={IconNames.ERROR} onClick={toggleHelpOpen} text={'Help'} />
       {logout}
     </Menu>
   );
@@ -93,7 +87,9 @@ function Dropdown() {
             courses={courses}
             courseId={courseId}
           />
-          <DropdownCreateCourse isOpen={isCreateCourseOpen} onClose={toggleCreateCourseOpen} />
+          {canCreateCourse ? (
+            <DropdownCreateCourse isOpen={isCreateCourseOpen} onClose={toggleCreateCourseOpen} />
+          ) : null}
           <Profile isOpen={isProfileOpen} onClose={toggleProfileOpen} />
         </>
       ) : null}

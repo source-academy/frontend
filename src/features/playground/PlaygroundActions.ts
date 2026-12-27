@@ -1,12 +1,13 @@
-import type { SALanguage } from 'src/commons/application/ApplicationTypes';
 import { createActions } from 'src/commons/redux/utils';
 
 import type { PersistenceFile } from '../persistence/PersistenceTypes';
+import type { ShareLinkState } from './PlaygroundTypes';
 
 const PlaygroundActions = createActions('playground', {
   generateLzString: () => ({}),
   shortenURL: (keyword: string) => keyword,
-  updateShortURL: (shortURL: string) => shortURL,
+  resetShareLink: undefined,
+  updateShareLink: (result: Extract<ShareLinkState, { status: 'ready' | 'failed' }>) => result,
   changeQueryString: (queryString: string) => queryString,
   playgroundUpdatePersistenceFile: (file?: PersistenceFile) => file,
   playgroundUpdateGitHubSaveInfo: (repoName: string, filePath: string, lastSaved: Date) => ({
@@ -14,18 +15,17 @@ const PlaygroundActions = createActions('playground', {
     filePath,
     lastSaved,
   }),
-  playgroundConfigLanguage: (languageConfig: SALanguage) => languageConfig,
 });
 
 // For compatibility with existing code (reducer)
 export const {
   generateLzString,
   shortenURL,
-  updateShortURL,
+  updateShareLink,
+  resetShareLink,
   changeQueryString,
   playgroundUpdatePersistenceFile,
   playgroundUpdateGitHubSaveInfo,
-  playgroundConfigLanguage,
 } = PlaygroundActions;
 
 // For compatibility with existing code (actions helper)

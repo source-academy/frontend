@@ -1,7 +1,6 @@
 import { Octokit } from '@octokit/rest';
-import { Chapter, Variant } from 'js-slang/dist/langs';
 
-import type { GradingOverviews, GradingQuery } from '../../../features/grading/GradingTypes';
+import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import type { Device, DeviceSession } from '../../../features/remoteExecution/RemoteExecutionTypes';
 import type { TeamFormationOverview } from '../../../features/teamFormation/TeamFormationTypes';
 import type {
@@ -9,7 +8,7 @@ import type {
   AssessmentConfiguration,
   AssessmentOverview,
 } from '../../assessment/AssessmentTypes';
-import type { Notification } from '../../notificationBadge/NotificationBadgeTypes';
+import type { Notification } from '../../notifications/NotificationTypes';
 import type { GameState, Role, Story } from '../ApplicationTypes';
 
 export type SessionState = {
@@ -49,8 +48,8 @@ export type SessionState = {
   readonly enableContestLeaderboard?: boolean;
   readonly topLeaderboardDisplay?: number;
   readonly topContestLeaderboardDisplay?: number;
-  readonly sourceChapter?: Chapter;
-  readonly sourceVariant?: Variant;
+  /** A 1-based position in the language directory (see `deriveLanguageFromChapter`). */
+  readonly sourceChapter?: number;
   readonly moduleHelpText?: string;
   readonly assetsPrefix?: string;
 
@@ -63,7 +62,6 @@ export type SessionState = {
 
   readonly assessmentOverviews?: AssessmentOverview[];
   readonly assessments: { [id: number]: Assessment };
-  readonly gradingOverviews?: GradingOverviews;
   readonly students?: User[];
   readonly teamFormationOverview?: TeamFormationOverview;
   readonly teamFormationOverviews?: TeamFormationOverview[];
@@ -119,8 +117,8 @@ export type CourseConfiguration = {
   enableContestLeaderboard: boolean;
   topLeaderboardDisplay: number;
   topContestLeaderboardDisplay: number;
-  sourceChapter: Chapter;
-  sourceVariant: Variant;
+  /** A 1-based position in the language directory (see `deriveLanguageFromChapter`). */
+  sourceChapter: number;
   moduleHelpText: string;
   assetsPrefix: string;
   llmModel?: string;

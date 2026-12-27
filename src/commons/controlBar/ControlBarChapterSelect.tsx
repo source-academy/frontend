@@ -2,54 +2,27 @@ import { Button, Menu, MenuItem } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { type ItemListRenderer, type ItemRenderer, Select } from '@blueprintjs/select';
 import type { IEvaluatorDefinition } from '@sourceacademy/language-directory/dist/types';
-import { Chapter, Variant } from 'js-slang/dist/langs';
-import { useAppDispatch } from 'src/commons/utils/Hooks';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 
-import { useConductorEnable } from '../../features/conductor/flagConductorEnable';
-import { isToolEvaluator } from '../../features/conductor/stepperTab';
+import { isToolEvaluator } from '../../features/conductor/toolEvaluators';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
-import type { SALanguage } from '../application/ApplicationTypes';
-import { useAppSelector } from '../utils/Hooks';
-import LegacyControlBarChapterSelect from './LegacyControlBarChapterSelect';
 
 type Props = {
-  handleChapterSelect?: (i: SALanguage, e?: React.SyntheticEvent<HTMLElement>) => void;
-  isFolderModeEnabled: boolean;
-  sourceChapter: Chapter;
-  sourceVariant: Variant;
   disabled?: boolean;
 };
 
-function ControlBarChapterSelect({
-  isFolderModeEnabled,
-  sourceChapter,
-  sourceVariant,
-  handleChapterSelect = () => {},
-  disabled = false,
-}: Props) {
+function ControlBarChapterSelect({ disabled = false }: Props) {
   const dispatch = useAppDispatch();
-  const directoryEnabled = useConductorEnable();
   const selectedLanguageId = useAppSelector(s => s.languageDirectory.selectedLanguageId);
   const selectedEvaluatorId = useAppSelector(s => s.languageDirectory.selectedEvaluatorId);
   const dirLanguages = useAppSelector(s => s.languageDirectory.languages);
 
-  if (!directoryEnabled) {
-    return (
-      <LegacyControlBarChapterSelect
-        isFolderModeEnabled={isFolderModeEnabled}
-        sourceChapter={sourceChapter}
-        sourceVariant={sourceVariant}
-        handleChapterSelect={handleChapterSelect}
-        disabled={disabled}
-      />
-    );
-  }
-
   const currentLanguage = dirLanguages.find(l => l.id === selectedLanguageId);
   const evaluators = currentLanguage?.evaluators ?? [];
-  // The stepper and CSE machine evaluators are hidden from the dropdown: each is reached only via its
+  // Tool evaluators (those a plugin tab belongs to) are hidden from the dropdown: each is reached only via its
   // own tab, which selects it automatically (see Playground). The button label still resolves against
-  // the full list so it shows the true current evaluator (e.g. "Stepper"/"CSE") even while that entry
+  // the full list so it shows the true current evaluator (e.g. a tool's) even while that entry
   // is unselectable.
   const selectableEvaluators = evaluators.filter(e => !isToolEvaluator(e));
   const selectedEvaluator = evaluators.find(e => e.id === selectedEvaluatorId);

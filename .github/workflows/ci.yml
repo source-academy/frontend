@@ -3,7 +3,7 @@ name: Run CI
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        commands: [tsc, "format:ci", lint, build, "test --bail=1", test-coveralls]
+        commands: [tsc, "format:ci", lint, knip, build, "test --bail=1", test-coveralls]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -31,17 +31,26 @@ jobs:
       - name: Enable corepack for Yarn
         run: corepack enable
       - name: Setup node
+        id: setup-node
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: yarn
       - name: Install dependencies
         run: yarn install --immutable
+      - name: Restore ESLint cache
+        if: matrix.commands == 'lint'
+        uses: actions/cache@v5
+        with:
+          path: .cache/eslint.json
+          key: ${{ runner.os }}-eslint-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('yarn.lock', 'eslint.config.js') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-eslint-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('yarn.lock', 'eslint.config.js') }}-
       - name: Run command
         run: yarn run ${{ matrix.commands }}
       - name: Coveralls - Upload test coverage report
         if: matrix.commands == 'test-coveralls'
-        uses: coverallsapp/github-action@master
+        uses: coverallsapp/github-action@v2
         with:
           path-to-lcov: coverage/lcov.info
           github-token: ${{ secrets.GITHUB_TOKEN }}

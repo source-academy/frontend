@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, type Mock, test, vi } from 'vitest';
 
 import Constants from '../../commons/utils/Constants';
 import { exchangeAccessCode } from '../../features/github/GitHubUtils';
-import { Component as GitHubCallback } from '../../new_routes/callback/github';
+import { Component as GitHubCallback } from '../../routes/callback/github';
 
 function renderWithLocation(element: React.ReactElement, location: string) {
   return render(
@@ -74,6 +74,20 @@ describe('nonempty client ID', () => {
       renderWithLocation(<GitHubCallback />, urlWithCode);
     });
     expect(exchangeAccessCodeMock).toBeCalledTimes(1);
+
+    await screen.findByText(
+      'Connection with server was denied, or incorrect payload received. Please try again or contact the website administrator.',
+    );
+    exchangeAccessCodeMock.mockRestore();
+  });
+
+  test('Request blocked before a response arrives renders the error', async () => {
+    const exchangeAccessCodeMock = exchangeAccessCode as Mock<typeof exchangeAccessCode>;
+    exchangeAccessCodeMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await act(async () => {
+      renderWithLocation(<GitHubCallback />, urlWithCode);
+    });
 
     await screen.findByText(
       'Connection with server was denied, or incorrect payload received. Please try again or contact the website administrator.',

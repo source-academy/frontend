@@ -4,20 +4,23 @@ import { useMediaQuery } from '@mantine/hooks';
 import { Ace } from 'ace-builds';
 import { useCallback, useEffect, useState } from 'react';
 import type { DraggableEvent } from 'react-draggable';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 
+import { tabBehaviour } from '../../features/directory/toolTabs';
 import ControlBar from '../controlBar/ControlBar';
 import EditorContainer, { type EditorContainerProps } from '../editor/EditorContainer';
 import McqChooser, { type McqChooserProps } from '../mcqChooser/McqChooser';
-import { Prompt } from '../ReactRouterPrompt';
+import NavigationPrompt from '../navigation/NavigationPrompt';
 import type { ReplProps } from '../repl/Repl';
-import type { SideBarTab } from '../sideBar/SideBar';
 import {
   type SideContentTab,
   type SideContentTabId,
   SideContentType,
 } from '../sideContent/SideContentTypes';
+import type { SideBarTab } from '../ui/sideBar/SideBar';
 import DraggableRepl from './DraggableRepl';
 import MobileKeyboard from './MobileKeyboard';
+import { mobileReplBehaviour } from './mobileReplBehaviour';
 import MobileSideContent, {
   type MobileSideContentProps,
 } from './mobileSideContent/MobileSideContent';
@@ -28,7 +31,7 @@ export type MobileWorkspaceProps = {
   mcqProps?: McqChooserProps; // Not used in Playground
   replProps: ReplProps;
   sideBarProps: {
-    tabs: SideBarTab[];
+    tabs: SideBarTab<SideContentType>[];
   };
   mobileSideContentProps: MobileSideContentProps;
 };
@@ -38,7 +41,7 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
   const isPortrait = useMediaQuery('(orientation: portrait)');
   const [draggableReplPosition, setDraggableReplPosition] = useState({ x: 0, y: 0 });
 
-  // For disabling draggable Repl when in stepper tab
+  // For disabling draggable Repl when in a tab that hides the REPL
   const [isDraggableReplDisabled, setIsDraggableReplDisabled] = useState(false);
 
   // Get rid of the focus border on blueprint components
@@ -59,6 +62,11 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
     // This effect should only trigger once during the initial rendering of the workspace
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleHideRepl = () => {
+    setDraggableReplPosition({ x: 0, y: 0 });
+    document.documentElement.style.setProperty('--mobile-repl-height', '0px');
+  };
 
   /**
    * The following effect prevents the bottom MobileSideContent tabs from floating above the
@@ -166,11 +174,7 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
     setDraggableReplPosition({ x: 0, y: offset });
   };
 
-  const handleHideRepl = () => {
-    setDraggableReplPosition({ x: 0, y: 0 });
-    document.documentElement.style.setProperty('--mobile-repl-height', '0px');
-  };
-
+  const pluginMap = useAppSelector(state => state.pluginDirectory.pluginMap);
   const handleEditorEval = props.editorContainerProps?.handleEditorEval;
   const handleTabChangeForRepl = useCallback(
     (newTabId: SideContentTabId, prevTabId: SideContentTabId) => {
@@ -179,36 +183,19 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
         handleEditorEval?.();
       }
 
-      // Show the REPL upon pressing the run tab if the previous tab is not listed below.
-      if (
-        newTabId === SideContentType.mobileEditorRun &&
-        !(
-          prevTabId === SideContentType.substVisualizer ||
-          prevTabId === SideContentType.cseMachine ||
-          prevTabId === SideContentType.autograder ||
-          prevTabId === SideContentType.testcases
-        )
-      ) {
+      const { showRepl, disableDragging } = mobileReplBehaviour(
+        newTabId,
+        prevTabId,
+        tabId => tabBehaviour(pluginMap, tabId).hidesRepl,
+      );
+      if (showRepl) {
         handleShowRepl(-300);
       } else {
         handleHideRepl();
       }
-
-      // Disable draggable REPL when on the files & stepper & cse tab.
-      if (
-        newTabId === SideContentType.folder ||
-        newTabId === SideContentType.substVisualizer ||
-        newTabId === SideContentType.cseMachine ||
-        (prevTabId === SideContentType.substVisualizer &&
-          newTabId === SideContentType.mobileEditorRun) ||
-        (prevTabId === SideContentType.cseMachine && newTabId === SideContentType.mobileEditorRun)
-      ) {
-        setIsDraggableReplDisabled(true);
-      } else {
-        setIsDraggableReplDisabled(false);
-      }
+      setIsDraggableReplDisabled(disableDragging);
     },
-    [handleEditorEval],
+    [handleEditorEval, pluginMap],
   );
 
   const onChange = props.mobileSideContentProps.onChange;
@@ -232,15 +219,12 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
       ...props.mobileSideContentProps,
       onChange: onSideContentTabChange,
       tabs: {
-        beforeDynamicTabs: [
+        leadingTabs: [
           ...sideBarTabs,
           mobileEditorTab,
-          ...(props.mobileSideContentProps.tabs?.beforeDynamicTabs ?? []),
+          ...(props.mobileSideContentProps.tabs?.leadingTabs ?? []),
         ],
-        afterDynamicTabs: [
-          ...(props.mobileSideContentProps.tabs?.afterDynamicTabs ?? []),
-          mobileRunTab,
-        ],
+        trailingTabs: [...(props.mobileSideContentProps.tabs?.trailingTabs ?? []), mobileRunTab],
       },
     };
   }, [onSideContentTabChange, props.mobileSideContentProps, sideBarTabs]);
@@ -249,7 +233,7 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
 
   return (
     <div className="workspace mobile-workspace">
-      <Prompt
+      <NavigationPrompt
         when={!!props.hasUnsavedChanges}
         message={'You have changes that may not be saved. Are you sure you want to leave?'}
       />

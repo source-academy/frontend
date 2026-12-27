@@ -10,7 +10,6 @@ import type {
   Question,
   Testcase,
 } from '../../commons/assessment/AssessmentTypes';
-import type { Notification } from '../../commons/notificationBadge/NotificationBadgeTypes';
 
 export enum ColumnFields {
   assessmentName = 'assessmentName',
@@ -65,26 +64,15 @@ export type GradingOverviews = {
   data: GradingOverview[];
 };
 
-export type GradingOverviewWithNotifications = {
-  notifications: Notification[];
-} & GradingOverview;
-
 /**
  * The information fetched before
  * grading a submission.
  */
 export type GradingAnswer = GradingQuestion[];
 
-export type AllColsSortStates = {
-  currentState: SortStateProperties;
-  sortBy: ColumnFieldsKeys | '';
-};
-
 export type ColumnFiltersState = ColumnFilter[];
 
 export type ColumnFilter = { id: string; value: unknown };
-
-export type GradingColumnVisibility = ColumnFieldsKeys[];
 
 export type GradingAssessment = {
   coverPicture: string;
@@ -114,21 +102,6 @@ export enum ColumnName {
   actionsIndex = 'Actions',
 }
 
-export type ColumnNameKeys = keyof typeof ColumnName;
-
-export type SortStateProperties = {
-  assessmentName: SortStates;
-  assessmentType: SortStates;
-  studentName: SortStates;
-  studentUsername: SortStates;
-  groupName: SortStates;
-  progressStatus: SortStates;
-  xp: SortStates;
-  actionsIndex: SortStates;
-};
-
-export type SortStatePropertiesTypes = keyof SortStateProperties;
-
 export type IGradingTableRow = {
   assessmentName: string;
   assessmentType: string;
@@ -151,7 +124,6 @@ export type IGradingTableProperties = {
   pagination: boolean;
   suppressMenuHide: boolean;
   suppressPaginationPanel: boolean;
-  suppressRowClickSelection: boolean;
 };
 
 /**
@@ -209,4 +181,12 @@ type Answer = {
   maxXp: number;
   solutionTemplate?: string;
   choices?: MCQChoice[];
+};
+
+export type GradingOverviewsParams = {
+  group: boolean;
+  publishedFilter: Record<string, any>;
+  pageParams: { offset: number; pageSize: number };
+  filterParams: Record<string, any>;
+  sortedBy: { sortBy: string; sortDirection: string };
 };

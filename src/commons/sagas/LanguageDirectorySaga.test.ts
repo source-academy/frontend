@@ -4,7 +4,8 @@ import { describe, test } from 'vitest';
 
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import SessionActions from '../application/actions/SessionActions';
-import { defaultLanguageDirectory } from '../application/ApplicationTypes';
+import { defaultEditorValue, defaultLanguageDirectory } from '../application/ApplicationTypes';
+import WorkspaceActions from '../workspace/WorkspaceActions';
 import { languageDirectoryHandlers } from './LanguageDirectorySaga';
 
 function makeMockLanguageDefinition(id: string, evaluatorIds: string[]): ILanguageDefinition {
@@ -26,14 +27,11 @@ const languages = [
   makeMockLanguageDefinition('python3', ['python3Py2js']),
 ];
 
-const conductorEnabledFlags = { modifiedFlags: { 'conductor.enable': true } };
-
 describe('setLanguages', () => {
-  test('selects the course-configured default language, derived from sourceChapter, when Conductor is enabled', () => {
+  test('selects the course-configured default language, derived from sourceChapter', () => {
     return expectSaga(languageDirectoryHandlers)
       .withState({
         session: { sourceChapter: 2 },
-        featureFlags: conductorEnabledFlags,
         // A dispatched action's reducer runs before the saga middleware sees it, so by the time
         // this handler's `select` executes, `state.languageDirectory.languages` already reflects
         // the action being dispatched below - mirror that here rather than leaving it empty.
@@ -48,19 +46,6 @@ describe('setLanguages', () => {
     return expectSaga(languageDirectoryHandlers)
       .withState({
         session: {},
-        featureFlags: conductorEnabledFlags,
-        languageDirectory: { ...defaultLanguageDirectory, languages },
-      })
-      .put(LanguageDirectoryActions.setSelectedLanguage('python1', undefined, true))
-      .dispatch(LanguageDirectoryActions.setLanguages(languages))
-      .silentRun();
-  });
-
-  test('falls back to the first directory entry when Conductor is disabled', () => {
-    return expectSaga(languageDirectoryHandlers)
-      .withState({
-        session: { sourceChapter: 2 },
-        featureFlags: { modifiedFlags: { 'conductor.enable': false } },
         languageDirectory: { ...defaultLanguageDirectory, languages },
       })
       .put(LanguageDirectoryActions.setSelectedLanguage('python1', undefined, true))
@@ -72,7 +57,6 @@ describe('setLanguages', () => {
     return expectSaga(languageDirectoryHandlers)
       .withState({
         session: { sourceChapter: 2 },
-        featureFlags: conductorEnabledFlags,
         languageDirectory: {
           ...defaultLanguageDirectory,
           languages,
@@ -93,7 +77,6 @@ describe('setCourseConfiguration', () => {
         // The session reducer runs before the saga sees this dispatch, so sourceChapter already
         // reflects the setCourseConfiguration payload below by the time this handler's `select` runs.
         session: { sourceChapter: 2 },
-        featureFlags: conductorEnabledFlags,
         languageDirectory: {
           ...defaultLanguageDirectory,
           languages,
@@ -113,7 +96,6 @@ describe('setCourseConfiguration', () => {
     return expectSaga(languageDirectoryHandlers)
       .withState({
         session: { sourceChapter: 99 },
-        featureFlags: conductorEnabledFlags,
         languageDirectory: {
           ...defaultLanguageDirectory,
           languages,
@@ -130,7 +112,6 @@ describe('setCourseConfiguration', () => {
     return expectSaga(languageDirectoryHandlers)
       .withState({
         session: {},
-        featureFlags: conductorEnabledFlags,
         languageDirectory: {
           ...defaultLanguageDirectory,
           languages,
@@ -147,11 +128,92 @@ describe('setCourseConfiguration', () => {
     return expectSaga(languageDirectoryHandlers)
       .withState({
         session: {},
-        featureFlags: conductorEnabledFlags,
         languageDirectory: defaultLanguageDirectory,
       })
       .not.put.actionType(LanguageDirectoryActions.setSelectedLanguage.type)
       .dispatch(SessionActions.setCourseConfiguration({ sourceChapter: 2 } as any))
+      .silentRun();
+  });
+});
+
+describe('setSelectedEvaluator: the default program', () => {
+  const withDefaults: ILanguageDefinition[] = [
+    { ...makeMockLanguageDefinition('python1', ['python1Py2js']), defaultProgram: '# python\n' },
+    { ...makeMockLanguageDefinition('source1', ['source1Default']), defaultProgram: '// source\n' },
+  ];
+
+  const stateSelecting = (selectedLanguageId: string, editorValue: string) => ({
+    session: { sourceChapter: 1 },
+    languageDirectory: {
+      ...defaultLanguageDirectory,
+      languages: withDefaults,
+      languageMap: Object.fromEntries(withDefaults.map(l => [l.id, l])),
+      selectedLanguageId,
+      selectedEvaluatorId: withDefaults.find(l => l.id === selectedLanguageId)!.evaluators[0].id,
+    },
+    workspaces: { playground: { activeEditorTabIndex: 0, editorTabs: [{ value: editorValue }] } },
+  });
+
+  test("replaces another language's default, not just the pristine one", () => {
+    // The guard used to compare only against `defaultEditorValue`, so once any language's own
+    // default was in the editor the swap stopped matching — switching Python -> Source left a
+    // `#` comment sitting in a JavaScript editor.
+    return expectSaga(languageDirectoryHandlers)
+      .withState(stateSelecting('source1', '# python\n'))
+      .put(WorkspaceActions.updateEditorValue('playground', 0, '// source\n'))
+      .dispatch(LanguageDirectoryActions.setSelectedEvaluator('source1Default'))
+      .silentRun();
+  });
+
+  test('still replaces the pristine default', () => {
+    return expectSaga(languageDirectoryHandlers)
+      .withState(stateSelecting('source1', defaultEditorValue))
+      .put(WorkspaceActions.updateEditorValue('playground', 0, '// source\n'))
+      .dispatch(LanguageDirectoryActions.setSelectedEvaluator('source1Default'))
+      .silentRun();
+  });
+
+  test('never clobbers code the student has written', () => {
+    return expectSaga(languageDirectoryHandlers)
+      .withState(stateSelecting('source1', 'const x = 1;'))
+      .not.put(WorkspaceActions.updateEditorValue('playground', 0, '// source\n'))
+      .dispatch(LanguageDirectoryActions.setSelectedEvaluator('source1Default'))
+      .silentRun();
+  });
+});
+
+describe('setSelectedLanguage: a language that was renamed', () => {
+  const renamed = [
+    {
+      ...makeMockLanguageDefinition('javascript4', ['javascript4Default', 'javascript4Stepper']),
+      legacyIds: ['source4'],
+    } as ILanguageDefinition,
+  ];
+
+  const state = {
+    session: { sourceChapter: 1 },
+    languageDirectory: {
+      ...defaultLanguageDirectory,
+      languages: renamed,
+      languageMap: Object.fromEntries(renamed.map(l => [l.id, l])),
+      selectedLanguageId: 'javascript4',
+    },
+    workspaces: { playground: { activeEditorTabIndex: 0, editorTabs: [{ value: '' }] } },
+  };
+
+  test('keeps the evaluator that the legacy id names, when it is not the first one', () => {
+    return expectSaga(languageDirectoryHandlers)
+      .withState(state)
+      .put(LanguageDirectoryActions.setSelectedEvaluator('javascript4Stepper'))
+      .dispatch(LanguageDirectoryActions.setSelectedLanguage('source4', 'source4Stepper'))
+      .silentRun();
+  });
+
+  test('falls back on the first evaluator when the legacy id names none of them', () => {
+    return expectSaga(languageDirectoryHandlers)
+      .withState(state)
+      .put(LanguageDirectoryActions.setSelectedEvaluator('javascript4Default'))
+      .dispatch(LanguageDirectoryActions.setSelectedLanguage('source4', 'source4Gone'))
       .silentRun();
   });
 });

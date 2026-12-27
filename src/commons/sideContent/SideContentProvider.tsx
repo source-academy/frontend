@@ -1,19 +1,17 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { getTabId, useSideContent } from './SideContentHelper';
+import { combineAllTabs, getTabId, useSideContent } from './SideContentHelper';
 import sideContentManager from './SideContentManager';
 import type {
   ChangeTabsCallback,
+  PredefinedTabs,
   SideContentLocation,
   SideContentTab,
   SideContentTabId,
 } from './SideContentTypes';
 
-type SideContentProviderProps = {
-  tabs?: {
-    beforeDynamicTabs: SideContentTab[];
-    afterDynamicTabs: SideContentTab[];
-  };
+type Props = {
+  tabs?: PredefinedTabs;
   children: (args: {
     tabs: SideContentTab[];
     alerts: string[];
@@ -45,15 +43,15 @@ type SideContentProviderProps = {
  *
  * If not, the component, will automatically handle dispatching events to the Redux store
  */
-export default function SideContentProvider({
+function SideContentProvider({
   tabs,
   defaultTab,
   children,
   onChange,
   selectedTab: propsSelectedTab,
   workspaceLocation,
-}: SideContentProviderProps) {
-  const { alerts, height, dynamicTabs, setSelectedTab, selectedTab } = useSideContent(
+}: Props) {
+  const { alerts, height, setSelectedTab, selectedTab } = useSideContent(
     workspaceLocation,
     defaultTab,
   );
@@ -61,16 +59,8 @@ export default function SideContentProvider({
     sideContentManager.getTabs(workspaceLocation),
   );
 
-  const combinedTabs = tabs
-    ? [...tabs.beforeDynamicTabs, ...dynamicTabs, ...serviceTabs, ...tabs.afterDynamicTabs]
-    : [...dynamicTabs, ...serviceTabs];
+  const combinedTabs = tabs ? combineAllTabs(tabs, serviceTabs) : serviceTabs;
 
-  // De-duplicate by rendered tab id (the same key React/Blueprint use), keeping the first occurrence.
-  // A statically-provided tab may share an id with a dynamically-registered service tab — e.g. the
-  // Stepper tab, which the Playground provides as a placeholder so it is always visible for a stepping
-  // language, while the conductor's web plugin registers the live one once its evaluator is selected.
-  // Ordering the service tabs before the placeholder lets the live tab win in the same slot, so the
-  // tab neither disappears nor duplicates as the evaluator loads.
   const seenTabIds = new Set<string>();
   const allTabs = combinedTabs.filter(tab => {
     const id = getTabId(tab);
@@ -102,3 +92,5 @@ export default function SideContentProvider({
     height,
   });
 }
+
+export default SideContentProvider;

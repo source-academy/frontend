@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { InjectManifest } from '@aaroon/workbox-rspack-plugin';
-import { defineConfig, loadEnv } from '@rsbuild/core';
+import { defineConfig, loadEnv, rspack } from '@rsbuild/core';
 import { pluginEslint } from '@rsbuild/plugin-eslint';
 import { pluginNodePolyfill } from '@rsbuild/plugin-node-polyfill';
 import { pluginReact } from '@rsbuild/plugin-react';
@@ -19,13 +19,6 @@ export default defineConfig({
       'blueprintjs-icons': {
         test: /[\\/]node_modules[\\/]@blueprintjs[\\/]icons[\\/]/,
         name: 'blueprintjs-icons',
-        chunks: 'all',
-        enforce: true,
-      },
-      // Split js-slang's ts-morph dependency into a separate chunk to avoid bloating the main bundle with ts-morph's large TypeScript compiler dependency.
-      'ts-morph': {
-        test: /[\\/]node_modules[\\/]@ts-morph[\\/]/,
-        name: 'ts-morph',
         chunks: 'all',
         enforce: true,
       },
@@ -108,37 +101,21 @@ export default defineConfig({
       // };
       // config.output.webassemblyModuleFilename = 'static/[hash].module.wasm';
 
-      config.ignoreWarnings = [
-        (warning: any) => {
-          // Ignore the warnings that occur because js-slang uses dynamic imports
-          // to load Source modules
-          const moduleName = warning.moduleDescriptor?.name;
-          if (!moduleName) {
-            return false;
-          }
-
-          if (!/js-slang\/dist\/modules\/loader\/loaders.js/.test(moduleName)) {
-            return false;
-          }
-          return /Critical dependency: the request of a dependency is an expression/.test(
-            warning.message,
-          );
-        },
-      ];
-
       config.plugins = [
         ...config.plugins,
+        // `ace-builds/esm-resolver` (see src/commons/editor/ace/loadAceModules.ts) lets Ace load any
+        // of its modes on demand. Leave out what Source Academy does not use: web workers (5.5 MB;
+        // the editor does not run them) and snippet files.
+        new rspack.IgnorePlugin({
+          resourceRegExp: /^\.\/src-noconflict\/(worker-|snippets\/)/,
+          contextRegExp: /ace-builds$/,
+        }),
         new InjectManifest({
           swSrc: './src/service-worker.ts',
           swDest: 'service-worker.js',
           maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         }),
       ];
-
-      // Workaround to suppress warnings caused by ts-morph in js-slang
-      if (config.module) {
-        config.module.noParse = /node_modules\/@ts-morph\/common\/dist\/typescript\.js$/;
-      }
 
       return config;
     },

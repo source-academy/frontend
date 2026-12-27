@@ -1,7 +1,7 @@
 import type { ITabService, Tab } from '@sourceacademy/common-tabs';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { store } from '../../pages/createStore';
+import { store } from '../application/store';
 import { visitSideContent } from './SideContentActions';
 import { type SideContentLocation, type SideContentTab, SideContentType } from './SideContentTypes';
 
@@ -88,6 +88,10 @@ export class TabService implements ITabService {
       return this.emptyTabs;
     }
     return this.visibleTabs;
+  }
+
+  getWorkspaceLocation(): SideContentLocation {
+    return this.workspaceLocation;
   }
 
   setWorkspaceLocation(workspaceLocation: SideContentLocation): void {

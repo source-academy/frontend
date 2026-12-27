@@ -1,14 +1,15 @@
+import '../editor/ace/loadAceModules';
+import '../editor/ace/sourceTheme';
+
 import { Classes } from '@blueprintjs/core';
 import { Ace } from 'ace-builds';
 import classNames from 'classnames';
-import { Chapter, Variant } from 'js-slang/dist/langs';
 import { useEffect, useRef } from 'react';
 import AceEditor from 'react-ace';
-import ReactAce from 'react-ace/lib/ace';
+import { useResponsive } from 'src/commons/hooks/useResponsive';
 
-import { ExternalLibraryName } from '../application/types/ExternalTypes';
-import { getModeString, selectMode } from '../utils/AceHelper';
-import { useResponsive } from '../utils/Hooks';
+import { useActiveAceMode } from '../editor/useActiveAceMode';
+import { browseHistoryOrMove } from './replHistoryNavigation';
 // source mode and chapter imported in Editor.tsx
 
 export type ReplInputProps = {
@@ -19,9 +20,8 @@ export type ReplInputProps = {
   onFocus?: (editor: Ace.Editor) => void;
   onBlur?: () => void;
   replValue: string;
-  sourceChapter: Chapter;
-  sourceVariant: Variant;
-  externalLibrary: ExternalLibraryName;
+  /** Where in the history the input is browsing, or null if it is not. */
+  browseIndex: number | null;
   disableScrolling?: boolean;
   replButtons: Array<React.ReactElement | null>;
 };
@@ -29,13 +29,24 @@ export type ReplInputProps = {
 export function ReplInput(props: ReplInputProps) {
   const { onFocus, onBlur } = props;
 
-  const replInput = useRef<ReactAce>(null);
+  const replInput = useRef<AceEditor>(null);
   const replInputBottom = useRef<HTMLDivElement>(null);
 
   const { isDesktopBreakpoint } = useResponsive();
 
-  const execBrowseHistoryDown: () => void = props.handleBrowseHistoryDown;
-  const execBrowseHistoryUp: () => void = props.handleBrowseHistoryUp;
+  // A recalled entry is set through the value prop, which react-ace applies by restoring the old
+  // cursor position. After browsing, the cursor belongs at the end of the entry. The history
+  // position says that an entry was recalled, which its text cannot: the history can hold the
+  // same text twice, and browsing that does not move leaves the position alone.
+  const previousBrowseIndex = useRef(props.browseIndex);
+
+  const browse = (editor: Ace.Editor, direction: 'up' | 'down') => {
+    browseHistoryOrMove(
+      editor,
+      direction,
+      direction === 'up' ? props.handleBrowseHistoryUp : props.handleBrowseHistoryDown,
+    );
+  };
   const execEvaluate = () => {
     props.handleReplEval();
     if (replInputBottom.current && !props.disableScrolling) {
@@ -61,6 +72,13 @@ export function ReplInput(props: ReplInputProps) {
   });
 
   useEffect(() => {
+    if (previousBrowseIndex.current !== props.browseIndex) {
+      previousBrowseIndex.current = props.browseIndex;
+      replInput.current?.editor.navigateFileEnd();
+    }
+  }, [props.browseIndex]);
+
+  useEffect(() => {
     if (!replInputBottom.current || props.disableScrolling) {
       return;
     }
@@ -79,8 +97,8 @@ export function ReplInput(props: ReplInputProps) {
     }
   });
 
-  // see the comment above this same call in Editor.tsx
-  selectMode(props.sourceChapter, props.sourceVariant, props.externalLibrary);
+  // react-ace's `mode` prop takes the short name and prepends `ace/mode/` itself.
+  const mode = useActiveAceMode().replace(/^ace\/mode\//, '');
 
   const replButtons = () => props.replButtons;
 
@@ -88,7 +106,7 @@ export function ReplInput(props: ReplInputProps) {
     <>
       <AceEditor
         className="repl-react-ace react-ace"
-        mode={getModeString(props.sourceChapter, props.sourceVariant, props.externalLibrary)}
+        mode={mode}
         theme="source"
         height="1px"
         width="100%"
@@ -101,7 +119,7 @@ export function ReplInput(props: ReplInputProps) {
               win: 'Down',
               mac: 'Down',
             },
-            exec: execBrowseHistoryDown,
+            exec: editor => browse(editor, 'down'),
           },
           {
             name: 'browseHistoryUp',
@@ -109,7 +127,7 @@ export function ReplInput(props: ReplInputProps) {
               win: 'Up',
               mac: 'Up',
             },
-            exec: execBrowseHistoryUp,
+            exec: editor => browse(editor, 'up'),
           },
           {
             name: 'evaluate',

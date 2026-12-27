@@ -1,28 +1,29 @@
-import type { Dispatch, Store } from '@reduxjs/toolkit';
+import type { Store } from '@reduxjs/toolkit';
+import { plugins } from '@sourceacademy/language-directory';
 import { render } from '@testing-library/react';
-import type { FSModule } from 'browserfs/dist/node/core/FS';
-import { Chapter } from 'js-slang/dist/langs';
 import { compressToEncodedURIComponent } from 'lz-string';
 import qs from 'query-string';
 import { act } from 'react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
-import {
-  defaultEditorValue,
-  defaultPlayground,
-  type OverallState,
-} from 'src/commons/application/ApplicationTypes';
+import { defaultEditorValue, type OverallState } from 'src/commons/application/ApplicationTypes';
+import { createStore } from 'src/commons/application/store';
 import type { Router } from 'src/commons/application/types/CommonsTypes';
+import MainSaga from 'src/commons/sagas/MainSaga';
 import { visitSideContent } from 'src/commons/sideContent/SideContentActions';
 import sideContentManager from 'src/commons/sideContent/SideContentManager';
 import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
+import { recordLegacyUsage } from 'src/commons/utils/legacyUsage';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
-import { createStore } from 'src/pages/createStore';
+import PluginDirectoryActions from 'src/features/directory/PluginDirectoryActions';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import Playground, { handleHash } from './Playground';
+import Playground from './Playground';
+
+// The counting of legacy-link use goes to Sentry; here it is only checked that it happens.
+vi.mock('src/commons/utils/legacyUsage', () => ({ recordLegacyUsage: vi.fn() }));
 
 // Mock inspector
 (window as any).Inspector = vi.fn();
@@ -47,13 +48,13 @@ describe('Playground tests', () => {
   let routes: RouteObject[];
   let mockStore: Store<OverallState>;
 
-  const getSourceChapterFromStore = (store: Store<OverallState>) =>
-    store.getState().playground.languageConfig.chapter;
   const getEditorValueFromStore = (store: Store<OverallState>) =>
     store.getState().workspaces.playground.editorTabs[0].value;
 
   beforeEach(() => {
-    mockStore = createStore();
+    mockStore = createStore(MainSaga);
+    // The plugin directory is fetched at startup; the tabs of the tool evaluators come from it.
+    mockStore.dispatch(PluginDirectoryActions.setPlugins(plugins));
     routes = [
       {
         path: '/playground',
@@ -79,14 +80,13 @@ describe('Playground tests', () => {
     const tree = await renderTree(router);
     expect(tree).toMatchSnapshot();
 
-    expect(getSourceChapterFromStore(mockStore)).toBe(defaultPlayground.languageConfig.chapter);
     // The bundled language directory's first language (Python §1) supplies its own
     // defaultProgram, which should replace the generic JS-flavoured defaultEditorValue.
     expect(getEditorValueFromStore(mockStore)).not.toBe(defaultEditorValue);
     expect(getEditorValueFromStore(mockStore)).toBe('# Type your program in here!\n\n');
   });
 
-  test('Playground with link renders correctly', async () => {
+  test('Playground with a legacy share link (chap=2) still loads its program', async () => {
     const router = createMemoryRouter(routes, {
       initialEntries: ['/playground#chap=2&prgrm=CYSwzgDgNghgngCgOQAsCmUoHsCESCUA3EA'],
       initialIndex: 0,
@@ -95,8 +95,11 @@ describe('Playground tests', () => {
     const tree = await renderTree(router);
     expect(tree).toMatchSnapshot();
 
-    expect(getSourceChapterFromStore(mockStore)).toBe(Chapter.SOURCE_2);
     expect(getEditorValueFromStore(mockStore)).toBe("display('hello!');");
+    // The chapter of a legacy link selects the directory's Source language of that name.
+    expect(mockStore.getState().languageDirectory.selectedLanguageId).toBe('javascript2');
+    // And the use of the compatibility path is counted.
+    expect(recordLegacyUsage).toHaveBeenCalledExactlyOnceWith('share-link-chapter');
   });
 
   test('loading a share link overwrites a stale editor tab left over from a previous session, even if its filePath predates leading-slash normalization (#4268)', async () => {
@@ -239,30 +242,5 @@ describe('Playground tests', () => {
       sideContentManager.unregisterTab('stepper');
       sideContentManager.setWorkspaceLocation('playground');
     }
-  });
-
-  describe('handleHash', () => {
-    test('disables loading hash with fullJS chapter in URL params', () => {
-      const testHash = '#chap=-1&prgrm=CYSwzgDgNghgngCgOQAsCmUoHsCESCUA3EA';
-
-      const mockHandleEditorValueChanged = vi.fn();
-      const mockHandleChapterSelect = vi.fn();
-
-      handleHash(
-        testHash,
-        {
-          handleChapterSelect: mockHandleChapterSelect,
-        },
-        'playground',
-        // We cannot make use of 'dispatch' & BrowserFS in test cases. However, the
-        // behaviour being tested here does not actually invoke either of these. As
-        // a workaround, we pass in 'undefined' instead & cast to the expected types.
-        undefined as unknown as Dispatch,
-        undefined as unknown as FSModule,
-      );
-
-      expect(mockHandleEditorValueChanged).not.toHaveBeenCalled();
-      expect(mockHandleChapterSelect).not.toHaveBeenCalled();
-    });
   });
 });

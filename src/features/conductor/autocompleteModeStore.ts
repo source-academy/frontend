@@ -60,6 +60,11 @@ export function associateAutocompleteEvaluator(
 
 const currentOwners = new Map<string, symbol>();
 
+/** The evaluator that a tab service was associated with (see `associateAutocompleteEvaluator`). */
+export function getAutocompleteEvaluatorPath(tabService: ITabService): string | undefined {
+  return evaluatorPaths.get(tabService);
+}
+
 export function createAutocompleteModePublisher(tabService: ITabService) {
   const evaluatorPath = evaluatorPaths.get(tabService);
   if (!evaluatorPath) {
@@ -82,6 +87,11 @@ export function createAutocompleteModePublisher(tabService: ITabService) {
       emit(evaluatorPath);
     },
     dispose(): void {
+      // A publish that is still on its way (an evaluator's mode waits for Ace's modes to load) must
+      // not bring the mode back.
+      if (currentOwners.get(evaluatorPath) === owner) {
+        currentOwners.delete(evaluatorPath);
+      }
       if (snapshots.get(evaluatorPath)?.owner !== owner) {
         return;
       }

@@ -1,17 +1,16 @@
-import { IconNames } from '@blueprintjs/icons';
+import { type IconName, IconNames } from '@blueprintjs/icons';
+import type { IPluginTab } from '@sourceacademy/language-directory/dist/types';
 import type { SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
-import type { InterpreterOutput } from 'src/commons/application/ApplicationTypes';
-import Markdown from 'src/commons/Markdown';
 import SideContentRemoteExecution from 'src/commons/sideContent/content/remoteExecution/SideContentRemoteExecution';
+import SideContentDocumentation from 'src/commons/sideContent/content/SideContentDocumentation';
 import SideContentSessionManagement from 'src/commons/sideContent/content/SideContentSessionManagement';
-import SideContentSubstVisualizer from 'src/commons/sideContent/content/SideContentSubstVisualizer';
 import {
   type SideContentLocation,
   type SideContentTab,
   type SideContentTabId,
   SideContentType,
 } from 'src/commons/sideContent/SideContentTypes';
-import { CONDUCTOR_STEPPER_TAB_ID } from 'src/features/conductor/stepperTab';
+import Markdown from 'src/commons/ui/Markdown';
 
 export const mobileOnlyTabIds: readonly SideContentTabId[] = [
   SideContentType.mobileEditor,
@@ -44,6 +43,15 @@ export const makeSessionManagementTabFrom = (
   id: SideContentType.sessionManagement,
 });
 
+export const makeDocumentationTabFrom = (
+  workspaceLocation: SideContentLocation,
+): SideContentTab => ({
+  label: 'Documentation',
+  iconName: IconNames.MANUAL,
+  body: <SideContentDocumentation workspaceLocation={workspaceLocation} />,
+  id: SideContentType.documentation,
+});
+
 export const makeRemoteExecutionTabFrom = (
   deviceSecret: string | undefined,
   callback: React.Dispatch<React.SetStateAction<string | undefined>>,
@@ -61,48 +69,19 @@ export const makeRemoteExecutionTabFrom = (
 });
 
 /**
- * A placeholder Stepper tab for conductor languages that offer stepping. It keeps the tab visible in
- * the tab bar so the user can open it (which selects the stepper evaluator — see Playground) even
- * before that evaluator's conductor has loaded. Once it has, the stepper web plugin registers the
- * live tab under the same id and it takes over (de-duplicated in SideContentProvider), so this body
- * only shows during that brief load.
+ * A placeholder for the tab of a plugin that an evaluator names (see `toolTabsOf`), from what the
+ * plugin directory says about the tab. It keeps the tab visible in the tab bar so the user can open
+ * it (which selects the evaluator that the tab belongs to — see Playground) even before that
+ * evaluator's conductor has loaded. Once it has, the plugin registers the live tab under the same id
+ * and it takes over in the same position, so this body only shows during that brief load.
  */
-export const makeConductorStepperPlaceholderTab = (): SideContentTab => ({
-  label: 'Stepper',
-  iconName: IconNames.FLOW_REVIEW,
-  body: <Markdown content="Loading the stepper…" />,
-  id: CONDUCTOR_STEPPER_TAB_ID,
+export const makeConductorToolPlaceholderTab = ({
+  id,
+  label,
+  iconName,
+}: IPluginTab): SideContentTab => ({
+  label,
+  iconName: iconName as IconName,
+  body: <Markdown content={`Loading the ${label.toLowerCase()}…`} />,
+  id,
 });
-
-export const makeSubstVisualizerTabFrom = (
-  workspaceLocation: SideContentLocation,
-  output: InterpreterOutput[],
-): SideContentTab => {
-  const processStepperOutput = (output: InterpreterOutput[]) => {
-    const editorOutput = output[0];
-    if (
-      editorOutput &&
-      editorOutput.type === 'result' &&
-      editorOutput.value instanceof Array &&
-      editorOutput.value[0] === Object(editorOutput.value[0]) &&
-      // check if output is from stepper
-      'ast' in editorOutput.value[0]
-    ) {
-      return editorOutput.value;
-    } else {
-      return [];
-    }
-  };
-
-  return {
-    label: 'Stepper',
-    iconName: IconNames.FLOW_REVIEW,
-    body: (
-      <SideContentSubstVisualizer
-        workspaceLocation={workspaceLocation}
-        content={processStepperOutput(output)}
-      />
-    ),
-    id: SideContentType.substVisualizer,
-  };
-};

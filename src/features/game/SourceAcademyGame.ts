@@ -1,27 +1,17 @@
 import * as Phaser from 'phaser';
 import type { AwardProperty } from 'src/features/game/awards/GameAwardsTypes';
-import { Constants, screenSize } from 'src/features/game/commons/CommonConstants';
+import { Constants } from 'src/features/game/commons/CommonConstants';
 import type { AssetPath, ItemId } from 'src/features/game/commons/CommonTypes';
-import GameSaveManager from 'src/features/game/save/GameSaveManager';
-import AwardsHall from 'src/features/game/scenes/awardsHall/AwardsHall';
-import Bindings from 'src/features/game/scenes/bindings/Bindings';
-import ChapterSelect from 'src/features/game/scenes/chapterSelect/ChapterSelect';
-import CheckpointTransition from 'src/features/game/scenes/checkpointTransition/CheckpointTransition';
-import GameManager from 'src/features/game/scenes/gameManager/GameManager';
-import MainMenu from 'src/features/game/scenes/mainMenu/MainMenu';
-import RoomPreview from 'src/features/game/scenes/roomPreview/RoomPreview';
-import Settings from 'src/features/game/scenes/settings/Settings';
-import GameSoundManager from 'src/features/game/sound/GameSoundManager';
+import type GameSaveManager from 'src/features/game/save/GameSaveManager';
+import type GameSoundManager from 'src/features/game/sound/GameSoundManager';
 import { mandatory } from 'src/features/game/utils/GameUtils';
 import { GameSimulatorState } from 'src/features/gameSimulator/GameSimulatorTypes';
 
+import type { Library } from '../../commons/assessment/AssessmentTypes';
 import type { AchievementGoal, AchievementItem } from '../achievement/AchievementTypes';
-import { fetchGameChapters } from './chapter/GameChapterHelpers';
 import GameChapterMocks from './chapter/GameChapterMocks';
 import type { GameChapter } from './chapter/GameChapterTypes';
-import Entry from './scenes/entry/Entry';
-import { getRoomPreviewCode } from './scenes/roomPreview/RoomPreviewHelper';
-import GameUserStateManager from './state/GameUserStateManager';
+import type GameUserStateManager from './state/GameUserStateManager';
 
 export type AccountInfo = {
   accessToken: string;
@@ -35,6 +25,24 @@ export enum GameType {
   Game = 'Game',
 }
 
+/**
+ * The program of the student's room, as the room assessment has it. Both are absent when the
+ * student has no room assessment, and the default room is used.
+ */
+export type RoomProgram = {
+  code?: string;
+  /** The `library` of the question, which names the language that the program is in. */
+  library?: Pick<Library, 'chapter' | 'language' | 'evaluator'>;
+};
+
+export type GameServices = {
+  createSaveManager: () => GameSaveManager;
+  createSoundManager: () => GameSoundManager;
+  createUserStateManager: () => GameUserStateManager;
+  fetchGameChapters: () => Promise<GameChapter[]>;
+  getRoomPreviewCode: () => Promise<RoomProgram>;
+};
+
 type GlobalGameProps = {
   accountInfo: AccountInfo | undefined;
   achievements: AchievementItem[] | undefined;
@@ -44,7 +52,7 @@ type GlobalGameProps = {
   gameType: GameType;
   goals: AchievementGoal[] | undefined;
   isUsingMock: boolean;
-  roomCode: string;
+  room: RoomProgram;
   roomPreviewMapping: Map<ItemId, AssetPath>;
   saveManager: GameSaveManager;
   setGameSimState: (value: React.SetStateAction<string>) => void;
@@ -58,7 +66,11 @@ export default class SourceAcademyGame extends Phaser.Game {
   protected global: GlobalGameProps;
   public isMounted: boolean;
 
-  constructor(config: Phaser.Types.Core.GameConfig, gameType: GameType) {
+  constructor(
+    config: Phaser.Types.Core.GameConfig,
+    gameType: GameType,
+    private readonly services: GameServices,
+  ) {
     super(config);
     SourceAcademyGame.instance = this;
     this.isMounted = true;
@@ -71,13 +83,13 @@ export default class SourceAcademyGame extends Phaser.Game {
       gameType: gameType,
       goals: undefined,
       isUsingMock: false,
-      roomCode: '',
+      room: {},
       roomPreviewMapping: new Map<ItemId, AssetPath>(),
-      saveManager: new GameSaveManager(),
+      saveManager: services.createSaveManager(),
       setGameSimState: Constants.nullFunction,
-      soundManager: new GameSoundManager(),
+      soundManager: services.createSoundManager(),
       ssChapterSimFilenames: [],
-      userStateManager: new GameUserStateManager(),
+      userStateManager: services.createUserStateManager(),
     };
   }
 
@@ -116,11 +128,11 @@ export default class SourceAcademyGame extends Phaser.Game {
   }
 
   public async loadGameChapters() {
-    this.global.gameChapters = await fetchGameChapters();
+    this.global.gameChapters = await this.services.fetchGameChapters();
   }
 
   public async loadRoomCode() {
-    this.global.roomCode = await getRoomPreviewCode();
+    this.global.room = await this.services.getRoomPreviewCode();
   }
 
   public setGameSimState(state: GameSimulatorState) {
@@ -155,38 +167,7 @@ export default class SourceAcademyGame extends Phaser.Game {
   public isGameType = (gameType: GameType) => this.global.gameType === gameType;
   public getSSChapterSimFilenames = () => this.global.ssChapterSimFilenames;
   public getIsUsingMock = () => this.global.isUsingMock;
-  public getRoomCode = () => this.global.roomCode;
+  public getRoom = () => this.global.room;
   public getGameChapters = () =>
     this.global.isUsingMock ? GameChapterMocks : this.global.gameChapters;
 }
-
-const config: Phaser.Types.Core.GameConfig = {
-  type: Phaser.CANVAS,
-  width: screenSize.x,
-  height: screenSize.y,
-  physics: {
-    default: 'arcade',
-  },
-  scale: {
-    mode: Phaser.Scale.FIT,
-    parent: 'game-display',
-  },
-  fps: {
-    target: 24,
-  },
-  scene: [
-    Entry,
-    MainMenu,
-    Settings,
-    ChapterSelect,
-    GameManager,
-    CheckpointTransition,
-    AwardsHall,
-    RoomPreview,
-    Bindings,
-  ],
-};
-
-export const createSourceAcademyGame = () => {
-  return new SourceAcademyGame(config, GameType.Game);
-};

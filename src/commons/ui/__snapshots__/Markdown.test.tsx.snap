@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Markdown page renders correctly 1`] = `
+<DocumentFragment>
+  <div
+    class="md bp6-running-text"
+  >
+    <p>
+      Welcome to the 
+      <strong>
+        Source Academy
+      </strong>
+       
+      <a
+        href="https://sourceacademy.org"
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        playground
+      </a>
+      .
+    </p>
+  </div>
+</DocumentFragment>
+`;

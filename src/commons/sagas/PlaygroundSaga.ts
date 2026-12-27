@@ -1,116 +1,74 @@
 import type { FSModule } from 'browserfs/dist/node/core/FS';
-import { Chapter } from 'js-slang/dist/langs';
 import { compressToEncodedURIComponent } from 'lz-string';
 import qs from 'query-string';
-import { call, delay, put, race, select } from 'redux-saga/effects';
-import { selectConductorEnable } from 'src/features/conductor/flagConductorEnable';
-import CseMachine from 'src/features/cseMachine/CseMachine';
-import { CseMachine as JavaCseMachine } from 'src/features/cseMachine/java/CseMachine';
-import { splitEvaluatorId, splitLanguageId } from 'src/features/directory/languageIdCodec';
+import type { SagaIterator } from 'redux-saga';
+import { call, delay, put, race, select, takeEvery, takeLatest } from 'redux-saga/effects';
+import type { LanguageDirectoryState } from 'src/features/directory/LanguageDirectoryTypes';
+import { languageShareFields } from 'src/features/directory/languageIdCodec';
 
 import PlaygroundActions from '../../features/playground/PlaygroundActions';
-import { isSourceLanguage, type OverallState } from '../application/ApplicationTypes';
+import type { OverallState } from '../application/ApplicationTypes';
 import { retrieveFilesInWorkspaceAsRecord } from '../fileSystem/utils';
-import { combineSagaHandlers } from '../redux/utils';
-import SideContentActions from '../sideContent/SideContentActions';
-import { SideContentType } from '../sideContent/SideContentTypes';
+import type { SourceActionType } from '../utils/ActionsHelper';
 import Constants from '../utils/Constants';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
-import WorkspaceActions from '../workspace/WorkspaceActions';
-import { selectWorkspace } from './SafeEffects';
+import { selectWorkspace, wrapSaga } from './SafeEffects';
 
-const PlaygroundSaga = combineSagaHandlers({
-  [PlaygroundActions.generateLzString.type]: updateQueryString,
-  [PlaygroundActions.shortenURL.type]: function* ({ payload: keyword }) {
-    const queryString = yield select((state: OverallState) => state.playground.queryString);
-    const errorMsg = 'ERROR';
+const SHORT_LINK_TIMEOUT_MS = 10_000;
 
-    let resp, timeout;
-
-    //we catch and move on if there are errors (plus have a timeout in case)
-    try {
-      const { result, hasTimedOut } = yield race({
-        result: call(shortenURLRequest, queryString, keyword),
-        hasTimedOut: delay(10000),
-      });
-
-      resp = result;
-      timeout = hasTimedOut;
-    } catch (_) {}
-
-    if (!resp || timeout) {
-      yield put(PlaygroundActions.updateShortURL(errorMsg));
-      return yield call(showWarningMessage, 'Something went wrong trying to create the link.');
-    }
-
-    if (resp.status !== 'success' && !resp.shorturl) {
-      yield put(PlaygroundActions.updateShortURL(errorMsg));
-      return yield call(showWarningMessage, resp.message);
-    }
-
-    if (resp.status !== 'success') {
-      yield call(showSuccessMessage, resp.message);
-    }
-    yield put(PlaygroundActions.updateShortURL(Constants.urlShortenerBase + resp.url.keyword));
-  },
-  [SideContentActions.visitSideContent.type]: function* ({
-    payload: { newId, prevId, workspaceLocation },
-  }) {
-    if ((workspaceLocation !== 'playground' && workspaceLocation !== 'sicp') || newId === prevId) {
-      return;
-    }
-
-    // Do nothing when clicking the mobile 'Run' tab while on the stepper tab.
-    if (prevId === SideContentType.substVisualizer && newId === SideContentType.mobileEditorRun) {
-      return;
-    }
-
-    const {
-      context: { chapter: playgroundSourceChapter },
-      editorTabs,
-    } = yield* selectWorkspace(workspaceLocation);
-
-    if (prevId === SideContentType.substVisualizer) {
-      const hasBreakpoints = editorTabs.some(({ breakpoints }) => breakpoints.some(Boolean));
-
-      if (!hasBreakpoints) {
-        yield put(WorkspaceActions.toggleUsingSubst(false, workspaceLocation));
-        yield put(WorkspaceActions.clearReplOutput(workspaceLocation));
+function* PlaygroundSaga() {
+  yield takeEvery(PlaygroundActions.generateLzString.type, wrapSaga(updateQueryString));
+  // A reset or another request cancels the previous result before it can replace the new state.
+  yield takeLatest(
+    [PlaygroundActions.shortenURL.type, PlaygroundActions.resetShareLink.type],
+    wrapSaga(function* (action: SourceActionType) {
+      if (PlaygroundActions.shortenURL.match(action)) {
+        yield* generateShareLink(action);
       }
-    }
+    }),
+  );
+}
 
-    if (newId !== SideContentType.cseMachine) {
-      yield put(WorkspaceActions.toggleUsingCse(false, workspaceLocation));
-      yield call([CseMachine, CseMachine.clearCse]);
-      yield call([JavaCseMachine, JavaCseMachine.clearCse]);
-      yield put(WorkspaceActions.updateCurrentStep(-1, workspaceLocation));
-      yield put(WorkspaceActions.updateStepsTotal(0, workspaceLocation));
-      yield put(WorkspaceActions.toggleUpdateCse(true, workspaceLocation));
-      yield put(WorkspaceActions.setEditorHighlightedLines(workspaceLocation, 0, []));
-    }
+function* generateShareLink({
+  payload: keyword,
+}: ReturnType<typeof PlaygroundActions.shortenURL>): SagaIterator {
+  const queryString = yield select((state: OverallState) => state.playground.queryString);
 
-    if (playgroundSourceChapter === Chapter.FULL_JAVA && newId === SideContentType.cseMachine) {
-      yield put(WorkspaceActions.toggleUsingCse(true, workspaceLocation));
-    }
+  let resp, timeout;
 
-    if (
-      isSourceLanguage(playgroundSourceChapter) &&
-      (newId === SideContentType.substVisualizer || newId === SideContentType.cseMachine)
-    ) {
-      if (playgroundSourceChapter <= Chapter.SOURCE_2) {
-        yield put(WorkspaceActions.toggleUsingSubst(true, workspaceLocation));
-      } else {
-        yield put(WorkspaceActions.toggleUsingCse(true, workspaceLocation));
-      }
-    }
+  //we catch and move on if there are errors (plus have a timeout in case)
+  try {
+    const { result, hasTimedOut } = yield race({
+      result: call(shortenURLRequest, queryString, keyword),
+      hasTimedOut: delay(SHORT_LINK_TIMEOUT_MS),
+    });
 
-    if (newId === SideContentType.upload) {
-      yield put(WorkspaceActions.toggleUsingUpload(true, workspaceLocation));
-    } else {
-      yield put(WorkspaceActions.toggleUsingUpload(false, workspaceLocation));
-    }
-  },
-});
+    resp = result;
+    timeout = hasTimedOut;
+  } catch (_) {
+    // Report a failed request through the same path as a timeout below.
+  }
+
+  if (!resp || timeout) {
+    yield put(PlaygroundActions.updateShareLink({ status: 'failed' }));
+    return yield call(showWarningMessage, 'Something went wrong trying to create the link.');
+  }
+
+  if (resp.status !== 'success' && !resp.shorturl) {
+    yield put(PlaygroundActions.updateShareLink({ status: 'failed' }));
+    return yield call(showWarningMessage, resp.message);
+  }
+
+  if (resp.status !== 'success') {
+    yield call(showSuccessMessage, resp.message);
+  }
+  yield put(
+    PlaygroundActions.updateShareLink({
+      status: 'ready',
+      url: Constants.urlShortenerBase + resp.url.keyword,
+    }),
+  );
+}
 
 export default PlaygroundSaga;
 
@@ -124,28 +82,16 @@ function* updateQueryString() {
     fileSystem,
   );
 
-  const {
-    activeEditorTabIndex,
-    context: { chapter, variant },
-    editorTabs,
-    externalLibrary: external,
-    isFolderModeEnabled,
-  } = yield* selectWorkspace('playground');
+  const { activeEditorTabIndex, editorTabs, isFolderModeEnabled } =
+    yield* selectWorkspace('playground');
 
-  const conductorEnabled: boolean = yield select(selectConductorEnable);
-  const { selectedLanguageId, selectedEvaluatorId } = yield select(
+  const languageDirectory: LanguageDirectoryState = yield select(
     (state: OverallState) => state.languageDirectory,
   );
 
   // Decompose the compound directory ids (e.g. "python2" / "python2Pvml") into the three
   // fields a share link exposes, instead of leaking the raw id-concatenation convention.
-  const { language: dirLanguage, variant: dirVariant } = selectedLanguageId
-    ? splitLanguageId(selectedLanguageId)
-    : { language: undefined, variant: undefined };
-  const dirEvaluator =
-    selectedLanguageId && selectedEvaluatorId
-      ? splitEvaluatorId(selectedLanguageId, selectedEvaluatorId)
-      : undefined;
+  const languageFields = languageShareFields(languageDirectory);
 
   const editorTabFilePaths = editorTabs
     .map(editorTab => editorTab.filePath)
@@ -156,16 +102,9 @@ function* updateQueryString() {
     files: compressToEncodedURIComponent(qs.stringify(files)),
     tabs: editorTabFilePaths.map(compressToEncodedURIComponent),
     tabIdx: activeEditorTabIndex,
-    // Conductor-based languages (e.g. Python) and legacy js-slang chapters are mutually
-    // exclusive, so only one set is ever meaningful. Encoding both unconditionally would
-    // make `chap` (which always has a real default value) win on decode and shadow `language`.
-    chap: conductorEnabled ? undefined : chapter,
-    // `variant` doubles as the js-slang Variant enum (legacy chapters) or the directory
-    // language's chapter number (Conductor languages) — the two are mutually exclusive.
-    variant: conductorEnabled ? dirVariant : variant,
-    language: conductorEnabled ? dirLanguage : undefined,
-    evaluator: conductorEnabled ? dirEvaluator : undefined,
-    ext: external,
+    // `chap` is deliberately not encoded: it always has a real default value, so it would win
+    // on decode and shadow `language`.
+    ...languageFields,
   });
   yield put(PlaygroundActions.changeQueryString(newQueryString));
 }

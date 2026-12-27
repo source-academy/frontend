@@ -1,27 +1,19 @@
 import { Card, Pre } from '@blueprintjs/core';
 import { Ace } from 'ace-builds';
 import classNames from 'classnames';
-import { parseError } from 'js-slang';
-import { Chapter, Variant } from 'js-slang/dist/langs';
-import { stringify } from 'js-slang/dist/utils/stringify';
-import { useMemo } from 'react';
 
 import type { InterpreterOutput, ResultOutput } from '../application/ApplicationTypes';
-import { ExternalLibraryName } from '../application/types/ExternalTypes';
+import { formatErrors } from '../errors/InterpreterError';
 import { ReplInput } from './ReplInput';
 import type { OutputProps } from './ReplTypes';
 
 export type ReplProps = {
   output: InterpreterOutput[];
   replValue: string;
+  browseIndex: number | null;
   hidden?: boolean;
   inputHidden?: boolean;
-  usingSubst?: boolean;
-  sourceChapter: Chapter;
-  sourceVariant: Variant;
-  externalLibrary: ExternalLibraryName;
   disableScrolling?: boolean;
-  showStepperPrompt?: boolean;
   handleBrowseHistoryDown: () => void;
   handleBrowseHistoryUp: () => void;
   handleReplEval: () => void;
@@ -32,15 +24,7 @@ export type ReplProps = {
 };
 
 function Repl(props: ReplProps) {
-  const cards = props.output.map((slice, index) => (
-    <Output
-      output={slice}
-      key={index}
-      usingSubst={props.usingSubst ?? false}
-      isHtml={props.sourceChapter === Chapter.HTML}
-      showStepperPrompt={props.showStepperPrompt}
-    />
-  ));
+  const cards = props.output.map((slice, index) => <Output output={slice} key={index} />);
   return (
     <div className="Repl" style={{ display: props.hidden ? 'none' : undefined }}>
       <div className="repl-output-parent">
@@ -56,18 +40,17 @@ function Repl(props: ReplProps) {
 }
 
 function ResultOutputDisplay({ output: { value, consoleLogs } }: { output: ResultOutput }) {
-  const stringified = useMemo(() => stringify(value), [value]);
   if (consoleLogs.length === 0) {
     return (
       <Card>
-        <Pre className="result-output">{stringified}</Pre>
+        <Pre className="result-output">{value}</Pre>
       </Card>
     );
   } else {
     return (
       <Card>
         <Pre className="log-output">{consoleLogs.join('\n')}</Pre>
-        <Pre className="result-output">{stringified}</Pre>
+        <Pre className="result-output">{value}</Pre>
       </Card>
     );
   }
@@ -87,30 +70,13 @@ export function Output(props: OutputProps) {
           <Pre className="log-output">{props.output.consoleLogs.join('\n')}</Pre>
         </Card>
       );
-    case 'result': {
-      // We check if we are using Stepper, so we can process the REPL results properly
-      const shouldShowStepperPrompt = props.showStepperPrompt ?? false;
-      if (shouldShowStepperPrompt && props.output.value instanceof Array) {
-        return (
-          <Card>
-            <Pre className="log-output">Check out the Stepper tab!</Pre>
-          </Card>
-        );
-      } else if (props.isHtml) {
-        return (
-          <Card>
-            <Pre className="log-output">Check out the HTML Display tab!</Pre>
-          </Card>
-        );
-      } else {
-        return <ResultOutputDisplay output={props.output} />;
-      }
-    }
+    case 'result':
+      return <ResultOutputDisplay output={props.output} />;
     case 'errors':
       if (props.output.consoleLogs.length === 0) {
         return (
           <Card>
-            <Pre className="error-output">{parseError(props.output.errors)}</Pre>
+            <Pre className="error-output">{formatErrors(props.output.errors)}</Pre>
           </Card>
         );
       } else {
@@ -118,7 +84,7 @@ export function Output(props: OutputProps) {
           <Card>
             <Pre className="log-output">{props.output.consoleLogs.join('\n')}</Pre>
             <br />
-            <Pre className="error-output">{parseError(props.output.errors)}</Pre>
+            <Pre className="error-output">{formatErrors(props.output.errors)}</Pre>
           </Card>
         );
       }

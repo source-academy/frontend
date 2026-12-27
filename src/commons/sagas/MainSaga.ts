@@ -1,5 +1,6 @@
 import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
+import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
 
 import { mockBackendSaga } from '../mocks/BackendMocks';
 import Constants from '../utils/Constants';
@@ -14,7 +15,6 @@ import PersistenceSaga from './PersistenceSaga';
 import PlaygroundSaga from './PlaygroundSaga';
 import PluginDirectorySaga from './PluginDirectorySaga';
 import RemoteExecutionSaga from './RemoteExecutionSaga';
-import SideContentSaga from './SideContentSaga';
 import WorkspaceSaga from './WorkspaceSaga';
 import { watchAutoSave, watchSavingStatus } from './WorkspaceSaga/helpers/versionHistory';
 
@@ -29,7 +29,7 @@ export default function* MainSaga(): SagaIterator {
     fork(PersistenceSaga),
     fork(GitHubPersistenceSaga),
     fork(RemoteExecutionSaga),
-    fork(SideContentSaga),
+    fork(RemoteExecutionConductorSaga),
     fork(FeatureFlagSaga),
     fork(LanguageDirectorySaga),
     fork(PluginDirectorySaga),

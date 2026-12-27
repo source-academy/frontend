@@ -17,27 +17,27 @@ test('test combineSagaHandlers', () => {
   const mockTakeLeadingHandler = vi.fn();
 
   const saga = combineSagaHandlers({
-    [WorkspaceActions.toggleUsingUpload.type]: mockTakeEveryHandler,
+    [WorkspaceActions.enableTokenCounter.type]: mockTakeEveryHandler,
     [WorkspaceActions.toggleFolderMode.type]: {
       takeEvery: mockTakeEveryHandler,
     },
-    [WorkspaceActions.toggleUsingCse.type]: {
+    [WorkspaceActions.updateEditorValue.type]: {
       takeLatest: mockTakeLatestHandler,
     },
-    [WorkspaceActions.toggleUsingSubst.type]: {
+    [WorkspaceActions.clearReplOutput.type]: {
       takeLeading: mockTakeLeadingHandler,
     },
   });
 
   testSaga(saga)
     .next()
-    .takeEvery(WorkspaceActions.toggleUsingUpload.type, mockTakeEveryHandler)
+    .takeEvery(WorkspaceActions.enableTokenCounter.type, mockTakeEveryHandler)
     .next()
     .takeEvery(WorkspaceActions.toggleFolderMode.type, mockTakeEveryHandler)
     .next()
-    .takeLatest(WorkspaceActions.toggleUsingCse.type, mockTakeLatestHandler)
+    .takeLatest(WorkspaceActions.updateEditorValue.type, mockTakeLatestHandler)
     .next()
-    .takeLeading(WorkspaceActions.toggleUsingSubst.type, mockTakeLeadingHandler)
+    .takeLeading(WorkspaceActions.clearReplOutput.type, mockTakeLeadingHandler)
     .next()
     .isDone();
 });

@@ -2,26 +2,40 @@ import { Button, HTMLTable, Icon, InputGroup } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import type { Column, ColumnFilter, ColumnFiltersState, Row } from '@tanstack/react-table';
 import {
+  columnFilteringFeature,
   createColumnHelper,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  filterFn_includesString,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  useReactTable,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  tableFeatures,
+  useTable,
 } from '@tanstack/react-table';
 import { Fragment, useState } from 'react';
-import GradingFlex from 'src/commons/grading/GradingFlex';
 import GradingText from 'src/commons/grading/GradingText';
 import { objectKeys } from 'src/commons/utils/TypeHelper';
 import type { TeamFormationOverview } from 'src/features/teamFormation/TeamFormationTypes';
 
+import Flex from '../../../../commons/ui/Flex';
 import AssessmentTypeBadge from '../../grading/subcomponents/gradingBadges/AssessmentTypeBadge';
-import TeamFormationFilters from '../../teamFormation/subcomponents/TeamFormationFilters';
 import TeamFormationActions from './TeamFormationActions';
+import TeamFormationFilters from './TeamFormationFilters';
 
-const columnHelper = createColumnHelper<TeamFormationOverview>();
+const features = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  filteredRowModel: createFilteredRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  // Picked automatically for the text columns
+  filterFns: { includesString: filterFn_includesString },
+});
 
-const columns = [
+const columnHelper = createColumnHelper<typeof features, TeamFormationOverview>();
+
+const columns = columnHelper.columns([
   columnHelper.accessor('assessmentName', {
     header: 'Assessment',
     cell: info => <Filterable column={info.column} value={info.getValue()} />,
@@ -61,7 +75,7 @@ const columns = [
       return <TeamFormationActions teamId={teamId} />;
     },
   }),
-];
+]);
 
 type TeamFormationTableProps = {
   group: string | null;
@@ -81,7 +95,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
   const [globalFilter, setGlobalFilter] = useState<string | null>(null);
 
   const globalFilterFn = (
-    row: Row<TeamFormationOverview>,
+    row: Row<typeof features, TeamFormationOverview>,
     columnId: string | number,
     filterValue: any,
   ): boolean => {
@@ -102,7 +116,8 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
     return false;
   };
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: teams,
     columns,
     state: {
@@ -112,9 +127,6 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: globalFilterFn,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   const handleFilterRemove = ({ id, value }: ColumnFilter) => {
@@ -124,22 +136,18 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
 
   return (
     <>
-      <GradingFlex
-        justifyContent="space-between"
-        alignItems="center"
-        style={{ marginTop: '0.5rem' }}
-      >
-        <GradingFlex alignItems="center" style={{ columnGap: '0.5rem' }}>
-          <GradingFlex alignItems="center" style={{ columnGap: '0.5rem', height: '1.75rem' }}>
+      <Flex justifyContent="space-between" alignItems="center" style={{ marginTop: '0.5rem' }}>
+        <Flex alignItems="center" style={{ columnGap: '0.5rem' }}>
+          <Flex alignItems="center" style={{ columnGap: '0.5rem', height: '1.75rem' }}>
             <Icon icon={IconNames.FILTER_LIST} />
             <GradingText>
               {columnFilters.length > 0
                 ? 'Filters: '
                 : 'No filters applied. Click on any cell to filter by its value.'}{' '}
             </GradingText>
-          </GradingFlex>
+          </Flex>
           <TeamFormationFilters filters={columnFilters} onFilterRemove={handleFilterRemove} />
-        </GradingFlex>
+        </Flex>
 
         <InputGroup
           style={{ maxWidth: '14rem' }}
@@ -147,7 +155,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
           placeholder="Search for any value here..."
           onChange={e => setGlobalFilter(e.target.value)}
         />
-      </GradingFlex>
+      </Flex>
       <HTMLTable style={{ marginTop: '0.5rem', width: '100%' }}>
         <thead>
           {table.getHeaderGroups().map(headerGroup => (
@@ -165,7 +173,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
         <tbody>
           {table.getRowModel().rows.map(row => (
             <tr key={row.id}>
-              {row.getVisibleCells().map(cell => (
+              {row.getAllCells().map(cell => (
                 <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
               ))}
             </tr>
@@ -173,7 +181,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
         </tbody>
       </HTMLTable>
       <div>
-        <GradingFlex justifyContent="center" style={{ columnGap: '0.75rem' }}>
+        <Flex justifyContent="center" style={{ columnGap: '0.75rem' }}>
           <Button
             variant="minimal"
             icon={IconNames.ARROW_LEFT}
@@ -181,7 +189,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
             disabled={!table.getCanPreviousPage()}
           />
           <GradingText style={{ fontWeight: 'bold' }}>
-            Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+            Page {table.state.pagination.pageIndex + 1} of {table.getPageCount()}
           </GradingText>
           <Button
             variant="minimal"
@@ -189,14 +197,14 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           />
-        </GradingFlex>
+        </Flex>
       </div>
     </>
   );
 }
 
 type FilterableProps = {
-  column: Column<any, unknown>;
+  column: Pick<Column<typeof features, TeamFormationOverview>, 'setFilterValue'>;
   value: string;
   children?: React.ReactNode;
 };
