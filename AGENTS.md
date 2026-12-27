@@ -9,6 +9,17 @@ Use the scripts in `package.json`, not the tools directly.
 * Test: `yarn test` (Vitest, with `TZ=Asia/Singapore`), e.g. `yarn test src/features/cseMachine` for one folder
 * In a git worktree, run `yarn install` there first
 
+## Comments
+
+* Write no comment by default. Add one only to say why: a constraint, a non-obvious decision, a workaround, an invariant, or a trap.
+* Never say what the code already says. Never tell history: no issue or pull request numbers (a TODO is the exception, below), review findings, "used to" or "previously". That belongs in the commit message and the pull request.
+* No commented-out code. Delete it; git remembers.
+* Documentation comments only on exported API, one to three lines unless they state a contract.
+* A TODO links an issue: `TODO(#123): ...`. This is the one place for an issue number in a comment, because the link is what keeps the TODO from rotting.
+* When you change or delete code, fix or delete the comments about it.
+* No file in `src` is generated. Leave alone when cleaning up comments: `public/` (static assets; the Conductor dev fixtures under it are not committed) and the mocks in `src/commons/mocks`.
+* To clean up existing comments, follow the guide at <https://docs.sourceacademy.org/developer/comment-cleanup>: one pull request per file, with the result of `scripts/comment-only-report.ts` from py-slang (<https://github.com/source-academy/py-slang/blob/main/scripts/comment-only-report.ts>), run from the root of this repository after committing: `yarn tsx <path-to-py-slang>/scripts/comment-only-report.ts origin/main`.
+
 ## TypeScript Rules
 
 * Prefer `type`s over `interface`s for type definitions
