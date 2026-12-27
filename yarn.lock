@@ -2048,11 +2048,12 @@ __metadata:
   linkType: hard
 
 "@mantine/hooks@npm:^9.4.1":
-  version: 9.9.0
-  resolution: "@mantine/hooks@npm:9.9.0"
+  version: 9.9.2
+  resolution: "@mantine/hooks@npm:9.9.2"
   peerDependencies:
     react: ^19.2.0
-  checksum: 10c0/f743d0a2aceac18721265784ec68873e8b2af46e1511f14fc43c7d93f804ddda41dc50353bd20dbda13e0298f13b63681a66f4bba3e3b3687df5eb1d587b39dd
+    react-dom: ^19.2.0
+  checksum: 10c0/c366078165008c6ac1d7cc97df5114cb76e1ab143c5cdbfb196c8f7f2eeab7fc7005602b689c650e0c176a18efd54ba6c753e7f6b36c78b3660afcaae8be8128
   languageName: node
   linkType: hard
 
