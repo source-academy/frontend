@@ -1595,17 +1595,14 @@ describe('exam pause recovery', () => {
     expect(complete).toHaveBeenCalledOnce();
   });
 
-  test.each([
-    ['rejected', 'Resume code was not accepted.'],
-    ['unconfirmed', 'Could not confirm resume. Check your connection and try again.'],
-  ])('keeps the overlay and reconciles a %s resume', async (result, message) => {
+  test('keeps the overlay and refreshes status after a failed resume', async () => {
     await expectSaga(BackendSaga)
       .withState({ session: mockTokens })
       .provide([
-        [call(validateResumeCode, mockTokens, '1234'), result],
+        [call(validateResumeCode, mockTokens, '1234'), false],
         [call(getUser, mockTokens), { user: null }],
       ])
-      .call(showWarningMessage, message)
+      .not.call.fn(showWarningMessage)
       .not.put(SessionActions.setExamPaused(false))
       .put(SessionActions.fetchUserAndCourse())
       .dispatch(SessionActions.validateResumeCode('1234'))
@@ -1616,7 +1613,7 @@ describe('exam pause recovery', () => {
     expectSaga(BackendSaga)
       .withState({ session: mockTokens })
       .provide([
-        [call(validateResumeCode, mockTokens, '1234'), 'resumed'],
+        [call(validateResumeCode, mockTokens, '1234'), true],
         [call(getUser, mockTokens), { user: null }],
       ])
       .put(SessionActions.setExamPaused(false))

@@ -656,23 +656,12 @@ const newBackendSagaOne = combineSagaHandlers({
     takeLeading: function* (action) {
       const tokens: Tokens = yield selectTokens();
       const registrationId: number = yield select(selectRegistrationId);
-      const result: Awaited<ReturnType<typeof validateResumeCode>> = yield call(
-        validateResumeCode,
-        tokens,
-        action.payload.resumeCode,
-      );
+      const resumed: boolean = yield call(validateResumeCode, tokens, action.payload.resumeCode);
       if (registrationId !== (yield select(selectRegistrationId))) {
         return;
       }
-      if (result === 'resumed') {
+      if (resumed) {
         yield put(SessionActions.setExamPaused(false));
-      } else if (result === 'rejected') {
-        yield call(showWarningMessage, 'Resume code was not accepted.');
-      } else {
-        yield call(
-          showWarningMessage,
-          'Could not confirm resume. Check your connection and try again.',
-        );
       }
       yield put(SessionActions.fetchUserAndCourse());
     },
