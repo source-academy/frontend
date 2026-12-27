@@ -22,6 +22,9 @@ type Props = {
   queryString?: string;
   shareLink: ShareLinkState;
   isSicp?: boolean;
+  /** Controls whether the popover is open, e.g. to open it from a hotkey. Uncontrolled if absent. */
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
 };
 
 function ControlBarShareButton({
@@ -31,6 +34,8 @@ function ControlBarShareButton({
   queryString,
   shareLink,
   isSicp,
+  isOpen,
+  onOpenChange,
 }: Props) {
   const shareInputElem = useRef<HTMLInputElement>(null);
   const keywordInputElem = useRef<HTMLInputElement>(null);
@@ -96,8 +101,14 @@ function ControlBarShareButton({
   }
 
   return (
-    <Popover popoverClassName="Popover-share" inheritDarkTheme={false} content={content}>
-      <Tooltip content="Get shareable link" placement={Position.TOP}>
+    <Popover
+      popoverClassName="Popover-share"
+      inheritDarkTheme={false}
+      content={content}
+      isOpen={isOpen}
+      onInteraction={onOpenChange}
+    >
+      <Tooltip content="Get shareable link (Ctrl/Cmd-Shift-S)" placement={Position.TOP}>
         <ControlButton label="Share" icon={IconNames.SHARE} onClick={toggleButton} />
       </Tooltip>
     </Popover>

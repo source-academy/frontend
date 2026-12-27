@@ -60,17 +60,19 @@ async function retrieveAuthTokenUpdatePage(
   clientId: string,
   onError: () => void,
 ) {
-  const responseObject = await GitHubUtils.exchangeAccessCode(
-    Constants.githubOAuthProxyUrl,
-    qs.stringify({
-      code: accessCode,
-      clientId: clientId,
-    }),
-  );
-
   let response: any;
 
   try {
+    // fetch rejects (rather than returning a bad response) when the request is blocked,
+    // e.g. a proxy error without CORS headers, so it must be inside the try block too
+    const responseObject = await GitHubUtils.exchangeAccessCode(
+      Constants.githubOAuthProxyUrl,
+      qs.stringify({
+        code: accessCode,
+        clientId: clientId,
+      }),
+    );
+
     response = await responseObject.json();
 
     if (typeof response.access_token === 'undefined') {

@@ -1,6 +1,6 @@
 import { memoize } from 'lodash-es';
 import type { LoaderFunction, MiddlewareFunction, RouteObject } from 'react-router';
-import { redirect, replace } from 'react-router';
+import { redirect } from 'react-router';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentTypes';
 import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
@@ -53,29 +53,12 @@ const checkAssessmentTypeLoader = (({ params }) => {
   return redirect(notFoundPath);
 }) satisfies LoaderFunction;
 
-const homePageRedirect = (({ params: { courseId } }) => {
-  const { role, enableGame, assessmentConfigurations } = store.getState().session;
-  if (enableGame) {
-    throw redirect(`/courses/${courseId}/game`);
-  }
-  if (assessmentConfigurations && assessmentConfigurations.length > 0) {
-    throw redirect(`/courses/${courseId}/${assessmentTypeLink(assessmentConfigurations[0].type)}`);
-  }
-  if (role === Role.Admin) {
-    throw redirect(`/courses/${courseId}/adminpanel`);
-  }
-  return null;
-}) satisfies MiddlewareFunction;
-
 const commonAcademyRoutes: RouteObject[] = [
   {
     index: true,
-    middleware: [
-      homePageRedirect,
-      ({ params: { courseId } }) => {
-        throw replace(`/courses/${courseId}/${notFoundPath}`);
-      },
-    ],
+    lazy: async () => ({
+      Component: (await import('../../routes/courses/[course-id]/_index')).default,
+    }),
   },
   {
     path: 'game',

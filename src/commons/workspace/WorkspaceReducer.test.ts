@@ -243,7 +243,7 @@ describe('CLEAR_REPL_OUTPUT_LAST', () => {
       },
       {
         type: 'result',
-        value: 420,
+        value: '420',
         consoleLogs: ['these', 'are', 'display', 'calls'],
       },
     ];
@@ -343,6 +343,22 @@ describe('EVAL_INTERPRETER_ERROR', () => {
     });
   });
 
+  test('keeps a result that contains itself, as text', () => {
+    const circular: unknown[] = [];
+    circular[0] = circular;
+
+    const state: WorkspaceManagerState = generateDefaultWorkspace({ output: [] });
+    const actions = generateActions(l => InterpreterActions.appendInterpreterResult(circular, l));
+
+    actions.forEach(action => {
+      const result = WorkspaceReducer(state, action);
+      const location: WorkspaceLocation = action.payload.workspaceLocation;
+      expect(result[location].output).toEqual([
+        { type: 'result', consoleLogs: [], value: '[...<circular>]' },
+      ]);
+    });
+  });
+
   test('works correctly with other outputs', () => {
     const isRunning = true;
     const evalEditorDefaultState: WorkspaceManagerState = generateDefaultWorkspace({
@@ -395,7 +411,7 @@ describe('EVAL_INTERPRETER_SUCCESS', () => {
           isRunning: false,
           output: [
             { ...outputWithRunningOutput[0] },
-            { type: 'result', consoleLogs: ['console-log-test-2'], value: undefined },
+            { type: 'result', consoleLogs: ['console-log-test-2'], value: 'undefined' },
           ],
         },
       });
@@ -416,7 +432,7 @@ describe('EVAL_INTERPRETER_SUCCESS', () => {
     const expectedOutput: ResultOutput = {
       type: 'result',
       consoleLogs: [],
-      value: undefined,
+      value: 'undefined',
     };
 
     const actions = generateActions(l => InterpreterActions.evalInterpreterSuccess(undefined, l));
@@ -459,7 +475,7 @@ describe('APPEND_INTERPRETER_RESULT', () => {
           isRunning: true,
           output: [
             { ...outputWithRunningOutput[0] },
-            { type: 'result', consoleLogs: ['console-log-test-2'], value: undefined },
+            { type: 'result', consoleLogs: ['console-log-test-2'], value: 'undefined' },
           ],
         },
       });

@@ -25,7 +25,6 @@ import { Ace, require as acequire } from 'ace-builds';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { IAceEditorProps, IEditorProps } from 'react-ace';
 import AceEditor from 'react-ace';
-import type { IAceEditor } from 'react-ace/lib/types';
 import { EditorBinding } from '../WorkspaceSettingsContext';
 import { type KeyFunction, keyBindings } from './EditorHotkeys';
 import type { AceMouseEvent, HighlightedLines, Position } from './EditorTypes';
@@ -35,11 +34,11 @@ import { moveCursor } from './moveCursor';
 // TODO: Should further refactor into EditorBase + different variants.
 // Ideally, hooks should be specified by the parent component instead.
 import type { SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
+import useEditorCommands from './UseEditorCommands';
+import useTypeWarningsInEditor from './UseTypeWarnings';
 import useHighlighting from './UseHighlighting';
 import { loadAceModule } from './ace/loadAceModules';
 import { useActiveAceMode } from './useActiveAceMode';
-import useNavigation from './UseNavigation';
-import useRefactor from './UseRefactor';
 import useShareAce from './UseShareAce';
 
 import { getBreakpointLineNumbers } from './breakpoints';
@@ -58,6 +57,8 @@ export type EditorProps = DispatchProps & EditorStateProps & EditorTabStateProps
 
 type DispatchProps = {
   handleEditorEval: () => void;
+  /** Opens the share link. When given, the editor binds the share hotkey. */
+  handleEditorShare?: () => void;
   handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) => void;
   handleEditorUpdateBreakpoints: (editorTabIndex: number, newBreakpoints: string[]) => void;
   handlePromptAutocomplete: (row: number, col: number, callback: any) => void;
@@ -70,6 +71,8 @@ type EditorStateProps = {
   editorSessionId: string;
   sessionDetails: { docId: string; readOnly: boolean; owner: boolean } | null;
   editorBinding?: EditorBinding;
+  /** The text that a run puts before the editor's program (the prepend of an assessment question). */
+  programPrepend?: string;
   mode?: string;
   setUsers?: React.Dispatch<React.SetStateAction<Record<string, SharedbAceUser>>>;
 };
@@ -175,7 +178,7 @@ const makeHandleGutterClick =
  * @param editor The Ace Editor instance.
  * @param delta  An object representing the changes made to the code.
  */
-const shiftBreakpointsWithCode = (editor: IAceEditor, delta: Ace.Delta) => {
+const shiftBreakpointsWithCode = (editor: AceEditor['editor'], delta: Ace.Delta) => {
   const getIndexOfFirstNonWhitespaceChar = (s: string): number => s.length - s.trimStart().length;
   const isWhitespace = (s: string): boolean => s.trim().length === 0;
 
@@ -273,7 +276,7 @@ const shiftBreakpointsWithCode = (editor: IAceEditor, delta: Ace.Delta) => {
  * @param editor      The Ace Editor instance.
  * @param breakpoints The breakpoints to be set on the Ace Editor instance.
  */
-const displayBreakpoints = (editor: IAceEditor, breakpoints: string[]) => {
+const displayBreakpoints = (editor: AceEditor['editor'], breakpoints: string[]) => {
   const breakpointLineNumbers = getBreakpointLineNumbers(breakpoints);
   editor.session.setBreakpoints(breakpointLineNumbers);
 };
@@ -329,6 +332,7 @@ function EditorBase({
   newCursorPosition,
   editorBinding,
   handleEditorEval,
+  handleEditorShare,
   handleEditorValueChange,
   handleUpdateHasUnsavedChanges,
   ...eventProps
@@ -463,6 +467,11 @@ function EditorBase({
     handleEditorEvalRef.current = handleEditorEval;
   }, [handleEditorEval]);
 
+  const handleEditorShareRef = useRef(handleEditorShare);
+  useLayoutEffect(() => {
+    handleEditorShareRef.current = handleEditorShare;
+  }, [handleEditorShare]);
+
   useLayoutEffect(() => {
     if (!reactAceRef.current) {
       return;
@@ -536,9 +545,9 @@ function EditorBase({
     ...eventProps,
   };
   const highlighting = useHighlighting(hookProps, baseEditorProps, reactAceRef);
-  const navigation = useNavigation(hookProps, baseEditorProps, reactAceRef);
+  useEditorCommands(hookProps, baseEditorProps, reactAceRef);
+  useTypeWarningsInEditor(hookProps, baseEditorProps, reactAceRef);
   useShareAce(hookProps, baseEditorProps, reactAceRef);
-  const refactoring = useRefactor(hookProps, baseEditorProps, reactAceRef);
   const onChange = highlighting.editorProps?.onChange;
 
   const handleChange = useCallback(
@@ -568,21 +577,15 @@ function EditorBase({
 
   const commands = [
     { name: 'evaluate', bindKey: keyBindings.evaluate, exec: () => handleEditorEvalRef.current() },
-    {
-      name: 'navigate',
-      bindKey: keyBindings.navigate,
-      exec: () => navigation.keyBindings?.navigate?.(),
-    },
-    {
-      name: 'refactor',
-      bindKey: keyBindings.refactor,
-      exec: () => refactoring.keyBindings?.refactor?.(),
-    },
-    {
-      name: 'highlightScope',
-      bindKey: keyBindings.highlightScope,
-      exec: () => highlighting.keyBindings?.highlightScope?.(),
-    },
+    ...(handleEditorShare
+      ? [
+          {
+            name: 'share',
+            bindKey: keyBindings.share,
+            exec: () => handleEditorShareRef.current?.(),
+          },
+        ]
+      : []),
   ];
   const aceEditorProps: IAceEditorProps = {
     ...baseEditorProps,

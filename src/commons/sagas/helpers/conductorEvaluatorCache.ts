@@ -1,4 +1,6 @@
 import { WEB_PLUGIN_ID } from '@sourceacademy/common-autocomplete';
+import { WEB_PLUGIN_ID as EDITOR_COMMANDS_WEB_PLUGIN_ID } from '@sourceacademy/common-editor-commands';
+import type { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import type { IConduit } from '@sourceacademy/conductor/conduit';
 import { PluginType } from '@sourceacademy/language-directory';
 import { ModuleLoaderWebPlugin } from '@sourceacademy/web-module-loader';
@@ -10,10 +12,18 @@ import { selectDirectoryPluginUrl } from 'src/features/directory/flagDirectoryPl
 import { associateAutocompleteEvaluator } from '../../../features/conductor/autocompleteModeStore';
 import type AutoCompletePlugin from '../../../features/conductor/AutocompletePlugin';
 import type { BrowserHostPlugin } from '../../../features/conductor/BrowserHostPlugin';
+import {
+  clearConnectionFailureReport,
+  isConnectionFailure,
+  isLasting,
+  reportConnectionFailure,
+} from '../../../features/conductor/connectionFailure';
 import { createConductor } from '../../../features/conductor/createConductor';
 import { DeferredConductorTabService } from '../../../features/conductor/deferredConductorTabService';
+import type EditorCommandsPlugin from '../../../features/conductor/EditorCommandsPlugin';
 import { importAndRegisterWebPlugin } from '../../../features/conductor/importExternalWebPlugin';
 import { registry } from '../../../features/conductor/Registry';
+import TypeWarningsPlugin from '../../../features/conductor/TypeWarningsPlugin';
 import type { OverallState } from '../../application/ApplicationTypes';
 import { store } from '../../application/store';
 import sideContentManager from '../../sideContent/SideContentManager';
@@ -29,6 +39,8 @@ type PreparedConductor = {
   conduit: IConduit;
   tabService: DeferredConductorTabService;
   moduleLoaderPlugin: ModuleLoaderWebPlugin;
+  /** The type warnings plugins that this conductor's runner asked for, to dispose of on release. */
+  typeWarningsPlugins: TypeWarningsPlugin[];
   setFiles: (files: Record<string, string>) => void;
   // Allocation transfers the live conduit to a REPL session. It may keep executing chunks,
   // but must never be allocated again. Tabs can outlive that session until this resource is released.
@@ -57,6 +69,8 @@ type ConductorSession = {
   readonly languageId: string;
   readonly conductors: PreparedConductor[];
   readonly loading: Map<string, Promise<PreparedConductor>>;
+  /** Evaluators whose connection failed for a reason that only a reload can change. */
+  readonly failures: Map<string, ConductorConnectionError>;
   activeConductor: PreparedConductor | null;
   currentEvaluatorPath: string | null;
 };
@@ -70,10 +84,12 @@ function* ensureConductorSessionSaga(): SagaIterator<ConductorSession> {
     return currentSession;
   }
   const previous = currentSession;
+  clearConnectionFailureReport();
   currentSession = {
     languageId,
     conductors: [],
     loading: new Map(),
+    failures: new Map(),
     activeConductor: null,
     currentEvaluatorPath: null,
   };
@@ -124,7 +140,7 @@ async function fetchEvaluatorObjectUrl(path: string): Promise<string> {
 }
 
 /**
- * Releases the worker, blob URL, and autocomplete plugin exactly once. A REPL session may
+ * Releases the worker, blob URL, and the autocomplete and editor commands plugins exactly once. A REPL session may
  * already have terminated the conduit; that does not prevent releasing the other resources.
  * Tab ownership is handled separately by terminatePreparedConductor.
  */
@@ -142,6 +158,16 @@ function releasePreparedConductor(conductor: PreparedConductor): void {
     // not registered on this conductor instance; nothing to dispose
   }
   autocompletePlugin?.dispose();
+  try {
+    (
+      conductor.conduit.lookupPlugin(EDITOR_COMMANDS_WEB_PLUGIN_ID) as EditorCommandsPlugin
+    ).dispose();
+  } catch {
+    // the evaluator never loaded the editor commands plugin
+  }
+  // Not through lookupPlugin, which throws once the REPL session has terminated the conduit.
+  conductor.typeWarningsPlugins.forEach(plugin => plugin.dispose());
+  conductor.typeWarningsPlugins.length = 0;
   try {
     conductor.conduit.terminate();
   } catch {
@@ -205,17 +231,17 @@ async function loadWebPlugin(
   pluginId: string,
   tabService: DeferredConductorTabService,
   moduleLoaderPlugin: ModuleLoaderWebPlugin,
-  evaluatorPath: string,
+  typeWarningsPlugins: TypeWarningsPlugin[],
 ): Promise<void> {
   if (!hostPlugin) {
     return;
   }
   const builtInPlugin = registry.get(pluginId);
   if (builtInPlugin) {
-    if (pluginId === WEB_PLUGIN_ID) {
-      associateAutocompleteEvaluator(tabService, evaluatorPath);
+    const plugin = hostPlugin.registerPlugin(builtInPlugin, tabService);
+    if (plugin instanceof TypeWarningsPlugin) {
+      typeWarningsPlugins.push(plugin);
     }
-    hostPlugin.registerPlugin(builtInPlugin, tabService);
     return;
   }
   const url = await resolveWebPluginUrl(pluginId, moduleLoaderPlugin);
@@ -241,15 +267,20 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
   let currentFiles: Record<string, string> = {};
   let hostPluginRef: BrowserHostPlugin | undefined = undefined;
   const tabService = new DeferredConductorTabService(path);
+  const typeWarningsPlugins: TypeWarningsPlugin[] = [];
+  // Before any plugin loads: the built-in plugins that publish per evaluator (autocomplete, editor
+  // commands) find their evaluator through it, and either may be the first that the runner asks for.
+  associateAutocompleteEvaluator(tabService, path);
   const { hostPlugin, conduit, moduleLoaderPlugin } = createConductor(
     evaluatorUrl,
     async (fileName: string) => currentFiles[fileName],
     (pluginName: string) =>
-      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin, path),
+      loadWebPlugin(hostPluginRef, pluginName, tabService, moduleLoaderPlugin, typeWarningsPlugins),
   );
   hostPluginRef = hostPlugin;
 
-  return {
+  const prepared: PreparedConductor = {
+    typeWarningsPlugins,
     path,
     evaluatorUrl,
     hostPlugin,
@@ -261,6 +292,24 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
       currentFiles = files;
     },
   };
+
+  // The evaluator and the host agree on a protocol before anything else happens. A failure here is
+  // neither the student's program nor a reason to wait for a status that will never come.
+  try {
+    await conduit.ready;
+  } catch (error) {
+    terminatePreparedConductor(prepared);
+    if (isConnectionFailure(error)) {
+      reportConnectionFailure(error);
+    }
+    throw error;
+  }
+  // The conduit has ended itself; what is left is to release what it held and to say so.
+  conduit.onConnectionError(error => {
+    reportConnectionFailure(error);
+    terminatePreparedConductor(prepared);
+  });
+  return prepared;
 }
 
 /**
@@ -283,8 +332,13 @@ function* ensurePreparedConductorSaga(
   path: string,
   options?: { forceFresh?: boolean },
 ): SagaIterator<PreparedConductor> {
-  if (!options?.forceFresh && session.activeConductor?.path === path) {
-    return session.activeConductor;
+  const failure = session.failures.get(path);
+  if (failure) {
+    throw failure;
+  }
+  const active = session.activeConductor;
+  if (!options?.forceFresh && active?.path === path && active.lifecycle !== 'released') {
+    return active;
   }
   for (let i = session.conductors.length - 1; i >= 0; i--) {
     const candidate = session.conductors[i];
@@ -313,6 +367,12 @@ function* ensurePreparedConductorSaga(
       // have overwritten it.
       void prepared.moduleLoaderPlugin.onModuleDirectoryURLChange(moduleDirectory);
       return prepared;
+    })
+    .catch(error => {
+      if (currentSession === session && isConnectionFailure(error) && isLasting(error)) {
+        session.failures.set(path, error);
+      }
+      throw error;
     })
     .finally(() => {
       if (session.loading.get(path) === promise) {

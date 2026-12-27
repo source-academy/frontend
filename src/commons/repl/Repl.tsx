@@ -1,17 +1,16 @@
 import { Card, Pre } from '@blueprintjs/core';
 import { Ace } from 'ace-builds';
 import classNames from 'classnames';
-import { useMemo } from 'react';
 
 import type { InterpreterOutput, ResultOutput } from '../application/ApplicationTypes';
 import { formatErrors } from '../errors/InterpreterError';
-import { formatValue } from '../utils/formatValue';
 import { ReplInput } from './ReplInput';
 import type { OutputProps } from './ReplTypes';
 
 export type ReplProps = {
   output: InterpreterOutput[];
   replValue: string;
+  browseIndex: number | null;
   hidden?: boolean;
   inputHidden?: boolean;
   disableScrolling?: boolean;
@@ -41,18 +40,17 @@ function Repl(props: ReplProps) {
 }
 
 function ResultOutputDisplay({ output: { value, consoleLogs } }: { output: ResultOutput }) {
-  const stringified = useMemo(() => formatValue(value), [value]);
   if (consoleLogs.length === 0) {
     return (
       <Card>
-        <Pre className="result-output">{stringified}</Pre>
+        <Pre className="result-output">{value}</Pre>
       </Card>
     );
   } else {
     return (
       <Card>
         <Pre className="log-output">{consoleLogs.join('\n')}</Pre>
-        <Pre className="result-output">{stringified}</Pre>
+        <Pre className="result-output">{value}</Pre>
       </Card>
     );
   }
