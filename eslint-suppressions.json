@@ -1,0 +1,177 @@
+{
+  "src/commons/XMLParser/XMLParserHelper.ts": {
+    "issue-todo/issue-number": {
+      "count": 5
+    }
+  },
+  "src/commons/achievement/AchievementView.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/application/store.ts": {
+    "issue-todo/issue-number": {
+      "count": 2
+    }
+  },
+  "src/commons/assessment/AssessmentTypes.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/assessmentWorkspace/AssessmentWorkspace.tsx": {
+    "issue-todo/issue-number": {
+      "count": 7
+    }
+  },
+  "src/commons/controlBar/ControlBarSessionButton.tsx": {
+    "issue-todo/issue-number": {
+      "count": 3
+    }
+  },
+  "src/commons/dropdown/Dropdown.test.tsx": {
+    "issue-todo/issue-number": {
+      "count": 2
+    }
+  },
+  "src/commons/editingWorkspace/EditingWorkspace.tsx": {
+    "issue-todo/issue-number": {
+      "count": 6
+    }
+  },
+  "src/commons/editor/EditorBase.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/UseShareAce.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/gitHubOverlay/FileExplorerDialog.test.tsx": {
+    "issue-todo/issue-number": {
+      "count": 3
+    }
+  },
+  "src/commons/gitHubOverlay/GitHubTreeNodeCreator.test.tsx": {
+    "issue-todo/issue-number": {
+      "count": 3
+    }
+  },
+  "src/commons/mobileWorkspace/mobileSideContent/MobileSideContent.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/mocks/BackendMocks.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/mocks/UserMocks.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/profile/Profile.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/PlaygroundSaga.test.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/RequestsSaga.ts": {
+    "issue-todo/issue-number": {
+      "count": 3
+    }
+  },
+  "src/commons/ui/dateTimePickers/DatePicker.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/utils/Constants.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/utils/TestUtils.ts": {
+    "issue-todo/issue-number": {
+      "count": 2
+    }
+  },
+  "src/commons/workspace/WorkspaceActions.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/commons/workspace/WorkspaceReducer.test.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/features/eventLogging/ServiceWorker.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/features/game/parser/ParserConverter.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/features/game/sound/GameSoundManager.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/features/grading/GradingUtils.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/pages/academy/grading/subcomponents/GradingEditor.tsx": {
+    "issue-todo/issue-number": {
+      "count": 2
+    }
+  },
+  "src/pages/academy/grading/subcomponents/GradingWorkspace.tsx": {
+    "issue-todo/issue-number": {
+      "count": 4
+    }
+  },
+  "src/pages/academy/teamFormation/subcomponents/TeamFormationBadges.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/pages/leaderboard/subcomponents/LeaderboardPodium.tsx": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/pages/playground/Playground.tsx": {
+    "issue-todo/issue-number": {
+      "count": 2
+    }
+  },
+  "src/queryKeys/index.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  },
+  "src/routes/_layout.tsx": {
+    "issue-todo/issue-number": {
+      "count": 2
+    }
+  },
+  "src/routes/route-utils.ts": {
+    "issue-todo/issue-number": {
+      "count": 1
+    }
+  }
+}

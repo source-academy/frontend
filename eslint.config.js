@@ -46,6 +46,38 @@ const restrictedImports = [
   },
 ];
 
+// A TODO, FIXME, XXX or HACK at the start of a comment must name an issue: `TODO(#123): ...`.
+const issueTodoPlugin = {
+  rules: {
+    'issue-number': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: { missing: 'Link an issue: `{{ tag }}(#123): ...`, or delete the comment.' },
+      },
+      create(context) {
+        return {
+          Program() {
+            for (const comment of context.sourceCode.getAllComments()) {
+              comment.value.split('\n').forEach((line, index) => {
+                const match = /^[\s*/]*(TODO|FIXME|XXX|HACK)\b(?!\(#\d+\))/.exec(line);
+                if (!match) {
+                  return;
+                }
+                context.report({
+                  loc: { line: comment.loc.start.line + index, column: 0 },
+                  messageId: 'missing',
+                  data: { tag: match[1] },
+                });
+              });
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
 export default tseslint.config(
   { ignores: ['build', 'node_modules', 'eslint.config.js', '**/*.snap'] },
   eslint.configs.recommended,
@@ -55,6 +87,10 @@ export default tseslint.config(
   react.configs.flat['jsx-runtime'],
   reactHooksPlugin.configs.flat['recommended-latest'],
   // TODO: Enable when ready
+  {
+    plugins: { 'issue-todo': issueTodoPlugin },
+    rules: { 'issue-todo/issue-number': 'error' },
+  },
   {
     plugins: {
       'react-refresh': reactRefresh.plugin,
