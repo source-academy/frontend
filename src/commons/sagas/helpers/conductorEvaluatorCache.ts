@@ -54,16 +54,12 @@ type GetPreparedConductorOptions = {
 };
 
 /**
- * Every conductor ever created for one `selectedLanguageId` ("sublanguage" - Python §1, §2, §3 etc
- * are each their own top-level language-directory entry, distinct from the individual evaluators
- * within them). Switching evaluators within a language (Py2JS <-> PVML <-> the Stepper's own hidden
- * evaluator <-> ...) never discards anything: every conductor created this session coexists, side by
- * side, until the session itself ends. A session ends - and everything in it is torn down, tabs
- * included - only when `selectedLanguageId` actually changes.
- *
- * This replaces the old single `activeConductor`/`pendingTermination` pointer, whose ad-hoc
- * one-switch grace period fixed each reported tab-persistence bug locally but broke the next one:
- * tabs are scoped to the sublanguage, not to whichever conductor happened to be active most recently.
+ * Every conductor ever created for one `selectedLanguageId` ("sublanguage": Python §1, §2, §3 etc are each their own
+ * top-level language-directory entry, distinct from the evaluators within them). Switching evaluators within a
+ * language (Py2JS <-> PVML <-> the Stepper's own hidden evaluator <-> ...) discards nothing: every conductor created
+ * this session coexists until the session ends. A session ends, and everything in it is torn down, tabs included,
+ * only when `selectedLanguageId` changes. Tabs are scoped to the sublanguage, not to whichever conductor was active
+ * most recently.
  */
 type ConductorSession = {
   readonly languageId: string;
@@ -111,12 +107,11 @@ function endConductorSession(session: ConductorSession): void {
 }
 
 /**
- * Makes `prepared` the sole conductor surfacing tabs in the UI for `session`, deactivating whichever
- * one previously held that role. Unlike the old `activateConductorTabs`, the previous conductor is
- * never terminated here - it stays alive, tabs still visible (`DeferredConductorTabService.deactivate`
- * never hides them - see its own doc comment), until the whole session ends. Guards against `session`
- * having already been superseded (see `ensureConductorSessionSaga`), so a stale reference can't
- * resurrect a dead session's bookkeeping.
+ * Makes `prepared` the sole conductor surfacing tabs in the UI for `session`, deactivating whichever one held that
+ * role. The previous conductor is never terminated here: it stays alive, tabs still visible
+ * (`DeferredConductorTabService.deactivate` never hides them), until the whole session ends. Guards against `session`
+ * having been superseded (see `ensureConductorSessionSaga`), so a stale reference cannot resurrect a dead session's
+ * bookkeeping.
  */
 function activateConductor(session: ConductorSession, prepared: PreparedConductor): void {
   if (currentSession !== session) {
@@ -178,15 +173,11 @@ function releasePreparedConductor(conductor: PreparedConductor): void {
 }
 
 /**
- * Tears `conductor` down completely: unregisters its tabs first, synchronously and unconditionally,
- * then releases its Worker/blob. Tabs must go first - this is the fix for a bug the pre-rewrite code
- * had: its single async `terminatePreparedConductor` awaited `conduit.terminate()` *before*
- * unregistering tabs, but evalCode.ts also terminates conduits when REPL sessions end - so for
- * any conductor that had ever been Run, that await threw, and because the whole call was fired via
- * `void terminatePreparedConductor(...)`, the rejection was silently swallowed and
- * `tabService.unregisterAll()` on the next line never ran. Its tabs, and its conduit, leaked for the
- * rest of the session. Splitting the two steps - and making both synchronous - means a throw from the
- * conduit half can no longer prevent the tabs half from running.
+ * Tears `conductor` down completely: unregisters its tabs first, synchronously and unconditionally, then releases its
+ * Worker and blob. Tabs go first because evalCode.ts also terminates conduits when REPL sessions end, so
+ * `conduit.terminate()` can throw for a conductor that was Run, and a throw before `tabService.unregisterAll()` would
+ * leak its tabs and conduit for the rest of the session. Both steps are synchronous, so a throw from the conduit half
+ * cannot prevent the tabs half from running.
  */
 function terminatePreparedConductor(conductor: PreparedConductor): void {
   conductor.tabService.unregisterAll();
@@ -205,11 +196,9 @@ async function resolveWebPluginUrl(
     const url =
       store.getState().pluginDirectory.pluginMap?.[pluginId]?.resolutions?.[PluginType.WEB];
     if (url) {
-      // Resolutions are relative to the plugin directory's own URL (e.g. "./web/stepper/index.mjs"
-      // relative to .../plugins/directory.json), not to wherever this bundle happens to be served
-      // from. A bare relative string handed to import() resolves against the importing module's own
-      // URL instead, silently 404ing (or worse, resolving to an unrelated same-origin path) - resolve
-      // it against the directory's URL explicitly so import() always gets an absolute URL.
+      // Resolve against the plugin directory's own URL (e.g. "./web/stepper/index.mjs" relative to
+      // .../plugins/directory.json), not where this bundle is served from: import() resolves a bare relative string
+      // against the importing module's URL, which silently 404s or hits an unrelated same-origin path.
       return new URL(url, selectDirectoryPluginUrl(store.getState())).href;
     }
     const moduleUrl = moduleLoaderPlugin.getModuleTabLocation(pluginId);
@@ -313,19 +302,16 @@ async function createPreparedConductor(path: string): Promise<PreparedConductor>
 }
 
 /**
- * Resolves a conductor for `path` within `session`, preferring reuse over building a new instance:
+ * Resolves a conductor for `path` within `session`, preferring reuse over building:
  *
- * 1. By default, a conductor already on screen for this exact path (`session.activeConductor`) is
- *    returned as-is, even if a Run has already consumed it. Its conduit is never touched by the
- *    caller in that case (see `preloadConductorEvaluatorSaga` - tab/evaluator selection only ever
- *    drives tab display), so reusing it is always safe and avoids rebuilding, and blanking, whatever
- *    the student is currently looking at.
- * 2. Failing that - or when `forceFresh` skips step 1 entirely, because the caller specifically needs
- *    an unallocated conduit (see `getPreparedConductorSaga`, used for both an actual Run and
- *    autocomplete requests) - the newest not-yet-consumed instance for this path is reused instead.
- *    This is what makes a post-Run warm spare actually get used by the *next* Run, rather than being
- *    ignored in favour of building yet another one from scratch.
- * 3. Only when neither of the above finds anything is a new conductor actually built.
+ * 1. By default, the conductor already on screen for this path (`session.activeConductor`) is returned as is, even if
+ *    a Run consumed it. The caller never touches its conduit then (see `preloadConductorEvaluatorSaga`: tab and
+ *    evaluator selection only drives tab display), so reusing it is safe and avoids rebuilding, and blanking, what
+ *    the student is looking at.
+ * 2. Otherwise, or when `forceFresh` skips step 1 because the caller needs an unallocated conduit (see
+ *    `getPreparedConductorSaga`, used for a Run and for autocomplete requests), the newest not-yet-consumed instance
+ *    for this path is reused, so that a post-Run warm spare is used by the next Run.
+ * 3. Only if neither finds anything is a new conductor built.
  */
 function* ensurePreparedConductorSaga(
   session: ConductorSession,
@@ -392,16 +378,12 @@ export function* preloadConductorEvaluatorSaga(
   }
 
   const session: ConductorSession = yield call(ensureConductorSessionSaga);
-  // Whether *activation* is still needed for `path`, i.e. whether it isn't already the one whose
-  // tabs are surfaced. Deliberately checked against activeConductor (what actually got activated),
-  // not currentEvaluatorPath (what was last *requested*, set unconditionally just below regardless
-  // of outcome) - otherwise a preload that fails here (e.g. the evaluator fetch itself failing,
-  // such as a transient fetch of the plugin/evaluator from an external host) would leave
-  // currentEvaluatorPath already pointing at `path`, so every later retry for the very same path
-  // (e.g. re-opening the Stepper tab) would see "no change" and skip activateConductor even once
-  // preparation finally succeeds - stuck showing the tab's loading placeholder indefinitely, since
-  // nothing but a differently-pathed Run (which never consults this flag - see
-  // getPreparedConductorSaga) would ever surface it.
+  // Whether *activation* is still needed for `path`, i.e. it is not already the one whose tabs are surfaced. Checked
+  // against activeConductor (what got activated), not currentEvaluatorPath (what was last requested, set
+  // unconditionally just below): if a preload fails here (e.g. a transient fetch error), currentEvaluatorPath would
+  // already point at `path`, every retry for that path would see "no change" and skip activateConductor, and the tab
+  // would show its loading placeholder for good, since only a Run for a different path (which never consults this
+  // flag; see getPreparedConductorSaga) would surface it.
   const needsActivation = session.activeConductor?.path !== path;
   session.currentEvaluatorPath = path;
 
@@ -409,46 +391,36 @@ export function* preloadConductorEvaluatorSaga(
   try {
     prepared = yield call(ensurePreparedConductorSaga, session, path, options);
   } catch (error) {
-    // Best-effort preload: if the session has already moved on (a later language switch made this
-    // one moot before it finished - see ensurePreparedConductorSaga's own session check), there's
-    // nothing left to activate and nothing wrong to report. A real failure (e.g. the evaluator
-    // fetch itself failing) while this session is still current is still a genuine problem, so it
-    // still propagates - callers like LanguageDirectorySaga already log it.
+    // Best-effort preload: if the session has moved on (a later language switch made this one moot; see
+    // ensurePreparedConductorSaga's session check), there is nothing to activate or report. A real failure while this
+    // session is still current propagates; callers like LanguageDirectorySaga already log it.
     if (currentSession !== session) {
       return;
     }
     throw error;
   }
 
-  // Surface the newly-prepared conductor's tabs (e.g. show the Stepper's empty welcome tab on
-  // selection) whenever it isn't already the active one. A same-evaluator warm-up spawned after a
-  // Run leaves the active conductor untouched, so its populated tab is not replaced by the idle
-  // spare.
+  // Surface the new conductor's tabs (e.g. the Stepper's empty welcome tab on selection) whenever it is not already the
+  // active one. A same-evaluator warm-up after a Run leaves the active conductor alone, so its populated tab is not
+  // replaced by the idle spare.
   //
-  // Also re-checked against currentEvaluatorPath (the most recently *requested* path, set
-  // synchronously above before any yield) rather than acting unconditionally on `needsActivation`
-  // alone: two preloads for different paths can run concurrently (e.g. a hash-driven default-
-  // evaluator selection racing a near-immediate Stepper-tab click), and nothing here guarantees
-  // they resolve in request order. Without this check, a stale request for the *older* selection
-  // resolving after a newer one would call activateConductor and deactivate the newer conductor's
-  // tabService - and if that conductor's web plugin hadn't registered its tab yet, the
-  // registration would land after deactivation and never reach the shared sideContentManager,
-  // leaving the tab (e.g. the Stepper) stuck on its loading placeholder forever. See
-  // source-academy/frontend#4275.
+  // Also re-check against currentEvaluatorPath (the most recently requested path, set synchronously above before any
+  // yield) instead of acting on `needsActivation` alone: two preloads for different paths can run concurrently (a
+  // hash-driven default selection racing a quick Stepper-tab click) and need not resolve in request order. Otherwise a
+  // stale request resolving after a newer one would call activateConductor and deactivate the newer conductor's
+  // tabService; if its web plugin had not registered its tab yet, the registration would land after deactivation and
+  // never reach the shared sideContentManager, leaving the tab (e.g. the Stepper) on its loading placeholder forever.
   if (needsActivation && session.currentEvaluatorPath === path) {
     activateConductor(session, prepared);
   }
 }
 
 /**
- * Releases consumed conductors that are no longer contributing anything to `session`: not the
- * currently displayed one, and no longer the current owner of any tab they once forwarded (a newer
- * same-path instance - e.g. the post-Run warm spare - has since taken over). Without this, a session
- * where the same evaluator is Run many times in a row would accumulate dead conductor objects - and
- * their unrevoked evaluator blob URLs - for as long as the session lasts, since `session.conductors`
- * otherwise only ever shrinks when the whole session ends. A not-yet-consumed conductor is never
- * pruned here regardless of activity - it's still a legitimate candidate for reuse (see
- * `ensurePreparedConductorSaga`).
+ * Releases consumed conductors that no longer contribute anything to `session`: not the displayed one, and no longer
+ * the current owner of any tab they forwarded (a newer same-path instance, e.g. the post-Run warm spare, took over).
+ * Without this, running the same evaluator many times in a row would accumulate dead conductors and their unrevoked
+ * evaluator blob URLs until the session ends, since `session.conductors` otherwise shrinks only then. A not-yet-
+ * consumed conductor is never pruned: it is still a candidate for reuse (see `ensurePreparedConductorSaga`).
  */
 function pruneConsumedConductors(session: ConductorSession): void {
   for (let i = session.conductors.length - 1; i >= 0; i--) {
