@@ -14,7 +14,7 @@ Use the scripts in `package.json`, not the tools directly.
 * Write no comment by default. Add one only to say why: a constraint, a non-obvious decision, a workaround, an invariant, or a trap.
 * Never say what the code already says. Never tell history: no issue or pull request numbers (a TODO is the exception, below), review findings, "used to" or "previously". That belongs in the commit message and the pull request.
 * No commented-out code. Delete it; git remembers.
-* Documentation comments only on exported API, one to three lines unless they state a contract.
+* Documentation comments only where they say something that the name and the types do not, one to three lines unless they state a contract. This repository is an application, not a package: nobody outside it reads the doc comment of an exported symbol in an editor, so exporting a symbol is no reason to keep one that restates its name.
 * A TODO links an issue: `TODO(#123): ...`. This is the one place for an issue number in a comment, because the link is what keeps the TODO from rotting.
 * When you change or delete code, fix or delete the comments about it.
 * No file in `src` is generated. Leave alone when cleaning up comments: `public/` (static assets; the Conductor dev fixtures under it are not committed) and the mocks in `src/commons/mocks`.
