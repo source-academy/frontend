@@ -2,12 +2,16 @@ import { Button, HTMLTable, Icon, InputGroup } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import type { Column, ColumnFilter, ColumnFiltersState, Row } from '@tanstack/react-table';
 import {
+  columnFilteringFeature,
   createColumnHelper,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  filterFn_includesString,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  useReactTable,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  tableFeatures,
+  useTable,
 } from '@tanstack/react-table';
 import { Fragment, useState } from 'react';
 import GradingText from 'src/commons/grading/GradingText';
@@ -19,9 +23,19 @@ import AssessmentTypeBadge from '../../grading/subcomponents/gradingBadges/Asses
 import TeamFormationActions from './TeamFormationActions';
 import TeamFormationFilters from './TeamFormationFilters';
 
-const columnHelper = createColumnHelper<TeamFormationOverview>();
+const features = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  filteredRowModel: createFilteredRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  // Picked automatically for the text columns
+  filterFns: { includesString: filterFn_includesString },
+});
 
-const columns = [
+const columnHelper = createColumnHelper<typeof features, TeamFormationOverview>();
+
+const columns = columnHelper.columns([
   columnHelper.accessor('assessmentName', {
     header: 'Assessment',
     cell: info => <Filterable column={info.column} value={info.getValue()} />,
@@ -61,7 +75,7 @@ const columns = [
       return <TeamFormationActions teamId={teamId} />;
     },
   }),
-];
+]);
 
 type TeamFormationTableProps = {
   group: string | null;
@@ -81,7 +95,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
   const [globalFilter, setGlobalFilter] = useState<string | null>(null);
 
   const globalFilterFn = (
-    row: Row<TeamFormationOverview>,
+    row: Row<typeof features, TeamFormationOverview>,
     columnId: string | number,
     filterValue: any,
   ): boolean => {
@@ -102,9 +116,8 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
     return false;
   };
 
-  // TanStack Table exposes mutable getters; keep this component out of compiler memoization.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: teams,
     columns,
     state: {
@@ -114,9 +127,6 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: globalFilterFn,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   const handleFilterRemove = ({ id, value }: ColumnFilter) => {
@@ -163,7 +173,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
         <tbody>
           {table.getRowModel().rows.map(row => (
             <tr key={row.id}>
-              {row.getVisibleCells().map(cell => (
+              {row.getAllCells().map(cell => (
                 <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
               ))}
             </tr>
@@ -179,7 +189,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
             disabled={!table.getCanPreviousPage()}
           />
           <GradingText style={{ fontWeight: 'bold' }}>
-            Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+            Page {table.state.pagination.pageIndex + 1} of {table.getPageCount()}
           </GradingText>
           <Button
             variant="minimal"
@@ -194,7 +204,7 @@ function TeamFormationTable({ group, teams }: TeamFormationTableProps) {
 }
 
 type FilterableProps = {
-  column: Column<any, unknown>;
+  column: Pick<Column<typeof features, TeamFormationOverview>, 'setFilterValue'>;
   value: string;
   children?: React.ReactNode;
 };
