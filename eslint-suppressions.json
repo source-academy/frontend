@@ -1,0 +1,177 @@
+{
+  "src/commons/XMLParser/XMLParserHelper.ts": {
+    "local/todo-needs-issue": {
+      "count": 5
+    }
+  },
+  "src/commons/achievement/AchievementView.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/application/store.ts": {
+    "local/todo-needs-issue": {
+      "count": 2
+    }
+  },
+  "src/commons/assessment/AssessmentTypes.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/assessmentWorkspace/AssessmentWorkspace.tsx": {
+    "local/todo-needs-issue": {
+      "count": 7
+    }
+  },
+  "src/commons/controlBar/ControlBarSessionButton.tsx": {
+    "local/todo-needs-issue": {
+      "count": 3
+    }
+  },
+  "src/commons/dropdown/Dropdown.test.tsx": {
+    "local/todo-needs-issue": {
+      "count": 2
+    }
+  },
+  "src/commons/editingWorkspace/EditingWorkspace.tsx": {
+    "local/todo-needs-issue": {
+      "count": 6
+    }
+  },
+  "src/commons/editor/EditorBase.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/UseShareAce.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/gitHubOverlay/FileExplorerDialog.test.tsx": {
+    "local/todo-needs-issue": {
+      "count": 3
+    }
+  },
+  "src/commons/gitHubOverlay/GitHubTreeNodeCreator.test.tsx": {
+    "local/todo-needs-issue": {
+      "count": 3
+    }
+  },
+  "src/commons/mobileWorkspace/mobileSideContent/MobileSideContent.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/mocks/BackendMocks.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/mocks/UserMocks.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/profile/Profile.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/PlaygroundSaga.test.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/RequestsSaga.ts": {
+    "local/todo-needs-issue": {
+      "count": 3
+    }
+  },
+  "src/commons/ui/dateTimePickers/DatePicker.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/utils/Constants.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/utils/TestUtils.ts": {
+    "local/todo-needs-issue": {
+      "count": 2
+    }
+  },
+  "src/commons/workspace/WorkspaceActions.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/commons/workspace/WorkspaceReducer.test.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/features/eventLogging/ServiceWorker.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/features/game/parser/ParserConverter.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/features/game/sound/GameSoundManager.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/features/grading/GradingUtils.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/pages/academy/grading/subcomponents/GradingEditor.tsx": {
+    "local/todo-needs-issue": {
+      "count": 2
+    }
+  },
+  "src/pages/academy/grading/subcomponents/GradingWorkspace.tsx": {
+    "local/todo-needs-issue": {
+      "count": 4
+    }
+  },
+  "src/pages/academy/teamFormation/subcomponents/TeamFormationBadges.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/pages/leaderboard/subcomponents/LeaderboardPodium.tsx": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/pages/playground/Playground.tsx": {
+    "local/todo-needs-issue": {
+      "count": 2
+    }
+  },
+  "src/queryKeys/index.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  },
+  "src/routes/_layout.tsx": {
+    "local/todo-needs-issue": {
+      "count": 2
+    }
+  },
+  "src/routes/route-utils.ts": {
+    "local/todo-needs-issue": {
+      "count": 1
+    }
+  }
+}
