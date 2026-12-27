@@ -33,9 +33,9 @@ type AnalysisEditor = {
  * tab may have been switched (Ace keeps the editor and replaces its session), or another evaluator
  * may have been selected. An answer that is not for the editor as it is now must not be applied.
  */
-export function captureAnalysisRequest(
+export function captureAnalysisRequest<Provider>(
   editor: AnalysisEditor,
-  analysis: React.RefObject<AnalysisProvider | undefined>,
+  analysis: React.RefObject<Provider | undefined>,
 ) {
   const provider = analysis.current;
   const session = editor.session;

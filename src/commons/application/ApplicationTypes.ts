@@ -73,7 +73,11 @@ export type CodeOutput = {
  */
 export type ResultOutput = {
   type: 'result';
-  value: unknown;
+  /**
+   * The text the REPL shows for the value. It is formatted before it is stored, because a value
+   * from an evaluator can contain itself (e.g. `a[0] = a`), which Redux state (Immer) rejects.
+   */
+  value: string;
   consoleLogs: string[];
   runtime?: number;
   isProgram?: boolean;

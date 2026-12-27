@@ -81,6 +81,20 @@ describe('nonempty client ID', () => {
     exchangeAccessCodeMock.mockRestore();
   });
 
+  test('Request blocked before a response arrives renders the error', async () => {
+    const exchangeAccessCodeMock = exchangeAccessCode as Mock<typeof exchangeAccessCode>;
+    exchangeAccessCodeMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await act(async () => {
+      renderWithLocation(<GitHubCallback />, urlWithCode);
+    });
+
+    await screen.findByText(
+      'Connection with server was denied, or incorrect payload received. Please try again or contact the website administrator.',
+    );
+    exchangeAccessCodeMock.mockRestore();
+  });
+
   test('Successful retrieval of calls correctly', async () => {
     const exchangeAccessCodeMock = exchangeAccessCode as Mock<typeof exchangeAccessCode>;
     exchangeAccessCodeMock.mockImplementation(connectBackendSimulateSuccess);

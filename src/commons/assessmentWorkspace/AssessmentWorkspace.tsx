@@ -135,10 +135,12 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     isRunning,
     output,
     replValue,
+    replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
     versionHistory,
     saveStatus,
+    programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
 
   const dispatch = useAppDispatch();
@@ -1047,6 +1049,7 @@ It is safe to close this window.`}
           removeEditorTabByIndex: editorContainerHandlers.removeEditorTabByIndex,
           editorTabs: editorTabs.map(convertEditorTabStateToProps),
           editorSessionId: '',
+          programPrepend: programPrependValue,
           sessionDetails: null,
           handleEditorEval: handleEval,
           handleEditorValueChange: handleEditorValueChange,
@@ -1069,6 +1072,7 @@ It is safe to close this window.`}
     handleReplValueChange: replHandlers.handleReplValueChange,
     output: output,
     replValue: replValue,
+    browseIndex: replHistory.browseIndex,
     replButtons: replButtons,
   };
   const sideBarProps = {

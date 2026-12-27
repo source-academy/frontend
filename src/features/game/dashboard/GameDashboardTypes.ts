@@ -1,3 +1,4 @@
+import type * as Phaser from 'phaser';
 export enum DashboardPage {
   Log = 'Log',
   Tasks = 'Tasks',
