@@ -8,13 +8,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
 import GradingText from 'src/commons/grading/GradingText';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import ColumnHeader from 'src/commons/ui/agGrid/ColumnHeader';
 import HiddenColumnsBar from 'src/commons/ui/agGrid/HiddenColumnsBar';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
 import { useColumnVisibility } from 'src/commons/ui/agGrid/useColumnVisibility';
-import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type {
   ColumnFieldsKeys,
   ColumnFilter,
@@ -23,7 +21,6 @@ import type {
   IGradingTableRow,
 } from 'src/features/grading/GradingTypes';
 import { ColumnFields, ColumnName } from 'src/features/grading/GradingTypes';
-import { convertFilterToBackendParams } from 'src/features/grading/GradingUtils';
 
 import Flex from '../../../../commons/ui/Flex';
 import classes from '../Grading.module.css';
@@ -46,7 +43,8 @@ type Props = {
   totalRows: number;
   pageSize: number;
   submissions: GradingOverview[];
-  updateEntries: (page: number, filterParams: object) => void;
+  isLoading: boolean;
+  onCellFiltersChange: (filters: ColumnFilter[]) => void;
 };
 
 const HEADER_HEIGHT: number = 48; // in px, declared here to calculate table height
@@ -57,12 +55,11 @@ function GradingSubmissionTable({
   totalRows,
   pageSize,
   submissions,
-  updateEntries,
+  isLoading,
+  onCellFiltersChange,
 }: Props) {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const requestCounter = useAppSelector(state => state.workspaces.grading.requestCounter);
   const courseId = useAppSelector(store => store.session.courseId);
 
   const gridRef = useRef<AgGridReact<IGradingTableRow>>(null);
@@ -71,14 +68,12 @@ function GradingSubmissionTable({
   // `pendingPage` is shown in the navigator immediately,
   // but actual `page` is fetched once debounce time up
   const [pendingPage, setPendingPage] = useState(page);
-  const [cellFilters, setCellFilters] = useState<{ id: ColumnFields; value: string }[]>([]);
   const columnVisibility = useColumnVisibility({
     getColumnLabel: id => ColumnName[id as ColumnFieldsKeys],
   });
   // This is what that controls Grading Mode. If future feedback says it's better to default to filter mode, change it here.
   const [filterMode, setFilterMode] = useState<boolean>(false);
 
-  const isLoading = useMemo(() => requestCounter > 0, [requestCounter]);
   const isPageChangePending = pendingPage !== page;
 
   const maxPage = useMemo(() => Math.ceil(totalRows / pageSize) - 1, [totalRows, pageSize]);
@@ -142,24 +137,17 @@ function GradingSubmissionTable({
   };
 
   const debouncedUpdateCellFilters = useMemo(
-    () => debounce(setCellFilters, FILTER_CHANGE_DEBOUNCE_MS),
-    [],
+    () => debounce(onCellFiltersChange, FILTER_CHANGE_DEBOUNCE_MS),
+    [onCellFiltersChange],
   );
-
-  // Converts the columnFilters array into backend query parameters.
-  const backendFilterParams = useMemo(() => {
-    const filters: Array<{ [key: string]: any }> = [...columnFilters, ...cellFilters].map(
-      convertFilterToBackendParams,
-    );
-
-    const params: Record<string, any> = {};
-    filters.forEach(e => {
-      Object.keys(e).forEach(key => {
-        params[key] = e[key];
-      });
-    });
-    return params;
-  }, [cellFilters, columnFilters]);
+  // The floating filters are gone with the table, so what was typed into them must go too
+  useEffect(
+    () => () => {
+      debouncedUpdateCellFilters.cancel();
+      onCellFiltersChange([]);
+    },
+    [debouncedUpdateCellFilters, onCellFiltersChange],
+  );
 
   const cellClickedEvent = (event: CellClickedEvent) => {
     const colClicked: string = event.colDef.field ? event.colDef.field : '';
@@ -200,14 +188,8 @@ function GradingSubmissionTable({
       )
     ) {
       setColumnFilters(columnFilters.filter(filter => filter.id !== ColumnFields.progressStatus));
-      return;
     }
-    dispatch(WorkspaceActions.updateSubmissionsTableFilters({ columnFilters }));
-  }, [columnFilters, showAllSubmissions, setColumnFilters, dispatch]);
-
-  useEffect(() => {
-    updateEntries(page, backendFilterParams);
-  }, [updateEntries, page, backendFilterParams]);
+  }, [columnFilters, showAllSubmissions, setColumnFilters]);
 
   const rowData = useMemo<IGradingTableRow[]>(
     () =>
@@ -310,7 +292,7 @@ function GradingSubmissionTable({
               return;
             }
             const filters = e.api.getFilterModel();
-            const cellFilters = [];
+            const cellFilters: ColumnFilter[] = [];
             for (const [key, { filter: query }] of Object.entries(filters)) {
               switch (key) {
                 // Fields that BE supports filtering on
