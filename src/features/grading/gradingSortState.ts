@@ -1,4 +1,3 @@
-import type { SortStateProperties } from 'src/features/grading/GradingTypes';
 import { SortStates } from 'src/features/grading/GradingTypes';
 
 export const getNextSortState = (current: SortStates) => {
@@ -10,15 +9,4 @@ export const getNextSortState = (current: SortStates) => {
     case SortStates.DESC:
       return SortStates.NONE;
   }
-};
-
-export const freshSortState: SortStateProperties = {
-  assessmentName: SortStates.NONE,
-  assessmentType: SortStates.NONE,
-  studentName: SortStates.NONE,
-  studentUsername: SortStates.NONE,
-  groupName: SortStates.NONE,
-  progressStatus: SortStates.NONE,
-  xp: SortStates.NONE,
-  actionsIndex: SortStates.NONE,
 };

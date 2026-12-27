@@ -4,8 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import GradingSubmissionTable from './GradingSubmissionsTable';
 
 const data = vi.hoisted(() => ({
-  state: { workspaces: { grading: { requestCounter: 0 } }, session: { courseId: 1 } },
-  dispatch: vi.fn(),
+  state: { session: { courseId: 1 } },
   navigate: vi.fn(),
   setPage: vi.fn(),
   setColumnFilters: vi.fn(),
@@ -15,7 +14,6 @@ vi.mock('ag-grid-react', () => ({ AgGridReact: () => null }));
 vi.mock('src/commons/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: typeof data.state) => unknown) => selector(data.state),
 }));
-vi.mock('src/commons/hooks/useAppDispatch', () => ({ useAppDispatch: () => data.dispatch }));
 vi.mock('react-router', async importActual => ({
   ...(await importActual()),
   useNavigate: () => data.navigate,
@@ -31,7 +29,6 @@ vi.mock('../useGradingTableParams', () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
-  data.state.workspaces.grading.requestCounter = 0;
 });
 
 afterEach(() => {
@@ -45,15 +42,15 @@ test('cancels a queued page jump when a refresh starts loading the current page'
     totalRows: 100,
     pageSize: 10,
     submissions: [],
-    updateEntries: vi.fn(),
+    isLoading: false,
+    onCellFiltersChange: vi.fn(),
   };
   const { container, rerender } = render(<GradingSubmissionTable {...props} />);
   const next = container.querySelector('[data-icon="arrow-right"]')!.closest('button')!;
   fireEvent.click(next);
   expect(screen.getByText('Page 2 of 10')).toBeInTheDocument();
 
-  data.state.workspaces.grading.requestCounter = 1;
-  rerender(<GradingSubmissionTable {...props} />);
+  rerender(<GradingSubmissionTable {...props} isLoading />);
   expect(screen.getByText('Page 1 of 10')).toBeInTheDocument();
   act(() => vi.advanceTimersByTime(600));
   expect(data.setPage).not.toHaveBeenCalled();
@@ -66,7 +63,8 @@ test('commits an idle page change only after the debounce interval', () => {
       totalRows={100}
       pageSize={10}
       submissions={[]}
-      updateEntries={vi.fn()}
+      isLoading={false}
+      onCellFiltersChange={vi.fn()}
     />,
   );
   const next = container.querySelector('[data-icon="arrow-right"]')!.closest('button')!;
