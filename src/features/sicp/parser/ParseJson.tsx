@@ -1,9 +1,9 @@
 import { Blockquote, Code, H1, H2, H4, OL, Pre, UL } from '@blueprintjs/core';
 import { Fragment } from 'react';
+import { Link } from 'react-router';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import Constants from 'src/commons/utils/Constants';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
-import TextbookLink from 'src/features/textbook/TextbookLink';
 import SicpExercise from 'src/pages/sicp/subcomponents/SicpExercise';
 import SicpLatex from 'src/pages/sicp/subcomponents/SicpLatex';
 
@@ -66,7 +66,7 @@ const handleFootnote = (obj: JsonType, refs: RefType, language: SnippetLanguage)
             refs.current[obj.id!] = ref;
           }}
         />
-        <TextbookLink href={obj.href!}>{'[' + obj.count + '] '}</TextbookLink>
+        <a href={obj.href}>{'[' + obj.count + '] '}</a>
         {parseArr(obj.child!, refs, language)}
       </div>
     </>
@@ -75,15 +75,14 @@ const handleFootnote = (obj: JsonType, refs: RefType, language: SnippetLanguage)
 
 const handleRef = (obj: JsonType, refs: RefType) => {
   return (
-    <TextbookLink
-      router
-      anchorRef={ref => {
+    <Link
+      ref={ref => {
         refs.current[obj.id!] = ref;
       }}
-      href={obj.href!}
+      to={obj.href!}
     >
       {obj.body}
-    </TextbookLink>
+    </Link>
   );
 };
 
@@ -251,7 +250,7 @@ export const processingFunctions: Record<
 
   LI: (obj, refs, language) => <li>{parseArr(obj.child!, refs, language)}</li>,
 
-  LINK: obj => <TextbookLink href={obj.href!}>{obj.body}</TextbookLink>,
+  LINK: obj => <a href={obj.href}>{obj.body}</a>,
 
   META: obj => <em>{obj.body}</em>,
 

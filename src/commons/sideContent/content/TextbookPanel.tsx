@@ -12,7 +12,6 @@ import {
 } from 'src/features/textbook/navigationBar/autocomplete/query';
 import SicpTextbookNavigationBar from 'src/features/textbook/navigationBar/SicpTextbookNavigationBar';
 import { resolveEmbeddedTextbookLink } from 'src/features/textbook/resolveEmbeddedTextbookLink';
-import { TextbookNavigationContext } from 'src/features/textbook/TextbookNavigationContext';
 import SicpToc from 'src/features/textbook/toc/SicpToc';
 import { queries } from 'src/queryKeys';
 
@@ -87,58 +86,71 @@ function TextbookPanel({ book }: Props) {
       : 0;
   }, [hash, section, page.isSuccess, navigationId]);
 
+  const handleLink = (event: React.MouseEvent<HTMLDivElement>) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (!link) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.type === 'click') {
+      open(link.getAttribute('href')!);
+    }
+  };
+
   return (
-    <TextbookNavigationContext.Provider
-      value={{ canNavigate: href => resolve(href) !== undefined, navigate: open }}
+    <div
+      className="relative flex h-full min-h-0 flex-col"
+      onClickCapture={handleLink}
+      onAuxClickCapture={handleLink}
+      onContextMenuCapture={handleLink}
     >
-      <div className="relative flex h-full min-h-0 flex-col">
-        <div className="shrink-0 overflow-x-auto [&_.SicpNavigationBar]:min-w-[34rem]">
-          <SicpTextbookNavigationBar
-            section={section}
-            onNavigate={open}
-            getPrev={slug => navigation.data?.[slug]?.prev}
-            getNext={slug => navigation.data?.[slug]?.next}
-            queryKey={python ? 'sicpPySearchData' : 'sicpSearchData'}
-            fetchSearchData={python ? fetchSicpySearchData : fetchSicpSearchData}
-            toc={toc.data ?? []}
-            tocError={toc.isError}
-          />
-        </div>
-        <div
-          className={classNames(
-            'Sicp min-h-0 flex-1',
-            Classes.RUNNING_TEXT,
-            Classes.TEXT_LARGE,
-            Classes.DARK,
-          )}
-          ref={panel}
-        >
-          <SicpErrorBoundary key={section}>
-            {navigation.isError && (
-              <Button onClick={() => void navigation.refetch()}>Retry chapter navigation</Button>
-            )}
-            {(section ? page : toc).isError ? (
-              <Button onClick={() => void (section ? page : toc).refetch()}>
-                Retry loading {book}
-              </Button>
-            ) : section ? (
-              <div className="sicp-content">{page.data ?? 'Loading section…'}</div>
-            ) : toc.data ? (
-              <SicpToc
-                toc={toc.data}
-                handleClick={node => {
-                  if (typeof node.nodeData === 'string') {
-                    open(node.nodeData);
-                  }
-                }}
-              />
-            ) : (
-              'Loading contents…'
-            )}
-          </SicpErrorBoundary>
-        </div>
+      <div className="shrink-0 overflow-x-auto [&_.SicpNavigationBar]:min-w-[34rem]">
+        <SicpTextbookNavigationBar
+          section={section}
+          onNavigate={open}
+          getPrev={slug => navigation.data?.[slug]?.prev}
+          getNext={slug => navigation.data?.[slug]?.next}
+          queryKey={python ? 'sicpPySearchData' : 'sicpSearchData'}
+          fetchSearchData={python ? fetchSicpySearchData : fetchSicpSearchData}
+          toc={toc.data ?? []}
+          tocError={toc.isError}
+        />
       </div>
-    </TextbookNavigationContext.Provider>
+      <div
+        className={classNames(
+          'Sicp min-h-0 flex-1',
+          Classes.RUNNING_TEXT,
+          Classes.TEXT_LARGE,
+          Classes.DARK,
+        )}
+        ref={panel}
+      >
+        <SicpErrorBoundary key={section}>
+          {navigation.isError && (
+            <Button onClick={() => void navigation.refetch()}>Retry chapter navigation</Button>
+          )}
+          {(section ? page : toc).isError ? (
+            <Button onClick={() => void (section ? page : toc).refetch()}>
+              Retry loading {book}
+            </Button>
+          ) : section ? (
+            <div className="sicp-content">{page.data ?? 'Loading section…'}</div>
+          ) : toc.data ? (
+            <SicpToc
+              toc={toc.data}
+              handleClick={node => {
+                if (typeof node.nodeData === 'string') {
+                  open(node.nodeData);
+                }
+              }}
+            />
+          ) : (
+            'Loading contents…'
+          )}
+        </SicpErrorBoundary>
+      </div>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 import { Icon } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
-import TextbookLink from 'src/features/textbook/TextbookLink';
+import { Link } from 'react-router';
 
 type Props = {
   children: React.ReactNode;
@@ -13,15 +13,9 @@ function AnchorLink({ id, onAnchor, children, top }: Props) {
   return (
     <div className="sicp-anchor-link-container">
       {id && (
-        <TextbookLink
-          router
-          className="sicp-anchor-link"
-          style={{ top }}
-          anchorRef={onAnchor}
-          href={id}
-        >
+        <Link className="sicp-anchor-link" style={{ top }} ref={onAnchor} to={id}>
           <Icon icon={IconNames.LINK} />
-        </TextbookLink>
+        </Link>
       )}
       {children}
     </div>

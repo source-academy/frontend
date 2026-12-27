@@ -77,9 +77,11 @@ test.each(['SICPy', 'SICP JS'] as const)(
     );
     for (const name of ['Outside reference', 'Other application page']) {
       const link = screen.getByRole('link', { name });
-      expect(link.hasAttribute('href')).toBe(false);
-      expect(link.getAttribute('aria-disabled')).toBe('true');
-      fireEvent.click(link);
+      expect(fireEvent.click(link)).toBe(false);
+      expect(
+        fireEvent(link, new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true })),
+      ).toBe(false);
+      expect(fireEvent.contextMenu(link)).toBe(false);
       expect(screen.getByText('Readable exercise body')).toBeTruthy();
     }
     await screen.findByText('Retry chapter navigation');
