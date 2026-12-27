@@ -29,7 +29,6 @@
     "test-coveralls": "yarn coverage --coverage.reporter=lcov --coverage.exclude='**/src/features/game/**'",
     "update-ui-snapshots": "vitest run --update",
     "lint": "eslint src --cache --cache-strategy content --cache-location .cache/eslint.json && node --test eslint-rules/todo-needs-issue.test.mjs",
-    "lint:prune-suppressions": "eslint src --prune-suppressions",
     "knip": "knip",
     "knip:fix": "knip --fix",
     "prepare": "husky",
