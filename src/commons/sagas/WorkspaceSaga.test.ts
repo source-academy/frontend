@@ -645,6 +645,36 @@ describe('Conductor delivery under protocol 1', () => {
     return seen;
   }
 
+  test('a run after a failed connection starts cleanly and shows its output', async () => {
+    const mismatch = new ConductorConnectionError('CONDUCTOR_PROTOCOL_MISMATCH', 'mismatch', {
+      localRole: 'host',
+      localVersion: 1,
+      localMinVersion: 1,
+      remoteVersion: 0,
+    });
+    await expectSaga(
+      evalCodeConductorSaga,
+      { '/code.py': 'x' },
+      '/code.py',
+      workspaceLocation,
+      WorkspaceActions.evalEditor.type,
+    )
+      .withState(generateDefaultState(workspaceLocation))
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), throwError(mismatch)],
+      ])
+      .put(actions.setIsRunning(false, workspaceLocation))
+      .silentRun();
+
+    const fake = makeFakeConductor({ events: [{ output: 'a' }, { result: 3 }] });
+    fake.setNextStatus(RunnerStatus.STOPPED);
+    const started = Date.now();
+
+    expect(await evaluate(fake)).toEqual(['output a', 'result 3']);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
   test('output printed before an error stays above it', async () => {
     const fake = makeFakeConductor({
       events: [{ output: '1' }, { output: '2' }, { output: '3' }, { error: new TypeError('x') }],
