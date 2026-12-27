@@ -3,6 +3,13 @@ import { useRef, useState } from 'react';
 import Draggable, { type DraggableEvent, type DraggableEventHandler } from 'react-draggable';
 import Keyboard from 'react-simple-keyboard';
 
+import {
+  executeMobileKeyboardAction,
+  MOBILE_KEYBOARD_ACTION_BUTTONS,
+  MOBILE_KEYBOARD_DISPLAY,
+  MOBILE_KEYBOARD_LAYOUT,
+} from './mobileKeyboardActions';
+
 type Props = {
   targetKeyboardInput: Ace.Editor | null;
 };
@@ -89,21 +96,7 @@ function MobileKeyboard(props: Props) {
       return;
     }
 
-    const editor = targetKeyboardInput;
-
-    if (lastKeyPressed === '{arrowleft}') {
-      editor.navigateLeft();
-    } else if (lastKeyPressed === '{arrowright}') {
-      editor.navigateRight();
-    } else if (lastKeyPressed === '{bksp}') {
-      editor.remove('left');
-    } else if (lastKeyPressed === '{tab}') {
-      editor.insert('\t');
-    } else if (['+', '-', '*', '/', '%', '=>', '===', '&&', '||'].includes(lastKeyPressed)) {
-      editor.insert(' ' + lastKeyPressed + ' ');
-    } else {
-      editor.insert(lastKeyPressed);
-    }
+    executeMobileKeyboardAction(targetKeyboardInput, lastKeyPressed);
   };
 
   const keyboardProps = {
@@ -111,11 +104,14 @@ function MobileKeyboard(props: Props) {
     disableButtonHold: true,
     baseClass: 'simple-keyboard-shortcut',
     layout: {
-      default: [
-        '{ } ( ) " \' _ => ; {tab} && || ! < > = === + - * / % // {arrowleft} {arrowright}',
-      ],
+      default: MOBILE_KEYBOARD_LAYOUT,
     },
+    display: MOBILE_KEYBOARD_DISPLAY,
     buttonTheme: [
+      {
+        class: 'mobile-editor-action',
+        buttons: MOBILE_KEYBOARD_ACTION_BUTTONS,
+      },
       {
         class: 'mobile-navigation',
         buttons: '{arrowleft} {arrowright}',
