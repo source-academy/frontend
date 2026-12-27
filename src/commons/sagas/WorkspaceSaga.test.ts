@@ -33,6 +33,7 @@ import {
 import { TestcaseTypes } from '../assessment/AssessmentTypes';
 import { mockTestcases } from '../mocks/GradingMocks';
 import { actions } from '../utils/ActionsHelper';
+import { showSimplePromptDialog } from '../utils/DialogHelper';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import type { WorkspaceLocation, WorkspaceState } from '../workspace/WorkspaceTypes';
@@ -295,8 +296,10 @@ describe('EVAL_EDITOR under Conductor', () => {
  * `setNextStatus` below, it can also be changed later via `setNextError` for a later chunk (e.g. a
  * REPL line sent to an already-live session) sent to this same fake.
  */
+type FakeEvent = { output: string } | { result: unknown } | { error: unknown };
+
 function makeFakeConductor(
-  options: { error?: unknown; lateOutput?: string[]; hold?: boolean } = {},
+  options: { error?: unknown; lateOutput?: string[]; hold?: boolean; events?: FakeEvent[] } = {},
 ) {
   const sentChunks: string[] = [];
   const terminate = vi.fn();
@@ -304,6 +307,16 @@ function makeFakeConductor(
   let nextError: unknown = options.error;
   const settle = () => {
     Promise.resolve().then(async () => {
+      // Delivered in one go and in order, as Conductor 1.0 does from its single stdio channel.
+      for (const event of options.events ?? []) {
+        if ('output' in event) {
+          hostPlugin.receiveOutput?.(event.output);
+        } else if ('result' in event) {
+          hostPlugin.receiveResult?.(event.result);
+        } else {
+          hostPlugin.receiveError?.(event.error);
+        }
+      }
       if (nextError !== undefined) {
         hostPlugin.receiveError?.(nextError);
       }
@@ -315,7 +328,10 @@ function makeFakeConductor(
         await new Promise(resolve => setTimeout(resolve, 0));
         hostPlugin.receiveOutput?.(line);
       }
-      const sentCount = late.length + (nextError !== undefined && options.lateOutput ? 1 : 0);
+      const sentCount =
+        (options.events?.length ?? 0) +
+        late.length +
+        (nextError !== undefined && options.lateOutput ? 1 : 0);
       hostPlugin.receiveStatusUpdate?.(RunnerStatus.RUNNING, true, sentCount);
       hostPlugin.receiveStatusUpdate?.(nextStatus, true, sentCount);
     });
@@ -324,6 +340,7 @@ function makeFakeConductor(
   // sendChunk) unresolved until the test emits a status manually.
   const held = () => new Promise<void>(() => {});
   const hostPlugin: any = {
+    sendInput: vi.fn(),
     startEvaluator: vi.fn(() => (options.hold ? held() : settle())),
     sendChunk: vi.fn((chunk: string) => {
       sentChunks.push(chunk);
@@ -582,6 +599,103 @@ describe('Conductor runtime errors keep the output printed before them (source-a
 
     expect(shown).toEqual(printed);
     expect(terminatedAfter).toBe(printed.length);
+  });
+});
+
+describe('Conductor delivery under protocol 1', () => {
+  const workspaceLocation: WorkspaceLocation = 'playground';
+
+  async function evaluate(
+    fake: ReturnType<typeof makeFakeConductor>,
+    options: { providers?: any[]; whileRunning?: () => Promise<void> } = {},
+  ) {
+    const seen: string[] = [];
+    const saga = expectSaga(
+      evalCodeConductorSaga,
+      { '/code.py': 'x' },
+      '/code.py',
+      workspaceLocation,
+      WorkspaceActions.evalEditor.type,
+    )
+      .withState(generateDefaultState(workspaceLocation))
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), fake],
+        [matchers.spawn.fn(preloadConductorEvaluatorSaga), undefined],
+        ...(options.providers ?? []),
+        {
+          put(effect, next) {
+            const { type, payload } = effect.action;
+            if (type === InterpreterActions.handleConsoleLog.type) {
+              seen.push(`output ${payload.logString.join(' ')}`);
+            } else if (type === InterpreterActions.appendInterpreterResult.type) {
+              seen.push(`result ${payload.value}`);
+            } else if (type === InterpreterActions.appendInterpreterError.type) {
+              seen.push('error');
+            } else if (type === InterpreterActions.setIsWaitingForInput.type) {
+              seen.push(`waiting ${payload.isWaitingForInput}`);
+            }
+            return next();
+          },
+        },
+      ])
+      .silentRun(1000);
+    await options.whileRunning?.();
+    await saga;
+    return seen;
+  }
+
+  test('output printed before an error stays above it', async () => {
+    const fake = makeFakeConductor({
+      events: [{ output: '1' }, { output: '2' }, { output: '3' }, { error: new TypeError('x') }],
+    });
+
+    expect(await evaluate(fake)).toEqual(['output 1', 'output 2', 'output 3', 'error']);
+  });
+
+  test('a long burst of output stays in order above the error', async () => {
+    const lines = Array.from({ length: 200 }, (_, i) => String(i + 1));
+    const fake = makeFakeConductor({
+      events: [...lines.map(output => ({ output })), { error: new TypeError('x') }],
+    });
+
+    expect(await evaluate(fake)).toEqual([...lines.map(line => `output ${line}`), 'error']);
+  });
+
+  test('output comes before the result of the same run', async () => {
+    const fake = makeFakeConductor({ events: [{ output: 'a' }, { result: 3 }] });
+
+    expect(await evaluate(fake)).toEqual(['output a', 'result 3']);
+  });
+
+  test('an undefined result shows nothing and does not leave the run waiting for it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fake = makeFakeConductor({
+      events: [{ output: 'a' }, { result: undefined }, { output: 'b' }],
+    });
+
+    expect(await evaluate(fake)).toEqual(['output a', 'output b']);
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Timed out waiting'));
+    warn.mockRestore();
+  });
+
+  test('an input request is answered with what the user typed, and the wait ends', async () => {
+    const fake = makeFakeConductor({ hold: true });
+    const settleTick = () => new Promise(resolve => setTimeout(resolve, 50));
+
+    const seen = await evaluate(fake, {
+      providers: [
+        [matchers.call.fn(showSimplePromptDialog), { buttonResponse: true, value: 'Ada' }],
+      ],
+      whileRunning: async () => {
+        await settleTick();
+        fake.hostPlugin.receiveInputRequest('Name?');
+        await settleTick();
+      },
+    });
+
+    expect(fake.hostPlugin.sendInput).toHaveBeenCalledWith('Ada');
+    expect(seen).toEqual(['waiting true', 'waiting false']);
   });
 });
 
