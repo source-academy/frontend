@@ -90,7 +90,6 @@ const ASSESSMENT_REFRESH_DELAY_MS = 1_000;
 
 export type AssessmentWorkspaceProps = {
   assessmentId: number;
-  assessmentPassword?: string;
   restoreDraft?: boolean;
   questionId: number;
   notAttempted: boolean;
@@ -180,8 +179,8 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         dispatch(WorkspaceActions.resetWorkspace(workspaceLocation, options)),
       handleRunAllTestcases: () => dispatch(WorkspaceActions.runAllTestcases(workspaceLocation)),
       handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
-      handleAssessmentFetch: (assessmentId: number, assessmentPassword?: string) =>
-        dispatch(SessionActions.fetchAssessment(assessmentId, assessmentPassword)),
+      handleAssessmentFetch: (assessmentId: number) =>
+        dispatch(SessionActions.fetchAssessment(assessmentId)),
       handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) =>
         dispatch(
           WorkspaceActions.updateEditorValue(workspaceLocation, editorTabIndex, newEditorValue),
@@ -255,20 +254,13 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     }
   }
 
-  /**
-   * After mounting (either an older copy of the assessment
-   * or a loading screen), try to fetch a newer assessment,
-   * and show the briefing.
-   */
   useEffect(() => {
     if (props.restoreDraft && assessment) {
       const question = assessment.questions[props.questionId];
       if (question?.type === QuestionTypes.programming) {
         startEditorSession(question, editorTabs[activeEditorTabIndex ?? 0]?.value ?? '');
       }
-      return;
     }
-    handleAssessmentFetch(props.assessmentId, props.assessmentPassword);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

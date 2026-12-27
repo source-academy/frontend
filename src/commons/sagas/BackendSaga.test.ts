@@ -454,7 +454,6 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
       .put(SessionActions.setCourseRegistration(courseRegistration))
       .put(SessionActions.setCourseConfiguration(courseConfiguration))
       .put(SessionActions.setAssessmentConfigurations(assessmentConfigurations))
-      .put(SessionActions.finishSessionRefresh('ready'))
       .provide([
         [
           call(getUser, mockTokens),
@@ -482,7 +481,6 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
       .call(getUser, mockTokens)
       .put(SessionActions.setUser(user))
       .put(SessionActions.updateLatestViewedCourse(user.courses[0].courseId))
-      .put(SessionActions.finishSessionRefresh('noCourse'))
       .not.put.actionType(SessionActions.setCourseRegistration.type)
       .not.put.actionType(SessionActions.setCourseConfiguration.type)
       .not.put.actionType(SessionActions.setAssessmentConfigurations.type)
@@ -631,6 +629,42 @@ describe('Test FETCH_STUDENTS action', () => {
 });
 
 describe('Test FETCH_ASSESSMENT action', () => {
+  test.each(['ready', 'paused', 'switched', 'failed'])(
+    'student entry checks current access before unlocking (%s)',
+    async status => {
+      const entry = { signal: new AbortController().signal, onComplete: vi.fn() };
+      const saga = expectSaga(BackendSaga)
+        .withState({
+          session: { ...mockTokens, role: Role.Student, courseId: 1 },
+          languageDirectory: defaultLanguageDirectory,
+        })
+        .provide([
+          [
+            call(getUser, mockTokens),
+            {
+              user: status === 'failed' ? null : { ...mockUser, isPaused: status === 'paused' },
+              courseRegistration: {
+                ...mockCourseRegistration1,
+                courseId: status === 'switched' ? 2 : 1,
+              },
+              courseConfiguration: { ...mockCourseConfiguration1, enableExamMode: true },
+              assessmentConfigurations: mockAssessmentConfigurations,
+            },
+          ],
+          [call(getAssessment, 1, mockTokens, undefined, 'password'), mockAssessment],
+        ])
+        .call(getUser, mockTokens)
+        .dispatch(SessionActions.fetchAssessment(1, 'password', entry));
+      if (status === 'ready') {
+        saga.call(getAssessment, 1, mockTokens, undefined, 'password');
+      } else {
+        saga.not.call.fn(getAssessment);
+      }
+      await saga.silentRun();
+      expect(entry.onComplete).toHaveBeenCalledWith(status === 'ready');
+    },
+  );
+
   test('when assessment is obtained', () => {
     const mockId = mockAssessment.id;
     return expectSaga(BackendSaga)

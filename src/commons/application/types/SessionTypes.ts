@@ -12,9 +12,6 @@ import type { Notification } from '../../notifications/NotificationTypes';
 import type { GameState, Role, Story } from '../ApplicationTypes';
 
 export type SessionState = {
-  readonly initialized?: boolean;
-  readonly refreshStatus?: 'loading' | 'failed' | 'ready' | 'noCourse';
-
   // Tokens
   readonly accessToken?: string;
   readonly refreshToken?: string;

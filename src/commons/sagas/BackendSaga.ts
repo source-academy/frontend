@@ -164,6 +164,38 @@ function* selectAssessmentLanguageSaga(
   yield put(LanguageDirectoryActions.setSelectedEvaluator(derived.evaluatorId));
 }
 
+// Assessment entry and background refreshes must not overwrite a newer session.
+let sessionRequest = 0;
+
+function* refreshUserAndCourse(
+  signal?: AbortSignal,
+): SagaIterator<Awaited<ReturnType<typeof getUser>> | undefined> {
+  const request = ++sessionRequest;
+  const tokens: Tokens = yield selectTokens();
+  let session: Awaited<ReturnType<typeof getUser>>;
+  try {
+    session = yield call(getUser, tokens);
+  } catch {
+    return;
+  }
+  const current: Tokens = yield selectTokens();
+  if (signal?.aborted || request !== sessionRequest || !current.refreshToken || !session.user) {
+    return;
+  }
+
+  const { user, courseRegistration, courseConfiguration, assessmentConfigurations } = session;
+  if (courseRegistration && courseConfiguration && assessmentConfigurations) {
+    yield put(actions.setCourseRegistration(courseRegistration));
+    yield put(actions.setCourseConfiguration(courseConfiguration));
+    yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
+  }
+  yield put(actions.setUser(user));
+  if (!courseConfiguration && user.courses.length > 0) {
+    yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
+  }
+  return session;
+}
+
 const newBackendSagaOne = combineSagaHandlers({
   [SessionActions.fetchAuth.type]: function* (action): any {
     const { code, providerId: payloadProviderId } = action.payload;
@@ -196,47 +228,10 @@ const newBackendSagaOne = combineSagaHandlers({
      */
   },
   [SessionActions.fetchUserAndCourse.type]: {
-    takeLatest: function* () {
-      const tokens: Tokens = yield selectTokens();
-
-      // Note: courseRegistration, courseConfiguration and assessmentConfigurations
-      // are either all null OR all not null
-      const {
-        user,
-        courseRegistration,
-        courseConfiguration,
-        assessmentConfigurations,
-      }: {
-        user: User | null;
-        courseRegistration: CourseRegistration | null;
-        courseConfiguration: CourseConfiguration | null;
-        assessmentConfigurations: AssessmentConfiguration[] | null;
-      } = yield call(getUser, tokens);
-
-      const current: Tokens = yield selectTokens();
-      if (!current.refreshToken) {
-        return;
-      }
-      if (!user) {
-        yield put(actions.finishSessionRefresh('failed'));
-        return;
-      }
-
-      yield put(actions.setUser(user));
-
-      // Handle case where user does not have a latest viewed course in the backend
-      // but is enrolled in some course (this happens occationally due to e.g. removal from a course)
-      if (courseConfiguration === null && user.courses.length > 0) {
-        yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
-      }
-
-      if (courseRegistration && courseConfiguration && assessmentConfigurations) {
-        yield put(actions.setCourseRegistration(courseRegistration));
-        yield put(actions.setCourseConfiguration(courseConfiguration));
-        yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
-        yield put(actions.finishSessionRefresh('ready'));
-      } else {
-        yield put(actions.finishSessionRefresh('noCourse'));
+    takeLatest: function* (action) {
+      const result = yield* refreshUserAndCourse();
+      if (!result) {
+        action.payload?.onFailure?.();
       }
     },
   },
@@ -277,9 +272,29 @@ const newBackendSagaOne = combineSagaHandlers({
     }
   },
   [SessionActions.fetchAssessment.type]: function* (action) {
+    const { assessmentId, assessmentPassword, entry } = action.payload;
+    if (entry) {
+      const { role, courseId }: OverallState['session'] = yield select(
+        (state: OverallState) => state.session,
+      );
+      if (role === Role.Student) {
+        const session = yield* refreshUserAndCourse(entry.signal);
+        if (
+          !session?.courseRegistration ||
+          session.courseRegistration.courseId !== courseId ||
+          !session.courseConfiguration ||
+          !session.assessmentConfigurations ||
+          (session.courseConfiguration.enableExamMode && session.user?.isPaused)
+        ) {
+          entry.onComplete(false);
+          return;
+        }
+      }
+      if (entry.signal.aborted) {
+        return;
+      }
+    }
     const tokens: Tokens = yield selectTokens();
-
-    const { assessmentId, assessmentPassword } = action.payload;
 
     const assessment: Assessment | null = yield call(
       getAssessment,
@@ -288,9 +303,12 @@ const newBackendSagaOne = combineSagaHandlers({
       undefined,
       assessmentPassword,
     );
-    if (assessment) {
+    if (assessment && !entry?.signal.aborted) {
       yield put(actions.updateAssessment(assessment));
+      entry?.onComplete(true);
       yield call(selectAssessmentLanguageSaga, assessment);
+    } else {
+      entry?.onComplete(false);
     }
   },
   [SessionActions.fetchAssessmentAdmin.type]: function* (action) {

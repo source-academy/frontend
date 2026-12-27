@@ -307,7 +307,15 @@ test('a restored login cannot switch courses before the exam lock is known', () 
   expect(screen.getByText('Checking course access...')).toBeInTheDocument();
   act(() => {
     store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: true }));
-    store.dispatch(SessionActions.finishSessionRefresh('ready'));
+    store.dispatch(
+      SessionActions.setUser({
+        userId: 1,
+        username: 'student',
+        name: 'Student',
+        courses: [],
+        isPaused: false,
+      }),
+    );
   });
   expect(screen.getByText('Course home')).toBeInTheDocument();
   expect(dispatch).not.toHaveBeenCalledWith(SessionActions.updateLatestViewedCourse(2));

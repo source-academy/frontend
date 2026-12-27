@@ -34,10 +34,14 @@ import type {
 
 const SessionActions = createActions('session', {
   fetchAuth: (code: string, providerId?: string) => ({ code, providerId }),
-  fetchUserAndCourse: () => ({}),
-  finishSessionRefresh: (status: 'failed' | 'ready' | 'noCourse') => status,
+  fetchUserAndCourse: (onFailure?: () => void) => ({ onFailure }),
   fetchCourseConfig: () => ({}),
-  fetchAssessment: (assessmentId: number, assessmentPassword?: string) => ({
+  fetchAssessment: (
+    assessmentId: number,
+    assessmentPassword?: string,
+    entry?: { signal: AbortSignal; onComplete: (success: boolean) => void },
+  ) => ({
+    entry,
     assessmentId,
     assessmentPassword,
   }),

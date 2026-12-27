@@ -1,7 +1,6 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 
 import SessionActions from '../application/actions/SessionActions';
-import { Role } from '../application/ApplicationTypes';
 import SessionLoading from '../application/SessionLoading';
 import { useAppDispatch } from '../hooks/useAppDispatch';
 import { useAppSelector } from '../hooks/useAppSelector';
@@ -9,13 +8,13 @@ import { useSession } from '../hooks/useSession';
 import { ResumeAfterPauseContext } from '../pauseAcademyOverlay/ResumeAfterPauseContext';
 import AssessmentWorkspace, { type AssessmentWorkspaceProps } from './AssessmentWorkspace';
 
-type Props = Omit<AssessmentWorkspaceProps, 'assessmentPassword' | 'restoreDraft'> & {
+type Props = Omit<AssessmentWorkspaceProps, 'restoreDraft'> & {
   needsPassword: boolean;
 };
 
 function AssessmentEntry({ needsPassword, ...props }: Props) {
   const dispatch = useAppDispatch();
-  const { role, refreshStatus, assessments, isExamPaused } = useSession();
+  const { assessments } = useSession();
   const { currentAssessment, currentQuestion } = useAppSelector(
     state => state.workspaces.assessment,
   );
@@ -26,46 +25,40 @@ function AssessmentEntry({ needsPassword, ...props }: Props) {
       currentAssessment === props.assessmentId &&
       currentQuestion === props.questionId,
   );
-  const [entered, setEntered] = useState(restoreDraft);
-  const [password, setPassword] = useState<string>();
+  const [status, setStatus] = useState<'loading' | 'failed' | 'ready'>(
+    restoreDraft ? 'ready' : 'loading',
+  );
+  const password = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     consumePause?.();
-    if (entered) {
+    if (status !== 'loading') {
       return;
     }
-    const code = needsPassword ? window.prompt('Please enter password.', '') : '';
-    if (needsPassword && !code) {
-      window.history.back();
-      return;
+    if (needsPassword && !password.current) {
+      const code = window.prompt('Please enter password.', '');
+      if (!code) {
+        window.history.back();
+        return;
+      }
+      password.current = code;
     }
-    // The browser prompt is synchronous and its result is only available after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPassword(code ?? '');
-    // The tab may predate exam activation, even for an already unlocked assessment.
-    if (role === Role.Student) {
-      dispatch(SessionActions.fetchUserAndCourse());
-    }
-    // Only check on entry, not when navigating between questions.
+    const controller = new AbortController();
+    dispatch(
+      SessionActions.fetchAssessment(props.assessmentId, password.current, {
+        signal: controller.signal,
+        onComplete: success => setStatus(success ? 'ready' : 'failed'),
+      }),
+    );
+    return () => controller.abort();
+    // Only check on entry or retry, not when navigating between questions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [status]);
 
-  if (!entered) {
-    if (
-      password === undefined ||
-      (role === Role.Student && refreshStatus !== 'ready') ||
-      isExamPaused
-    ) {
-      return <SessionLoading />;
-    }
-    setEntered(true);
-  }
-  return (
-    <AssessmentWorkspace
-      {...props}
-      restoreDraft={restoreDraft}
-      assessmentPassword={password || undefined}
-    />
+  return status === 'ready' ? (
+    <AssessmentWorkspace {...props} restoreDraft={restoreDraft} />
+  ) : (
+    <SessionLoading onRetry={status === 'failed' ? () => setStatus('loading') : undefined} />
   );
 }
 

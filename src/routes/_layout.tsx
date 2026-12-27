@@ -38,7 +38,8 @@ let reportDevtoolsDetection: (() => void) | undefined;
 
 function RootLayout() {
   const dispatch = useAppDispatch();
-  const { initialized, isLoggedIn, isExamStudent, isExamPaused, courseId } = useSession();
+  const [startupFailed, setStartupFailed] = useState(false);
+  const { isPaused, isLoggedIn, isExamStudent, isExamPaused, courseId } = useSession();
   const { key: locationKey } = useLocation();
 
   const [workspaceSettings, setWorkspaceSettings] = useLocalStorageState(
@@ -63,11 +64,15 @@ function RootLayout() {
     setPreviewPaused(false);
   }
 
+  const refreshSession = () => {
+    dispatch(SessionActions.fetchUserAndCourse(() => setStartupFailed(true)));
+  };
+
   // Effect to fetch the latest user info and course configurations from the backend on refresh,
   // if the user was previously logged in
   useEffect(() => {
     if (isLoggedIn) {
-      dispatch(SessionActions.fetchUserAndCourse());
+      refreshSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -234,8 +239,19 @@ function RootLayout() {
   };
 
   // Restored sessions have a course and role, but no exam or pause status.
-  if (isLoggedIn && !initialized) {
-    return <SessionLoading />;
+  if (isLoggedIn && isPaused === undefined) {
+    return (
+      <SessionLoading
+        onRetry={
+          startupFailed
+            ? () => {
+                setStartupFailed(false);
+                refreshSession();
+              }
+            : undefined
+        }
+      />
+    );
   }
 
   return (

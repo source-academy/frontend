@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { type Action, configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Ace } from 'ace-builds';
 import disableDevtool from 'disable-devtool';
@@ -186,16 +186,22 @@ describe('AssessmentWorkspace', () => {
     expect(getGradingResultTab(container)).toBeTruthy();
     expect(getContestVotingTab(container)).toBeNull();
   });
+  function lastEntry(calls: [Action][]) {
+    return calls
+      .map(([action]) => action)
+      .filter(SessionActions.fetchAssessment.match)
+      .at(-1)!.payload;
+  }
+
   test('an unlocked assessment waits for current exam status and retries a failed check', () => {
     const store = configureStore({
       reducer: rootReducer,
       preloadedState: mockInitialStore({
-        session: { role: Role.Student, enableExamMode: false, refreshStatus: 'ready' },
+        session: { role: Role.Student, enableExamMode: false },
       }).getState(),
       middleware: () => [],
     });
     const dispatch = vi.spyOn(store, 'dispatch');
-    const fetch = SessionActions.fetchAssessment(1);
     const router = createMemoryRouter([
       {
         Component: RootLayout,
@@ -214,19 +220,17 @@ describe('AssessmentWorkspace', () => {
         <RouterProvider router={router} />
       </Provider>,
     );
-    expect(store.getState().session.refreshStatus).toBe('loading');
-    act(() => {
-      store.dispatch(SessionActions.finishSessionRefresh('failed'));
-    });
+    const first = lastEntry(dispatch.mock.calls);
+    expect(first.assessmentPassword).toBeUndefined();
+    act(() => first.entry!.onComplete(false));
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(store.getState().session.refreshStatus).toBe('loading');
-    expect(dispatch).not.toHaveBeenCalledWith(fetch);
+    const retry = lastEntry(dispatch.mock.calls);
+    expect(retry).not.toBe(first);
     act(() => {
       store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: true }));
-      store.dispatch(SessionActions.finishSessionRefresh('ready'));
+      retry.entry!.onComplete(true);
     });
     expect(disableDevtool).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith(fetch);
   });
 
   test('a password-protected assessment keeps its actual editor draft across pause and resume', async () => {
@@ -263,12 +267,11 @@ describe('AssessmentWorkspace', () => {
         <RouterProvider router={router} />
       </Provider>,
     );
-    expect(dispatch).toHaveBeenCalledWith(SessionActions.fetchUserAndCourse());
+    expect(lastEntry(dispatch.mock.calls).assessmentPassword).toBe('assessment password');
     expect(screen.queryByTestId('Editor')).not.toBeInTheDocument();
     act(() => {
-      store.dispatch(SessionActions.finishSessionRefresh('ready'));
+      lastEntry(dispatch.mock.calls).entry!.onComplete(true);
     });
-    expect(dispatch).toHaveBeenCalledWith(SessionActions.fetchAssessment(1, 'assessment password'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     const getAce = () =>
       (
@@ -334,7 +337,7 @@ describe('AssessmentWorkspace', () => {
     expect(await screen.findByText('Other page')).toBeInTheDocument();
     await act(() => router.navigate(-1));
     act(() => {
-      store.dispatch(SessionActions.finishSessionRefresh('ready'));
+      lastEntry(dispatch.mock.calls).entry!.onComplete(true);
     });
     expect(await screen.findByTestId('Editor')).toBeInTheDocument();
     expect(fetches()).toBe(2);
