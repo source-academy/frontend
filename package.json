@@ -28,7 +28,7 @@
     "test:ui": "cross-env TZ=Asia/Singapore vitest --ui --no-open",
     "test-coveralls": "yarn coverage --coverage.reporter=lcov --coverage.exclude='**/src/features/game/**'",
     "update-ui-snapshots": "vitest run --update",
-    "lint": "eslint src --cache --cache-strategy content --cache-location .cache/eslint.json",
+    "lint": "eslint src --cache --cache-strategy content --cache-location .cache/eslint.json && node --test eslint-rules/todo-needs-issue.test.mjs",
     "knip": "knip",
     "knip:fix": "knip --fix",
     "prepare": "husky",
@@ -187,6 +187,8 @@
   },
   "resolutions": {
     "@types/estree": "1.0.11",
-    "vite": "8.1.7"
+    "vite": "8.1.7",
+    "node-gyp": "^13.2.0",
+    "serialize-javascript": "^7.1.3"
   }
 }

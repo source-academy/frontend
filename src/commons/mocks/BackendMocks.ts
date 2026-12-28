@@ -38,7 +38,7 @@ import {
   mockUser,
 } from './UserMocks';
 
-// TODO: Removal/implementation pending on outcome of
+// TODO(#4771): Removal/implementation pending on outcome of
 // https://github.com/source-academy/frontend/issues/2974
 export function* mockBackendSaga(): SagaIterator {
   yield takeEvery(
