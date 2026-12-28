@@ -11223,12 +11223,12 @@ __metadata:
   linkType: hard
 
 "re-resizable@npm:^6.9.9":
-  version: 6.11.2
-  resolution: "re-resizable@npm:6.11.2"
+  version: 6.11.3
+  resolution: "re-resizable@npm:6.11.3"
   peerDependencies:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/964c37b02b03ba9103fd67e4a486cf8cb57856eb92508677d8e2a350ec2b2a978014ed7dd4e2531c90ba89eedb0982b613590311471bfd66b14fdec709a09f17
+  checksum: 10c0/125201ec3d15f84f5d3099d265c89c2cd38ceb5a7e93103bfcdfa56e47fdcb8b918de030772c3d2d3ce067c69275ab1715313b954a5ee8fa27b66a8e37b27599
   languageName: node
   linkType: hard
 
