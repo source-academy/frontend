@@ -7,6 +7,8 @@ import { reactRefresh } from 'eslint-plugin-react-refresh';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import tseslint from 'typescript-eslint';
 
+import todoNeedsIssue from './eslint-rules/todo-needs-issue.mjs';
+
 const reactRestrictedImports = [
   'FC',
   'FunctionComponent',
@@ -54,6 +56,11 @@ export default tseslint.config(
   react.configs.flat.recommended,
   react.configs.flat['jsx-runtime'],
   reactHooksPlugin.configs.flat['recommended-latest'],
+  {
+    files: ['**/*.{ts,tsx}'],
+    plugins: { local: { rules: { 'todo-needs-issue': todoNeedsIssue } } },
+    rules: { 'local/todo-needs-issue': 'error' },
+  },
   // TODO: Enable when ready
   {
     plugins: {
