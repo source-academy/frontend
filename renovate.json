@@ -6,6 +6,11 @@
     ":label(dependencies)"
   ],
   "packageRules": [
+    {
+      "description": "Node stays on 24 until the documentation site (Node.js version) says otherwise; this covers node-version in workflows.",
+      "matchDepNames": ["node"],
+      "allowedVersions": "<25"
+    },
     // Non-dev dependencies are updated individually
     {
       "rangeStrategy": "update-lockfile",
@@ -21,5 +26,5 @@
       "groupName": "rsbuild"
     }
   ],
-  "enabledManagers": ["npm"]
+  "enabledManagers": ["npm", "github-actions"]
 }
