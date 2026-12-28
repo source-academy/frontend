@@ -52,10 +52,6 @@ function getRoomLanguage(room: RoomProgram): ILanguageDefinition {
   return language;
 }
 
-function reportRoomScriptError(error: unknown) {
-  console.error('Room script:', error);
-}
-
 /**
  * This scene uses the students code as part of its code.
  *
@@ -89,6 +85,7 @@ export default class RoomPreview extends Phaser.Scene {
   private verifCont: Phaser.GameObjects.Container | undefined;
 
   private session?: RoomScriptSession;
+  private errorText?: Phaser.GameObjects.Text;
   private sceneLoaded = false;
   private shutDown = false;
 
@@ -103,6 +100,8 @@ export default class RoomPreview extends Phaser.Scene {
     SourceAcademyGame.getInstance().setCurrentSceneRef(this);
     this.room = SourceAcademyGame.getInstance().getRoom();
     this.shutDown = false;
+    // A restart destroys the text with the other objects of the scene.
+    this.errorText = undefined;
     const onGone = () => {
       this.events.off(Phaser.Scenes.Events.SHUTDOWN, onGone);
       this.events.off(Phaser.Scenes.Events.DESTROY, onGone);
@@ -236,7 +235,7 @@ export default class RoomPreview extends Phaser.Scene {
           remotePathPrefix: toS3Path('', true),
         },
         onOutput: message => console.log(message),
-        onError: reportRoomScriptError,
+        onError: error => this.reportRoomScriptError(error),
       });
       if (this.shutDown) {
         session.dispose();
@@ -244,7 +243,7 @@ export default class RoomPreview extends Phaser.Scene {
         this.session = session;
       }
     } catch (error) {
-      reportRoomScriptError(error);
+      this.reportRoomScriptError(error);
     }
   }
 
@@ -252,8 +251,30 @@ export default class RoomPreview extends Phaser.Scene {
     try {
       await this.session?.call(name);
     } catch (error) {
-      reportRoomScriptError(error);
+      this.reportRoomScriptError(error);
     }
+  }
+
+  /**
+   * Shows the error in the scene itself, where it is seen in full screen too. There is one text,
+   * since an error in `update` comes back every frame.
+   */
+  private reportRoomScriptError(error: unknown) {
+    console.error('Room script:', error);
+    if (this.shutDown) {
+      return;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    this.errorText ??= this.add
+      .text(20, 20, '', {
+        fontSize: '24px',
+        color: '#ffffff',
+        backgroundColor: '#8a1f1f',
+        padding: { x: 12, y: 8 },
+        wordWrap: { width: screenSize.x * 0.75, useAdvancedWrap: true },
+      })
+      .setDepth(1000);
+    this.errorText.setText(`Room script: ${message}`);
   }
 
   private disposeSession() {

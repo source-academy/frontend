@@ -109,6 +109,7 @@ export class RoomScriptSession {
       const link = createRoomScriptLink(hostPlugin, gamePlugin, {
         onOutput: options.onOutput,
         onError: options.onError,
+        lineOffset: program.prologueLines,
       });
 
       // The host and the applier refer to each other: events from the room go to the host, and
