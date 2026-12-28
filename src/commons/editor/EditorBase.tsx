@@ -72,6 +72,8 @@ type EditorStateProps = {
   editorSessionId: string;
   sessionDetails: { docId: string; readOnly: boolean; owner: boolean } | null;
   editorBinding?: EditorBinding;
+  /** The text that a run puts before the editor's program (the prepend of an assessment question). */
+  programPrepend?: string;
   mode?: string;
   setUsers?: React.Dispatch<React.SetStateAction<Record<string, SharedbAceUser>>>;
 };
