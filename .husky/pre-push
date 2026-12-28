@@ -1,1 +1,1 @@
-bash scripts/test.sh
+echo "Skipping full tsc/lint/test suite in pre-push (run in CI)."
