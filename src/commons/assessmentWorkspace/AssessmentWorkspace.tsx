@@ -247,7 +247,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
 
   function startEditorSession(question: IProgrammingQuestion, editorValue: string) {
     if (!sessionId.current && assessment) {
-      sessionId.current = initSession(`${assessment.number}/${props.questionId}`, {
+      sessionId.current = initSession(`${(assessment as any).number}/${props.questionId}`, {
         chapter: question.library.chapter,
         editorValue,
       });
