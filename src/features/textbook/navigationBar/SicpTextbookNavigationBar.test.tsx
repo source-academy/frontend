@@ -37,7 +37,7 @@ test('injected navigation handles previous, next, contents and search without a 
         getNext={section => (section === '1' ? '2' : undefined)}
         queryKey="navigation-test"
         fetchSearchData={fetchSearchData}
-        toc={[{ id: '2', label: 'Chapter two', nodeData: '2' }]}
+        toc={[{ id: '4', label: 'Chapter four', nodeData: '4' }]}
       />
     </QueryClientProvider>,
   );
@@ -47,8 +47,8 @@ test('injected navigation handles previous, next, contents and search without a 
   fireEvent.click(screen.getByText('Next'));
   expect(navigate).toHaveBeenLastCalledWith('2');
   fireEvent.click(screen.getByText('Table of Contents'));
-  fireEvent.click(await screen.findByText('Chapter two'));
-  expect(navigate).toHaveBeenLastCalledWith('2');
+  fireEvent.click(await screen.findByText('Chapter four'));
+  expect(navigate).toHaveBeenLastCalledWith('4');
   expect(fetchSearchData).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Text Search'));
   await waitFor(() => expect(fetchSearchData).toHaveBeenCalledOnce());

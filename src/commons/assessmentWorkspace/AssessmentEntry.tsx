@@ -8,11 +8,11 @@ import { useSession } from '../hooks/useSession';
 import { ResumeAfterPauseContext } from '../pauseAcademyOverlay/ResumeAfterPauseContext';
 import AssessmentWorkspace, { type AssessmentWorkspaceProps } from './AssessmentWorkspace';
 
-type Props = Omit<AssessmentWorkspaceProps, 'restoreDraft'> & {
+export type AssessmentEntryProps = Omit<AssessmentWorkspaceProps, 'restoreDraft'> & {
   needsPassword: boolean;
 };
 
-function AssessmentEntry({ needsPassword, ...props }: Props) {
+function AssessmentEntry({ needsPassword, ...props }: AssessmentEntryProps) {
   const dispatch = useAppDispatch();
   const { assessments } = useSession();
   const { currentAssessment, currentQuestion } = useAppSelector(

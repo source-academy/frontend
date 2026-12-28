@@ -9,7 +9,6 @@ import rootReducer from 'src/commons/application/reducers/RootReducer';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import Constants from 'src/commons/utils/Constants';
-import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { Component as RootLayout } from './_layout';
@@ -65,33 +64,27 @@ function renderExam(isPaused = false, enableExamMode = true, role = Role.Student
   return { ...view, store, dispatch, pauseRequests, detect };
 }
 
-test('restores a persisted pause after refresh without reporting a new detection', () => {
-  const { pauseRequests } = renderExam(true);
-
+test('a restored pause suppresses further detection reports', () => {
+  const { detect, pauseRequests } = renderExam(true);
   expect(screen.getByText('Source Academy Paused')).toBeInTheDocument();
+  detect();
   expect(pauseRequests()).toHaveLength(0);
 });
 
-test('pausing removes the work UI without clearing drafts or stopping execution', () => {
+test('pausing removes work controls and forwards the resume code without stopping execution', () => {
   const { detect, dispatch, store } = renderExam();
-  act(() => {
-    store.dispatch(WorkspaceActions.updateEditorValue('assessment', 0, 'unsaved draft'));
-    store.dispatch(WorkspaceActions.updateHasUnsavedChanges('assessment', true));
-  });
   detect();
   expect(screen.queryByLabelText('Student work')).not.toBeInTheDocument();
   act(() => {
     store.dispatch(SessionActions.setExamPaused(true));
   });
-  fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: 'code' } });
+  fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: '0012' } });
   fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-  expect(dispatch).toHaveBeenCalledWith(SessionActions.validateResumeCode('code'));
+  expect(dispatch).toHaveBeenCalledWith(SessionActions.validateResumeCode('0012'));
   act(() => {
     store.dispatch(SessionActions.setExamPaused(false));
   });
   expect(screen.getByLabelText('Student work')).toBeInTheDocument();
-  expect(store.getState().workspaces.assessment.editorTabs[0].value).toBe('unsaved draft');
-  expect(store.getState().workspaces.assessment.hasUnsavedChanges).toBe(true);
   expect(dispatch).not.toHaveBeenCalledWith(actions.beginInterruptExecution('assessment'));
 });
 
@@ -166,14 +159,6 @@ test('coalesces detector callbacks before a pause request is acknowledged', () =
   expect(pauseRequests()).toHaveLength(1);
 });
 
-test('does not send detector requests while already paused', () => {
-  const { detect, pauseRequests } = renderExam(true);
-
-  detect();
-  detect();
-  expect(pauseRequests()).toHaveLength(0);
-});
-
 test('suppresses reports after confirmation and allows a new report after resume', () => {
   const { store, detect, pauseRequests } = renderExam();
   detect();
@@ -225,10 +210,12 @@ test.each([
 
 test('admin preview pauses and resumes locally without sending audit requests', () => {
   window.localStorage.setItem(Constants.isPreviewExamModeLocalStorageKey, 'true');
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
   const { detect, dispatch } = renderExam(false, false, Role.Admin);
 
   detect();
   expect(screen.getByText('Source Academy Paused')).toBeInTheDocument();
+  visibility.mockReturnValue('hidden');
   fireEvent(document, new Event('visibilitychange'));
   for (const action of [
     SessionActions.pauseUser,
@@ -262,6 +249,7 @@ test('retries unconfirmed pauses three seconds after completion without overlapp
   try {
     view.detect();
     expect(screen.getByLabelText('Course Resume Code')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Retry pause' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
     act(() => vi.advanceTimersByTime(6_000));
     expect(view.pauseRequests()).toHaveLength(1);

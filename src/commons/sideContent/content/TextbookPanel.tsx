@@ -1,7 +1,7 @@
 import 'katex/dist/katex.min.css';
 
 import { Button, Classes } from '@blueprintjs/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import classNames from 'classnames';
 import { useEffect, useRef, useState } from 'react';
 import SicpErrorBoundary from 'src/features/sicp/errors/SicpErrorBoundary';
@@ -25,17 +25,21 @@ function TextbookPanel({ book }: Props) {
   const anchors = useRef<Record<string, HTMLElement | null>>({});
 
   const { sicp } = queries;
-  const toc = useQuery(python ? sicp.tocPy : sicp.tocJs);
-  const navigation = useQuery(python ? sicp.tocNavigationPy : sicp.tocNavigationJs);
-  const page = useQuery({
-    ...(python ? sicp.sectionPy(section) : sicp.sectionJs(section)),
-    enabled: !!section,
-    select: (json: JsonType[]) =>
-      parseArr(
-        json,
-        { current: anchors.current, readOnly: true },
-        python ? 'python' : 'javascript',
-      ),
+  const [toc, navigation, page] = useQueries({
+    queries: [
+      python ? sicp.tocPy : sicp.tocJs,
+      python ? sicp.tocNavigationPy : sicp.tocNavigationJs,
+      {
+        ...(python ? sicp.sectionPy(section) : sicp.sectionJs(section)),
+        enabled: !!section,
+        select: (json: JsonType[]) =>
+          parseArr(
+            json,
+            { current: anchors.current, readOnly: true },
+            python ? 'python' : 'javascript',
+          ),
+      },
+    ],
   });
   const content = section ? page : toc;
 

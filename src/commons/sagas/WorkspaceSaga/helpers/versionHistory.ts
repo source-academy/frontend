@@ -328,9 +328,6 @@ function* performAutoSave(workspaceLocation: WorkspaceLocation): SagaIterator {
   yield put(WorkspaceActions.setIsAutoSaving(workspaceLocation, true));
 
   try {
-    if (!(yield call(shouldAutoSaveCurrentAssessment))) {
-      return false;
-    }
     // Get the current code from the active editor tab
     const { editorTabs, activeEditorTabIndex } = yield select(
       (state: OverallState) => state.workspaces[workspaceLocation],

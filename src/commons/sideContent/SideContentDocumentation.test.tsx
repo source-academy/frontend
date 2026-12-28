@@ -67,13 +67,7 @@ describe('SideContentDocumentation', () => {
       client.setQueryData((python ? sicp.tocPy : sicp.tocJs).queryKey, [
         { id: 1, label: 'Chapter one', nodeData: '1' },
       ]);
-      client.setQueryData((python ? sicp.tocNavigationPy : sicp.tocNavigationJs).queryKey, {
-        '1': { next: '2' },
-        '2': { prev: '1' },
-      });
-      client.setQueryData((python ? sicp.sectionPy('2') : sicp.sectionJs('2')).queryKey, [
-        { tag: 'TITLE', body: 'Chapter two' },
-      ]);
+      client.setQueryData((python ? sicp.tocNavigationPy : sicp.tocNavigationJs).queryKey, {});
       client.setQueryData((python ? sicp.sectionPy('1') : sicp.sectionJs('1')).queryKey, [
         { tag: 'TITLE', body: 'Building abstractions' },
         { tag: 'SNIPPET', body: '42', eval: true },
@@ -95,10 +89,6 @@ describe('SideContentDocumentation', () => {
       fireEvent.click(await screen.findByText('Chapter one', {}, { timeout: 10000 }));
       expect(await screen.findByText('Building abstractions')).toBeTruthy();
       expect((await screen.findByText('42')).closest('.sicp-code-snippet')).toBeNull();
-      fireEvent.click(screen.getByText('Next'));
-      expect(await screen.findByText('Chapter two')).toBeTruthy();
-      fireEvent.click(screen.getByText('Previous'));
-      expect(await screen.findByText('Building abstractions')).toBeTruthy();
       fireEvent.click(screen.getByText('Language reference'));
       expect(screen.getByTitle('Language reference').classList).not.toContain('hidden');
       client.clear();

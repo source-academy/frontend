@@ -1,6 +1,6 @@
 import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
-import type { SagaIterator } from 'redux-saga';
+import { runSaga, type SagaIterator, stdChannel } from 'redux-saga';
 import { call, cancel, delay, fork } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
 import type { Matcher } from 'redux-saga-test-plan/matchers';
@@ -45,30 +45,7 @@ import workspaceSaga from './WorkspaceSaga';
 import { evalCodeConductorSaga } from './WorkspaceSaga/helpers/evalCode';
 import { evalEditorSaga } from './WorkspaceSaga/helpers/evalEditor';
 import { runTestCase, runTestCaseConductor } from './WorkspaceSaga/helpers/runTestCase';
-import { watchSavingStatus } from './WorkspaceSaga/helpers/versionHistory';
-
-test('paused exam students do not start autosaves or mark pending work as saved', () => {
-  const base = generateDefaultState('assessment', { currentAssessment: 1, currentQuestion: 0 });
-  const state = {
-    ...base,
-    session: {
-      ...base.session,
-      role: Role.Student,
-      enableExamMode: true,
-      isPaused: true,
-      assessmentOverviews: [
-        { id: 1, isAutosaveEnabled: true, maxTeamSize: 1, closeAt: Date.now() + 86400000 },
-      ],
-      assessments: { 1: { questions: [{ id: 1, type: 'programming' }] } },
-    },
-  };
-  return expectSaga(workspaceSaga)
-    .withState(state)
-    .not.put.actionType(SessionActions.submitAnswer.type)
-    .not.put(WorkspaceActions.updateSaveStatus('assessment', 'saved'))
-    .dispatch(WorkspaceActions.updateEditorValue('assessment', 0, 'unsaved code'))
-    .silentRun(3_200);
-});
+import { watchAutoSave, watchSavingStatus } from './WorkspaceSaga/helpers/versionHistory';
 
 function generateDefaultState(
   workspaceLocation: WorkspaceLocation,
@@ -1703,6 +1680,40 @@ describe('VERSION_HISTORY', () => {
         .silentRun();
     });
   });
+});
+
+test('paused exam students do not start autosaves', async () => {
+  const base = generateDefaultState('assessment', {
+    currentAssessment: 1,
+    currentQuestion: 0,
+    activeEditorTabIndex: 0,
+    editorTabs: [{ value: 'unsaved code' }],
+  });
+  const state = {
+    ...base,
+    session: {
+      ...base.session,
+      role: Role.Student,
+      enableExamMode: true,
+      isPaused: true,
+      assessmentOverviews: [
+        { id: 1, isAutosaveEnabled: true, maxTeamSize: 1, closeAt: Date.now() + 86400000 },
+      ],
+      assessments: { 1: { questions: [{ id: 1, type: 'programming' }] } },
+    },
+  };
+  const channel = stdChannel<ReturnType<typeof WorkspaceActions.updateEditorValue>>();
+  const dispatch = vi.fn();
+  vi.useFakeTimers();
+  const task = runSaga({ channel, dispatch, getState: () => state }, watchAutoSave);
+  try {
+    channel.put(WorkspaceActions.updateEditorValue('assessment', 0, 'unsaved code'));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(dispatch).not.toHaveBeenCalled();
+  } finally {
+    task.cancel();
+    vi.useRealTimers();
+  }
 });
 
 describe('WATCH_SAVING_STATUS', () => {

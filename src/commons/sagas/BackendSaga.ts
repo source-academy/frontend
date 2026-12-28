@@ -167,9 +167,9 @@ function* selectAssessmentLanguageSaga(
 // Assessment entry and background refreshes must not overwrite a newer session.
 let sessionRequest = 0;
 
-const refreshUserAndCourse = wrapSaga(function* (): SagaIterator<
-  Awaited<ReturnType<typeof getUser>> | undefined
-> {
+type SessionResponse = Awaited<ReturnType<typeof getUser>> | undefined;
+
+const refreshUserAndCourse = wrapSaga(function* (): SagaIterator<SessionResponse> {
   const request = ++sessionRequest;
   const tokens: Tokens = yield selectTokens();
 
@@ -240,7 +240,7 @@ const newBackendSagaOne = combineSagaHandlers({
   },
   [SessionActions.fetchUserAndCourse.type]: {
     takeLatest: function* (action) {
-      const result = yield* refreshUserAndCourse();
+      const result = yield call(refreshUserAndCourse);
       if (!result) {
         action.payload?.onFailure?.();
       }
@@ -289,7 +289,7 @@ const newBackendSagaOne = combineSagaHandlers({
         (state: OverallState) => state.session,
       );
       if (role === Role.Student) {
-        const session = yield* refreshUserAndCourse();
+        const session: SessionResponse = yield call(refreshUserAndCourse);
         if (
           !session?.courseRegistration ||
           session.courseRegistration.courseId !== courseId ||

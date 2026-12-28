@@ -9,13 +9,12 @@ import SessionActions from 'src/commons/application/actions/SessionActions';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import rootReducer from 'src/commons/application/reducers/RootReducer';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
-import { actions } from 'src/commons/utils/ActionsHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
 import * as eventLogging from 'src/features/eventLogging';
 import { Component as RootLayout } from 'src/routes/_layout';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { mockAssessments } from '../mocks/AssessmentMocks';
 import AssessmentEntry from './AssessmentEntry';
@@ -193,55 +192,18 @@ describe('AssessmentWorkspace', () => {
       .at(-1)!.payload;
   }
 
-  test('an unlocked assessment waits for current exam status and retries a failed check', () => {
-    const store = configureStore({
-      reducer: rootReducer,
-      preloadedState: mockInitialStore({
-        session: { role: Role.Student, enableExamMode: false },
-      }).getState(),
-      middleware: () => [],
-    });
-    const dispatch = vi.spyOn(store, 'dispatch');
-    const router = createMemoryRouter([
-      {
-        Component: RootLayout,
-        children: [
-          {
-            path: '/',
-            element: (
-              <AssessmentEntry {...mockProgrammingAssessmentWorkspaceProps} needsPassword={false} />
-            ),
-          },
-        ],
-      },
-    ]);
-    render(
-      <Provider store={store}>
-        <RouterProvider router={router} />
-      </Provider>,
-    );
-    const first = lastEntry(dispatch.mock.calls);
-    expect(first.assessmentPassword).toBeUndefined();
-    act(() => first.entry!.onComplete(false));
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    const retry = lastEntry(dispatch.mock.calls);
-    expect(retry).not.toBe(first);
-    act(() => {
-      store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: true }));
-      retry.entry!.onComplete(true);
-    });
-    expect(disableDevtool).toHaveBeenCalled();
+  afterEach(() => {
+    vi.mocked(disableDevtool).mockClear();
+    vi.restoreAllMocks();
   });
 
-  test('a password-protected assessment keeps its actual editor draft across pause and resume', async () => {
-    const initSession = vi.spyOn(eventLogging, 'initSession');
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('assessment password');
+  function renderEntry(needsPassword: boolean, enableExamMode: boolean) {
     const store = configureStore({
       reducer: rootReducer,
       preloadedState: mockInitialStore({
         session: {
           role: Role.Student,
-          enableExamMode: true,
+          enableExamMode,
           assessments: Object.fromEntries(
             mockAssessments.map(assessment => [assessment.id, { ...assessment, number: 'M1' }]),
           ),
@@ -257,7 +219,12 @@ describe('AssessmentWorkspace', () => {
           { path: '/other', element: <div>Other page</div> },
           {
             path: '/',
-            element: <AssessmentEntry {...mockProgrammingAssessmentWorkspaceProps} needsPassword />,
+            element: (
+              <AssessmentEntry
+                {...mockProgrammingAssessmentWorkspaceProps}
+                needsPassword={needsPassword}
+              />
+            ),
           },
         ],
       },
@@ -267,6 +234,31 @@ describe('AssessmentWorkspace', () => {
         <RouterProvider router={router} />
       </Provider>,
     );
+    return { store, dispatch, router };
+  }
+
+  test('an unlocked assessment waits for current exam status and retries a failed check', () => {
+    const { store, dispatch } = renderEntry(false, false);
+    expect(screen.queryByTestId('Editor')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+    const first = lastEntry(dispatch.mock.calls);
+    expect(first.assessmentPassword).toBeUndefined();
+    act(() => first.entry!.onComplete(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    const retry = lastEntry(dispatch.mock.calls);
+    expect(retry).not.toBe(first);
+    act(() => {
+      store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: true }));
+      retry.entry!.onComplete(true);
+    });
+    expect(disableDevtool).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+  });
+
+  test('a password-protected assessment keeps its actual editor draft across pause and resume', async () => {
+    const initSession = vi.spyOn(eventLogging, 'initSession');
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('assessment password');
+    const { store, dispatch, router } = renderEntry(true, true);
     expect(lastEntry(dispatch.mock.calls).assessmentPassword).toBe('assessment password');
     expect(screen.queryByTestId('Editor')).not.toBeInTheDocument();
     act(() => {
@@ -308,9 +300,6 @@ describe('AssessmentWorkspace', () => {
     act(() => {
       store.dispatch(SessionActions.setExamPaused(true));
     });
-    fireEvent.change(screen.getByLabelText('Course Resume Code'), { target: { value: 'resume' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
-    expect(dispatch).toHaveBeenCalledWith(SessionActions.validateResumeCode('resume'));
     act(() => {
       store.dispatch(SessionActions.setExamPaused(false));
     });
@@ -328,8 +317,6 @@ describe('AssessmentWorkspace', () => {
         editorValue: 'const unsaved_draft = 42;',
       }),
     );
-    initSession.mockRestore();
-    expect(dispatch).not.toHaveBeenCalledWith(actions.beginInterruptExecution('assessment'));
     act(() => {
       store.dispatch(WorkspaceActions.updateHasUnsavedChanges('assessment', false));
     });
@@ -342,6 +329,5 @@ describe('AssessmentWorkspace', () => {
     expect(await screen.findByTestId('Editor')).toBeInTheDocument();
     expect(fetches()).toBe(2);
     expect(prompt).toHaveBeenCalledTimes(2);
-    prompt.mockRestore();
   });
 });

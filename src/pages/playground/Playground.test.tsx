@@ -258,7 +258,7 @@ describe('Playground tests', () => {
     }
   });
   test.each([Role.Student, Role.Admin])(
-    'sharing and shortcut help follow restrictions for %s and recover afterward',
+    'Playground controls and shortcut help follow restrictions for %s and recover afterward',
     async role => {
       vi.spyOn(fileSystem, 'retrieveFilesInWorkspaceAsRecord').mockResolvedValue({
         '/playground/program.py': 'print(1)',
@@ -277,6 +277,11 @@ describe('Playground tests', () => {
         throw new Error('Playground editor did not mount');
       }
       const editor = edit(editorElement);
+      const restrictedButtons = ['Share', 'Session', 'Google Drive', 'GitHub'];
+
+      for (const name of restrictedButtons) {
+        expect(screen.getByRole('button', { name })).toBeTruthy();
+      }
 
       fireEvent.click(screen.getByRole('button', { name: 'Shortcuts' }));
       expect(await screen.findByText('Open the Share popover and generate the link.')).toBeTruthy();
@@ -293,7 +298,9 @@ describe('Playground tests', () => {
           SessionActions.setCourseConfiguration({ enableExamMode: role === Role.Student }),
         );
       });
-      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+      for (const name of restrictedButtons) {
+        expect(screen.queryByRole('button', { name })).toBeNull();
+      }
       expect(editor.commands.byName.share).toBeUndefined();
       dispatch.mockClear();
       act(() => {
@@ -313,7 +320,9 @@ describe('Playground tests', () => {
         mockStore.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: false }));
         mockStore.dispatch(SessionActions.setCourseRegistration({ role: Role.Student }));
       });
-      expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+      for (const name of restrictedButtons) {
+        expect(screen.getByRole('button', { name })).toBeTruthy();
+      }
       expect(screen.queryByPlaceholderText('custom string (optional)')).toBeNull();
       expect(editor.commands.byName.share).toBeDefined();
       dispatch.mockClear();

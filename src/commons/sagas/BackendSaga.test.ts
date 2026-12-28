@@ -5,10 +5,11 @@ import { expectSaga } from 'redux-saga-test-plan';
 import { mockTeamFormationOverviews } from 'src/commons/mocks/TeamFormationMocks';
 import AcademyActions from 'src/features/academy/AcademyActions';
 import type { UsernameRoleGroup } from 'src/features/adminPanel/subcomponents/AddUserPanel';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import DashboardActions from '../../features/dashboard/DashboardActions';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
+import { logOut } from '../application/actions/CommonsActions';
 import SessionActions from '../application/actions/SessionActions';
 import {
   defaultLanguageDirectory,
@@ -16,6 +17,7 @@ import {
   Role,
   type Story,
 } from '../application/ApplicationTypes';
+import { createStore } from '../application/store';
 import type {
   AdminPanelCourseRegistration,
   CourseConfiguration,
@@ -44,6 +46,7 @@ import { showSuccessMessage, showWarningMessage } from '../utils/notifications/N
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import type { WorkspaceLocation } from '../workspace/WorkspaceTypes';
 import BackendSaga from './BackendSaga';
+import * as requests from './RequestsSaga';
 import {
   getAssessment,
   getAssessmentConfigs,
@@ -444,6 +447,71 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
   const courseConfiguration = mockCourseConfiguration1;
   const courseRegistration = mockCourseRegistration1;
   const assessmentConfigurations = mockAssessmentConfigurations;
+
+  const response = { user, courseRegistration, courseConfiguration, assessmentConfigurations };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function createSessionStore() {
+    const store = createStore(BackendSaga);
+    store.dispatch(SessionActions.setTokens(mockTokens));
+    store.dispatch(SessionActions.setCourseRegistration(courseRegistration));
+    return store;
+  }
+
+  test('a failed refresh can be retried', async () => {
+    const store = createSessionStore();
+    vi.spyOn(requests, 'getUser')
+      .mockResolvedValueOnce({ ...response, user: null })
+      .mockResolvedValueOnce(response);
+    const onFailure = vi.fn();
+    store.dispatch(SessionActions.fetchUserAndCourse(onFailure));
+    await vi.waitFor(() => expect(onFailure).toHaveBeenCalledOnce());
+    store.dispatch(SessionActions.fetchUserAndCourse());
+    await vi.waitFor(() => expect(store.getState().session.userId).toBe(user.userId));
+  });
+
+  test.each(['refresh', 'assessment entry', 'logout'])(
+    'ignores a pending refresh after a newer %s',
+    async event => {
+      const store = createSessionStore();
+      let resolve!: (result: typeof response) => void;
+      const pending = new Promise<typeof response>(complete => {
+        resolve = complete;
+      });
+      const paused = { ...user, isPaused: true };
+      const request = vi
+        .spyOn(requests, 'getUser')
+        .mockReturnValueOnce(pending)
+        .mockResolvedValue({
+          ...response,
+          user: paused,
+          courseConfiguration: { ...courseConfiguration, enableExamMode: true },
+        });
+
+      store.dispatch(SessionActions.fetchUserAndCourse());
+      expect(request).toHaveBeenCalledOnce();
+      if (event === 'logout') {
+        store.dispatch(logOut());
+      } else {
+        store.dispatch(
+          event === 'refresh'
+            ? SessionActions.fetchUserAndCourse()
+            : SessionActions.fetchAssessment(1, undefined, { onComplete: vi.fn() }),
+        );
+        await vi.waitFor(() => expect(store.getState().session.isPaused).toBe(true));
+      }
+      resolve(response);
+      await pending;
+      if (event === 'logout') {
+        expect(store.getState().session.userId).toBeUndefined();
+      } else {
+        expect(store.getState().session.isPaused).toBe(true);
+      }
+    },
+  );
 
   test('when user, course registration and course configuration are obtained', () => {
     return expectSaga(BackendSaga)
@@ -1576,10 +1644,16 @@ describe('Test REAUTOGRADE_ANSWER Action', () => {
 });
 
 describe('exam pause recovery', () => {
+  const session = {
+    ...mockTokens,
+    courseRegId: mockCourseRegistration1.courseRegId,
+    isPaused: true,
+  };
+
   test.each([true, false])('rechecks status after a pause request returning %s', async paused => {
     const complete = vi.fn();
     const saga = expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState({ session: { ...session, isPaused: false } })
       .provide([
         [call(pauseUser, mockTokens), paused],
         [call(getUser, mockTokens), { user: null }],
@@ -1595,9 +1669,9 @@ describe('exam pause recovery', () => {
     expect(complete).toHaveBeenCalledOnce();
   });
 
-  test('keeps the overlay and refreshes status after a failed resume', async () => {
+  test('keeps the pause and refreshes status after a failed resume', async () => {
     await expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState({ session })
       .provide([
         [call(validateResumeCode, mockTokens, '1234'), false],
         [call(getUser, mockTokens), { user: null }],
@@ -1611,7 +1685,7 @@ describe('exam pause recovery', () => {
 
   test('a confirmed resume releases the pause even if the subsequent refresh fails', () =>
     expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState({ session })
       .provide([
         [call(validateResumeCode, mockTokens, '1234'), true],
         [call(getUser, mockTokens), { user: null }],
