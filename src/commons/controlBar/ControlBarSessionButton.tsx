@@ -25,14 +25,6 @@ function handleError(error: any) {
 }
 
 function ControlBarSessionButtons(props: Props) {
-  // Creating or joining a session can finish after exam mode hides this control.
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   const joinElemRef = useRef('');
   const [sessionId, setSessionId] = useState('');
   const [defaultReadOnly, setDefaultReadOnly] = useState(true);
@@ -46,9 +38,6 @@ function ControlBarSessionButtons(props: Props) {
     // FIXME this handler should be a Saga action or at least in a controller
     if (props.editorSessionId === '') {
       createNewSession(props.getEditorValue()).then(resp => {
-        if (!mounted.current) {
-          return;
-        }
         setSessionId(resp.sessionId);
         props.handleSetEditorSessionId!(resp.sessionId);
         props.handleSetSessionDetails!({ docId: resp.docId, readOnly: false, owner: true });
@@ -65,9 +54,6 @@ function ControlBarSessionButtons(props: Props) {
       // FIXME this handler should be a Saga action or at least in a controller
       getDocInfoFromSessionId(joinElemValue).then(
         docInfo => {
-          if (!mounted.current) {
-            return;
-          }
           if (docInfo !== null) {
             props.handleSetEditorSessionId!(joinElemValue);
             props.handleSetSessionDetails!({
@@ -91,9 +77,6 @@ function ControlBarSessionButtons(props: Props) {
           }
         },
         error => {
-          if (!mounted.current) {
-            return;
-          }
           props.handleSetEditorSessionId!('');
           handleError(error);
         },

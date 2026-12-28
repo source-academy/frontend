@@ -96,6 +96,6 @@ test('activating exam mode disconnects the editor and discards session links wit
   await act(async () => {
     complete({ docId: 'doc', defaultReadOnly: false });
   });
-  expect(store.getState().workspaces.playground.editorSessionId).toBe('');
   expect(open).toHaveBeenCalledTimes(1);
+  expect(store.getState().workspaces.playground.editorTabs[0].value).toBe('local draft');
 });

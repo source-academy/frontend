@@ -1,3 +1,4 @@
+import { Button, NonIdealState, Spinner } from '@blueprintjs/core';
 import disableDevtool from 'disable-devtool';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
@@ -18,7 +19,6 @@ import Messages, {
 
 import SessionActions from '../commons/application/actions/SessionActions';
 import VscodeActions from '../commons/application/actions/VscodeActions';
-import SessionLoading from '../commons/application/SessionLoading';
 import NavigationBar from '../commons/navigationBar/NavigationBar';
 import Constants from '../commons/utils/Constants';
 import {
@@ -49,7 +49,7 @@ function RootLayout() {
 
   const isExamModePreview = useExamModePreview();
   const [previewPaused, setPreviewPaused] = useState(false);
-  const { awaitingPause, sending, reportDetection, retryPause } = useExamPause();
+  const { awaitingPause, reportDetection } = useExamPause();
   const showPause = isExamPaused || awaitingPause || (isExamModePreview && previewPaused);
   const [pausedLocation, setPausedLocation] = useState<string>();
   if (showPause && pausedLocation === undefined) {
@@ -240,17 +240,22 @@ function RootLayout() {
 
   // Restored sessions have a course and role, but no exam or pause status.
   if (isLoggedIn && isPaused === undefined) {
-    return (
-      <SessionLoading
-        onRetry={
-          startupFailed
-            ? () => {
-                setStartupFailed(false);
-                refreshSession();
-              }
-            : undefined
+    return startupFailed ? (
+      <NonIdealState
+        title="Could not verify course access"
+        action={
+          <Button
+            onClick={() => {
+              setStartupFailed(false);
+              refreshSession();
+            }}
+          >
+            Retry
+          </Button>
         }
       />
+    ) : (
+      <NonIdealState description="Checking course access..." icon={<Spinner />} />
     );
   }
 
@@ -258,8 +263,7 @@ function RootLayout() {
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
       {showPause ? (
         <PauseAcademyOverlay
-          onRetry={awaitingPause ? retryPause : undefined}
-          sending={sending}
+          awaitingPause={awaitingPause}
           onSubmit={resumeCodeSubmitHandler}
           isPreview={isExamModePreview}
         />

@@ -101,6 +101,9 @@ export type AssessmentWorkspaceProps = {
 const workspaceLocation = 'assessment' satisfies WorkspaceLocation;
 
 function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
+  const [showOverlay, setShowOverlay] = useState(
+    !props.restoreDraft && props.questionId === 0 && props.notAttempted,
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [showResetTemplateOverlay, setShowResetTemplateOverlay] = useState(false);
   const sessionId = useRef('');
@@ -140,10 +143,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     versionHistory,
     saveStatus,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
-
-  const [showOverlay, setShowOverlay] = useState(
-    !props.restoreDraft && props.questionId === 0 && props.notAttempted,
-  );
 
   const dispatch = useAppDispatch();
   const {

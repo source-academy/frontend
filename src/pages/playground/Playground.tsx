@@ -238,11 +238,7 @@ function Playground(props: PlaygroundProps) {
     if (!hash || blockSharedContent) {
       return;
     }
-    const controller = new AbortController();
-    handleHash(hash, workspaceLocation, dispatch, fileSystem, controller.signal).catch(() => {
-      showWarningMessage('Could not load the shared program.');
-    });
-    return () => controller.abort();
+    handleHash(hash, workspaceLocation, dispatch, fileSystem);
   }, [blockSharedContent, dispatch, fileSystem, hash, workspaceLocation]);
 
   /**

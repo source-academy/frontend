@@ -41,9 +41,14 @@ function Dropdown() {
   const toggleCreateCourseOpen = () => setIsCreateCourseOpen(oldValue => !oldValue);
 
   const profile =
-    isLoggedIn && courseId != null && canViewProfile ? (
+    isLoggedIn && courseId != null ? (
       // Name is defined when user is logged in
-      <MenuItem icon={IconNames.USER} onClick={toggleProfileOpen} text={titleCase(name!)} />
+      <MenuItem
+        icon={IconNames.USER}
+        disabled={!canViewProfile}
+        onClick={toggleProfileOpen}
+        text={titleCase(name!)}
+      />
     ) : null;
 
   const myCourses = isLoggedIn ? (

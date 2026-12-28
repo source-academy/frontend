@@ -256,31 +256,82 @@ test('a local preview flag does not suppress real student exam reports', () => {
   expect(screen.queryByRole('button', { name: 'Resume preview' })).not.toBeInTheDocument();
 });
 
-test('an unconfirmed pause survives reload and is retried only on request', () => {
+test('retries unconfirmed pauses three seconds after completion without overlapping requests', () => {
+  vi.useFakeTimers();
+  const view = renderExam();
+  try {
+    view.detect();
+    expect(screen.getByLabelText('Course Resume Code')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(view.pauseRequests()).toHaveLength(1);
+    for (const count of [1, 2]) {
+      const request = view.pauseRequests()[count - 1][0] as ReturnType<
+        typeof SessionActions.pauseUser
+      >;
+      act(() => request.payload.onComplete());
+      view.detect();
+      act(() => vi.advanceTimersByTime(2_999));
+      expect(view.pauseRequests()).toHaveLength(count);
+      act(() => vi.advanceTimersByTime(1));
+      expect(view.pauseRequests()).toHaveLength(count + 1);
+    }
+    act(() => view.store.dispatch(SessionActions.setExamPaused(true)));
+    expect(screen.getByLabelText('Course Resume Code')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(view.pauseRequests()).toHaveLength(3);
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
+  }
+});
+
+test('an unconfirmed local pause does not survive reload', () => {
   const first = renderExam();
   first.detect();
-  const request = first.pauseRequests()[0][0] as ReturnType<typeof SessionActions.pauseUser>;
-  act(() => request.payload.onComplete());
-  first.detect();
-  first.detect();
-  expect(first.pauseRequests()).toHaveLength(1);
-  expect(screen.queryByLabelText('Student work')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('Course Resume Code')).not.toBeInTheDocument();
   first.unmount();
-
   const restored = renderExam();
-  restored.detect();
-  expect(restored.pauseRequests()).toHaveLength(0);
-  fireEvent.click(screen.getByRole('button', { name: 'Retry pause' }));
-  expect(restored.pauseRequests()).toHaveLength(1);
-  act(() => {
-    restored.store.dispatch(SessionActions.setExamPaused(true));
-  });
-  expect(screen.getByLabelText('Course Resume Code')).toBeVisible();
-  restored.unmount();
-  renderExam();
   expect(screen.getByLabelText('Student work')).toBeVisible();
+  expect(restored.pauseRequests()).toHaveLength(0);
 });
+
+test.each(['exam end', 'course change', 'user change', 'unmount'])(
+  'cancels a scheduled pause retry on %s',
+  change => {
+    vi.useFakeTimers();
+    const view = renderExam();
+    try {
+      view.detect();
+      const request = view.pauseRequests()[0][0] as ReturnType<typeof SessionActions.pauseUser>;
+      act(() => request.payload.onComplete());
+      act(() => {
+        if (change === 'exam end') {
+          view.store.dispatch(SessionActions.setCourseConfiguration({ enableExamMode: false }));
+        } else if (change === 'course change') {
+          view.store.dispatch(SessionActions.setCourseRegistration({ courseId: 20 }));
+        } else if (change === 'user change') {
+          view.store.dispatch(
+            SessionActions.setUser({
+              userId: 2,
+              username: 'other',
+              name: 'Other',
+              courses: [],
+              isPaused: false,
+            }),
+          );
+        } else {
+          view.unmount();
+        }
+      });
+      act(() => vi.advanceTimersByTime(6_000));
+      expect(view.pauseRequests()).toHaveLength(1);
+    } finally {
+      view.unmount();
+      vi.useRealTimers();
+    }
+  },
+);
 
 test('a restored login cannot switch courses before the exam lock is known', () => {
   const store = configureStore({

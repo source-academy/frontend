@@ -1,7 +1,7 @@
+import { Button, NonIdealState, Spinner } from '@blueprintjs/core';
 import { useContext, useEffect, useRef, useState } from 'react';
 
 import SessionActions from '../application/actions/SessionActions';
-import SessionLoading from '../application/SessionLoading';
 import { useAppDispatch } from '../hooks/useAppDispatch';
 import { useAppSelector } from '../hooks/useAppSelector';
 import { useSession } from '../hooks/useSession';
@@ -54,8 +54,13 @@ function AssessmentEntry({ needsPassword, ...props }: Props) {
 
   return status === 'ready' ? (
     <AssessmentWorkspace {...props} restoreDraft={restoreDraft} />
+  ) : status === 'failed' ? (
+    <NonIdealState
+      title="Could not verify course access"
+      action={<Button onClick={() => setStatus('loading')}>Retry</Button>}
+    />
   ) : (
-    <SessionLoading onRetry={status === 'failed' ? () => setStatus('loading') : undefined} />
+    <NonIdealState description="Checking course access..." icon={<Spinner />} />
   );
 }
 

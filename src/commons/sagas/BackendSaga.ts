@@ -96,7 +96,7 @@ import {
   uploadAssessment,
   validateResumeCode,
 } from './RequestsSaga';
-import { safeTakeEvery as takeEvery } from './SafeEffects';
+import { safeTakeEvery as takeEvery, wrapSaga } from './SafeEffects';
 
 export function selectTokens() {
   return select((state: OverallState) => ({
@@ -105,7 +105,7 @@ export function selectTokens() {
   }));
 }
 
-const selectRegistrationId = (state: OverallState) => state.session.courseRegId;
+const selectCourseRegistrationId = (state: OverallState) => state.session.courseRegId;
 
 function selectRouter() {
   return select((state: OverallState) => state.router);
@@ -167,32 +167,45 @@ function* selectAssessmentLanguageSaga(
 // Assessment entry and background refreshes must not overwrite a newer session.
 let sessionRequest = 0;
 
-function* refreshUserAndCourse(): SagaIterator<Awaited<ReturnType<typeof getUser>> | undefined> {
+const refreshUserAndCourse = wrapSaga(function* (): SagaIterator<
+  Awaited<ReturnType<typeof getUser>> | undefined
+> {
   const request = ++sessionRequest;
   const tokens: Tokens = yield selectTokens();
-  let session: Awaited<ReturnType<typeof getUser>>;
-  try {
-    session = yield call(getUser, tokens);
-  } catch {
-    return;
-  }
+
+  // Note: courseRegistration, courseConfiguration and assessmentConfigurations
+  // are either all null OR all not null
+  const {
+    user,
+    courseRegistration,
+    courseConfiguration,
+    assessmentConfigurations,
+  }: {
+    user: User | null;
+    courseRegistration: CourseRegistration | null;
+    courseConfiguration: CourseConfiguration | null;
+    assessmentConfigurations: AssessmentConfiguration[] | null;
+  } = yield call(getUser, tokens);
+
   const current: Tokens = yield selectTokens();
-  if (request !== sessionRequest || !current.refreshToken || !session.user) {
+  if (request !== sessionRequest || !current.refreshToken || !user) {
     return;
   }
 
-  const { user, courseRegistration, courseConfiguration, assessmentConfigurations } = session;
   if (courseRegistration && courseConfiguration && assessmentConfigurations) {
     yield put(actions.setCourseRegistration(courseRegistration));
     yield put(actions.setCourseConfiguration(courseConfiguration));
     yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
   }
   yield put(actions.setUser(user));
+
+  // Handle case where user does not have a latest viewed course in the backend
+  // but is enrolled in some course (this happens occasionally due to e.g. removal from a course)
   if (!courseConfiguration && user.courses.length > 0) {
     yield put(actions.updateLatestViewedCourse(user.courses[0].courseId));
   }
-  return session;
-}
+  return { user, courseRegistration, courseConfiguration, assessmentConfigurations };
+});
 
 const newBackendSagaOne = combineSagaHandlers({
   [SessionActions.fetchAuth.type]: function* (action): any {
@@ -650,9 +663,9 @@ const newBackendSagaOne = combineSagaHandlers({
   [SessionActions.validateResumeCode.type]: {
     takeLeading: function* (action) {
       const tokens: Tokens = yield selectTokens();
-      const registrationId: number = yield select(selectRegistrationId);
+      const registrationId: number = yield select(selectCourseRegistrationId);
       const resumed: boolean = yield call(validateResumeCode, tokens, action.payload.resumeCode);
-      if (registrationId !== (yield select(selectRegistrationId))) {
+      if (registrationId !== (yield select(selectCourseRegistrationId))) {
         return;
       }
       if (resumed) {
@@ -663,10 +676,10 @@ const newBackendSagaOne = combineSagaHandlers({
   },
   [SessionActions.pauseUser.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();
-    const registrationId: number = yield select(selectRegistrationId);
+    const registrationId: number = yield select(selectCourseRegistrationId);
     const paused: boolean = yield call(pauseUser, tokens);
     action.payload.onComplete();
-    if (registrationId !== (yield select(selectRegistrationId))) {
+    if (registrationId !== (yield select(selectCourseRegistrationId))) {
       return;
     }
     if (paused) {

@@ -19,46 +19,38 @@ type Props = { book: 'SICPy' | 'SICP JS' };
 
 function TextbookPanel({ book }: Props) {
   const python = book === 'SICPy';
-  const [section, setSection] = useState('');
-  const [hash, setHash] = useState('');
-  const [navigationId, setNavigationId] = useState(0);
+  const [destination, setDestination] = useState({ section: '', hash: '' });
+  const { section } = destination;
   const panel = useRef<HTMLDivElement>(null);
   const anchors = useRef<Record<string, HTMLElement | null>>({});
-  const tocPy = useQuery({ ...queries.sicp.tocPy, enabled: python });
-  const tocJs = useQuery({ ...queries.sicp.tocJs, enabled: !python });
-  const toc = python ? tocPy : tocJs;
-  const navPy = useQuery({ ...queries.sicp.tocNavigationPy, enabled: python });
-  const navJs = useQuery({ ...queries.sicp.tocNavigationJs, enabled: !python });
-  const navigation = python ? navPy : navJs;
-  const select = (json: JsonType[]) =>
-    parseArr(json, { current: anchors.current, readOnly: true }, python ? 'python' : 'javascript');
-  const pagePy = useQuery({
-    ...queries.sicp.sectionPy(section),
-    enabled: python && !!section,
-    select,
+
+  const { sicp } = queries;
+  const toc = useQuery(python ? sicp.tocPy : sicp.tocJs);
+  const navigation = useQuery(python ? sicp.tocNavigationPy : sicp.tocNavigationJs);
+  const page = useQuery({
+    ...(python ? sicp.sectionPy(section) : sicp.sectionJs(section)),
+    enabled: !!section,
+    select: (json: JsonType[]) =>
+      parseArr(
+        json,
+        { current: anchors.current, readOnly: true },
+        python ? 'python' : 'javascript',
+      ),
   });
-  const pageJs = useQuery({
-    ...queries.sicp.sectionJs(section),
-    enabled: !python && !!section,
-    select,
-  });
-  const page = python ? pagePy : pageJs;
-  const resolve = (href: string) =>
-    resolveEmbeddedTextbookLink(
+  const content = section ? page : toc;
+
+  const open = (href: string) => {
+    const resolved = resolveEmbeddedTextbookLink(
       href,
       python ? '/sicpy' : '/sicpjs',
       section,
       window.location.origin,
     );
-  const open = (destination: string) => {
-    const resolved = resolve(destination);
     if (!resolved) {
       return;
     }
     const [slug, anchor] = resolved.split('#');
-    setSection(slug === 'index' ? '' : slug);
-    setHash(anchor ? '#' + anchor : '');
-    setNavigationId(id => id + 1);
+    setDestination({ section: slug === 'index' ? '' : slug, hash: anchor ? '#' + anchor : '' });
   };
 
   useEffect(() => {
@@ -66,25 +58,13 @@ function TextbookPanel({ book }: Props) {
     if (!container) {
       return;
     }
-    let anchorId = hash.slice(1);
-    try {
-      anchorId = decodeURIComponent(anchorId);
-    } catch {
-      anchorId = hash.slice(1);
-    }
-    const anchor =
-      hash &&
-      (Array.from(container.querySelectorAll<HTMLElement>('[id]')).find(
-        element => element.id === anchorId,
-      ) ||
-        anchors.current[hash] ||
-        anchors.current[hash.slice(1)]);
+    const anchor = anchors.current[destination.hash];
     container.scrollTop = anchor
       ? anchor.getBoundingClientRect().top -
         container.getBoundingClientRect().top +
         container.scrollTop
       : 0;
-  }, [hash, section, page.isSuccess, navigationId]);
+  }, [destination, page.isSuccess]);
 
   const handleLink = (event: React.MouseEvent<HTMLDivElement>) => {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -130,10 +110,8 @@ function TextbookPanel({ book }: Props) {
           {navigation.isError && (
             <Button onClick={() => void navigation.refetch()}>Retry chapter navigation</Button>
           )}
-          {(section ? page : toc).isError ? (
-            <Button onClick={() => void (section ? page : toc).refetch()}>
-              Retry loading {book}
-            </Button>
+          {content.isError ? (
+            <Button onClick={() => void content.refetch()}>Retry loading {book}</Button>
           ) : section ? (
             <div className="sicp-content">{page.data ?? 'Loading section…'}</div>
           ) : toc.data ? (
