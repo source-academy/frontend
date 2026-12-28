@@ -14,8 +14,9 @@ export function withoutAddedLines(
     return { message: text };
   }
   const corrected = Math.max(1, line - lineOffset);
-  // Evaluators also quote the line in the text. Only the number that agrees with `line` is
-  // changed, so that no other number is mistaken for a position.
-  const quoted = new RegExp(`\\b(line )${line}\\b`, 'gi');
+  // Evaluators also quote the line in the text: `at line 2` or `(line 2,` in py-slang, `Line 2:`
+  // in js-slang. Only such a phrase with the number of `line` is changed, and only the first, so
+  // that other text, which may be the student's own, stays.
+  const quoted = new RegExp(`(\\bat line |\\(line |^Line )${line}\\b`);
   return { line: corrected, column, message: text.replace(quoted, `$1${corrected}`) };
 }

@@ -62,7 +62,10 @@ export function createRoomScriptLink(
   };
   hostPlugin.receiveResult = () => countReceived();
   hostPlugin.receiveError = error => {
-    const reported = new Error(withoutAddedLines(error, diagnostics.lineOffset ?? 0).message);
+    const { line, message } = withoutAddedLines(error, diagnostics.lineOffset ?? 0);
+    // The room has no editor to mark the line in, so a text that does not name it gets it.
+    const named = line === undefined || new RegExp(`\\bline ${line}\\b`, 'i').test(message);
+    const reported = new Error(named ? message : `Line ${line}: ${message}`);
     if (waiting !== undefined) {
       startError ??= reported;
     }

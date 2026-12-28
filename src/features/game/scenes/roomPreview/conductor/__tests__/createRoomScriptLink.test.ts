@@ -50,6 +50,20 @@ describe(createRoomScriptLink, () => {
     await expect(started).rejects.toThrow('SyntaxError at line 1, column 1: invalid syntax');
   });
 
+  it('names the line when the text of the error does not', async () => {
+    const { hostPlugin, link } = setUp(1);
+
+    const started = link.start('/room.js');
+    hostPlugin.receiveError?.({
+      line: 3,
+      message: '3:0: NameError: x',
+      rawMessage: 'NameError: x',
+    } as never);
+    hostPlugin.receiveStatusUpdate?.(RunnerStatus.EVAL_READY, true, 0);
+
+    await expect(started).rejects.toThrow('Line 2: NameError: x');
+  });
+
   it('waits for the messages that the runner counted before it settles the start', async () => {
     const { hostPlugin, link } = setUp();
 

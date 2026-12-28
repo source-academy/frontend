@@ -18,9 +18,17 @@ describe(withoutAddedLines, () => {
   });
 
   it('leaves other numbers in the text alone', () => {
-    const error = { line: 3, message: 'Line 3: expected 3 arguments, see line 30' };
+    const error = { line: 3, message: 'Line 3: expected 3 arguments, see line 3' };
 
-    expect(withoutAddedLines(error, 1).message).toBe('Line 2: expected 3 arguments, see line 30');
+    expect(withoutAddedLines(error, 1).message).toBe('Line 2: expected 3 arguments, see line 3');
+  });
+
+  it('corrects the line of a parenthesised position', () => {
+    const error = { line: 2, message: 'Feature not supported: pass statements (line 2, col 5)' };
+
+    expect(withoutAddedLines(error, 1).message).toBe(
+      'Feature not supported: pass statements (line 1, col 5)',
+    );
   });
 
   it('leaves the text of an error without a position as it is', () => {
