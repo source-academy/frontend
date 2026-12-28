@@ -3773,10 +3773,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/conductor@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "@sourceacademy/conductor@npm:1.0.0"
-  checksum: 10c0/6dce1a2b289c78810f3e39f072af06829deaebd2042fc45ee6aa5c9c4cab6e308c316c6ab797ac7f37d4122a85ed067f3bc466e8f9dc3a4897f013260d78baca
+"@sourceacademy/conductor@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@sourceacademy/conductor@npm:1.0.1"
+  checksum: 10c0/3b4eb63f9e9415bc6e95d98ebafb5bbf8c35af4a2d6906d263895946e20f6964acba7f3660cdb1cfb79de07ca25e9a32b37d2c81ba2b074f453d232f754aa481
   languageName: node
   linkType: hard
 
@@ -7585,7 +7585,7 @@ __metadata:
     "@sourceacademy/common-editor-commands": "npm:^0.0.2"
     "@sourceacademy/common-tabs": "npm:^0.2.0"
     "@sourceacademy/common-type-warnings": "npm:^0.0.1"
-    "@sourceacademy/conductor": "npm:^1.0.0"
+    "@sourceacademy/conductor": "npm:^1.0.1"
     "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.3"
     "@sourceacademy/sharedb-ace": "npm:2.1.1"
     "@sourceacademy/sling-client": "npm:^0.1.0"
