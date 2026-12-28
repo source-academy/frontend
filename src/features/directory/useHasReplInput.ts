@@ -10,7 +10,6 @@ export function useHasReplInput(): boolean {
     const evaluator = languageMap[selectedLanguageId ?? '']?.evaluators.find(
       ({ id }) => id === selectedEvaluatorId,
     );
-    // The field is not in the types of the directory version that the frontend depends on.
-    return (evaluator as { replInput?: boolean } | undefined)?.replInput !== false;
+    return evaluator?.replInput !== false;
   });
 }

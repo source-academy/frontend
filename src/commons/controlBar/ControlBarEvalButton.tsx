@@ -1,5 +1,6 @@
 import { Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
+import { useHasReplInput } from 'src/features/directory/useHasReplInput';
 
 import ControlButton from '../ui/ControlButton';
 
@@ -9,7 +10,8 @@ type Props = {
 };
 
 function ControlBarEvalButton({ handleReplEval, isRunning }: Props) {
-  return isRunning ? (
+  const hasReplInput = useHasReplInput();
+  return isRunning && hasReplInput ? (
     <Tooltip content="...or press shift-enter in the REPL">
       <ControlButton label="Eval" icon={IconNames.CODE} onClick={handleReplEval} />
     </Tooltip>
