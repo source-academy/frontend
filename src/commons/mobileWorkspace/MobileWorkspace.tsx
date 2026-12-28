@@ -7,6 +7,7 @@ import type { DraggableEvent } from 'react-draggable';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 
 import { tabBehaviour } from '../../features/directory/toolTabs';
+import { useHasReplInput } from '../../features/directory/useHasReplInput';
 import ControlBar from '../controlBar/ControlBar';
 import EditorContainer, { type EditorContainerProps } from '../editor/EditorContainer';
 import McqChooser, { type McqChooserProps } from '../mcqChooser/McqChooser';
@@ -175,6 +176,7 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
   };
 
   const pluginMap = useAppSelector(state => state.pluginDirectory.pluginMap);
+  const hasReplInput = useHasReplInput();
   const handleEditorEval = props.editorContainerProps?.handleEditorEval;
   const handleTabChangeForRepl = useCallback(
     (newTabId: SideContentTabId, prevTabId: SideContentTabId) => {
@@ -253,7 +255,10 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
         position={draggableReplPosition}
         onDrag={onDrag}
         disabled={isDraggableReplDisabled}
-        replProps={enableMobileKeyboardForRepl(props.replProps)}
+        replProps={{
+          ...enableMobileKeyboardForRepl(props.replProps),
+          inputHidden: !hasReplInput,
+        }}
       />
 
       <MobileKeyboard targetKeyboardInput={targetKeyboardInput} />
