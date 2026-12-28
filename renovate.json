@@ -3,8 +3,8 @@
   "extends": ["github>source-academy/.github"],
   "packageRules": [
     {
-      "description": "Node is one version for every repository, decided on the documentation site (Node.js version); the types and node-version in workflows follow it.",
-      "matchDepNames": ["node", "@types/node"],
+      "description": "Node stays on 24 until the documentation site (Node.js version) says otherwise; this covers node-version in workflows.",
+      "matchDepNames": ["node"],
       "allowedVersions": "<25"
     },
     {
