@@ -15,7 +15,10 @@ To start contributing, create a fork from our repo and send a PR. Refer to [this
 ## Testing
 
 The frontend comes with an extensive test suite. To run the tests after you made your modifications, run
-`yarn test`. Regression tests are run automatically when you want to push changes to this repository.
+`yarn test`.
+
+On commit, the `pre-commit` git hook runs `lint-staged` (`oxfmt --write` and `eslint`) only on staged files under `src/`. The `pre-push` hook is intentionally minimal and does not run `tsc` or the full test suite; CI runs `tsc`, `format:ci`, `lint`, `knip`, `build`, and `test`.
+
 The regression tests are generated using `vitest` and stored as snapshots in `src/\_\_tests\_\_`. After modifying the frontend, carefully inspect any failing regression tests reported in red in the command line. If you are convinced that the regression tests and not your changes are at fault, you can update the regression tests by running:
 
 ```bash
@@ -24,10 +27,12 @@ yarn test --update
 
 ## Manually testing the frontend
 
-Before pushing to Github, ensure that your code is formatted and your tests are passing. These two commands should help with that:
+Before pushing to GitHub, run the checks relevant to your change. These commands mirror the CI checks:
 
-- `yarn run format` : formats your code
-- `yarn run test`: runs the tests and prints the output
+- `yarn format` : formats your code with `oxfmt` (`yarn format:ci` checks without modifying files)
+- `yarn lint` : runs ESLint on `src/`
+- `yarn tsc` : runs TypeScript type checking
+- `yarn test` : runs the Vitest suite and prints the output
 
 ## Running your own js-slang
 
