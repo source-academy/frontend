@@ -5017,11 +5017,11 @@ __metadata:
   linkType: hard
 
 "ace-diff@npm:^4.0.0":
-  version: 4.0.1
-  resolution: "ace-diff@npm:4.0.1"
+  version: 4.0.2
+  resolution: "ace-diff@npm:4.0.2"
   dependencies:
     "@sanity/diff-match-patch": "npm:3.2.1"
-  checksum: 10c0/2d217ede2c7dee8274bc2f94c294b0db6487f0de08ee72daf071572fde565c21d1ca0cfed3c93f4fcefffc96fa8284cf3e7412688c3957496d577b7e339b6b00
+  checksum: 10c0/803d82822b132c6968cea1298e94cb0a25e0f04cfaf5ba1250a536bdaab09ca61e75eb2f6ffa1c9f6fb1de223bdc64b27f40747a2eadfce2e384d5f76ea2e236
   languageName: node
   linkType: hard
 
