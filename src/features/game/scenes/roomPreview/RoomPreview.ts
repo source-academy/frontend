@@ -1,6 +1,7 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import * as Phaser from 'phaser';
 import { store } from 'src/commons/application/store';
+import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import { selectDirectoryModulesUrl } from 'src/features/directory/flagDirectoryModulesUrl';
 import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
 
@@ -54,6 +55,9 @@ function getRoomLanguage(room: RoomProgram): ILanguageDefinition {
 
 function reportRoomScriptError(error: unknown) {
   console.error('Room script:', error);
+  const message = error instanceof Error ? error.message : String(error);
+  // One key: an error in `update` comes back every frame.
+  showWarningMessage(`Room script: ${message}`, 10000, 'room-script-error');
 }
 
 /**

@@ -4,6 +4,7 @@ import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { IEvaluatorDefinition } from '@sourceacademy/language-directory/dist/types';
 import { channel, eventChannel, type SagaIterator, type Task } from 'redux-saga';
 import { call, cancel, cancelled, put, race, select, spawn, take } from 'redux-saga/effects';
+import { withoutAddedLines } from 'src/features/conductor/errorPosition';
 
 import type { BrowserHostPlugin } from '../../../../features/conductor/BrowserHostPlugin';
 import { isConnectionFailure } from '../../../../features/conductor/connectionFailure';
@@ -46,52 +47,12 @@ export function toConductorInterpreterError(
   error: unknown,
   lineOffset: number = 0,
 ): InterpreterError {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'line' in error &&
-    typeof (error as { line: unknown }).line === 'number'
-  ) {
-    const evaluatorError = error as {
-      line: number;
-      column?: number;
-      rawMessage?: string;
-      message?: unknown;
-    };
-    const line = Math.max(1, evaluatorError.line - lineOffset);
-    const column = evaluatorError.column ?? 0;
-    const explanation =
-      typeof evaluatorError.rawMessage === 'string'
-        ? evaluatorError.rawMessage
-        : String(evaluatorError.message);
-    return {
-      type: ErrorType.RUNTIME,
-      severity: ErrorSeverity.ERROR,
-      location: {
-        start: { line, column },
-        end: { line, column },
-      },
-      explain: () => explanation,
-      elaborate: () => '',
-    };
-  }
-  const message =
-    typeof error === 'object' && error !== null && 'message' in error
-      ? String((error as { message?: unknown }).message)
-      : String(error);
+  const { line, column = 0, message } = withoutAddedLines(error, lineOffset);
+  const position = line === undefined ? { line: 0, column: 0 } : { line, column };
   return {
     type: ErrorType.RUNTIME,
     severity: ErrorSeverity.ERROR,
-    location: {
-      start: {
-        line: 0,
-        column: 0,
-      },
-      end: {
-        line: 0,
-        column: 0,
-      },
-    },
+    location: { start: position, end: position },
     explain: () => message,
     elaborate: () => '',
   };
