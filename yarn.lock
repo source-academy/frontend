@@ -4014,14 +4014,14 @@ __metadata:
   linkType: hard
 
 "@szhsin/react-menu@npm:^4.0.0":
-  version: 4.5.2
-  resolution: "@szhsin/react-menu@npm:4.5.2"
+  version: 4.5.3
+  resolution: "@szhsin/react-menu@npm:4.5.3"
   dependencies:
-    react-transition-state: "npm:^2.4.0"
+    react-transition-state: "npm:^2.4.2"
   peerDependencies:
     react: ">=16.14.0"
     react-dom: ">=16.14.0"
-  checksum: 10c0/9338769cf5e8bfe6a7700f42db29c3f29316e654ce63e6b82f5f1ebbb5c33462774b5f311d5ad3993a210626d3d1c421d81f011d2b68c1c3b37f4785e36bd112
+  checksum: 10c0/0c8ef602a3b077c117111a9053cf81d056e66fef8b6c480ceedcafd933cec1c73b6015226c67823b457113c5b78a5643a838341ead54bcedad10170ca3f7571b
   languageName: node
   linkType: hard
 
@@ -11608,13 +11608,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-transition-state@npm:^2.4.0":
-  version: 2.4.0
-  resolution: "react-transition-state@npm:2.4.0"
+"react-transition-state@npm:^2.4.2":
+  version: 2.4.2
+  resolution: "react-transition-state@npm:2.4.2"
   peerDependencies:
     react: ">=16.8.0"
     react-dom: ">=16.8.0"
-  checksum: 10c0/f0858a6d572d0dd20cbf02de9bd7983fc09d826ec01ea4295ea49e0910e1045763da3caa28cbe29fe88118b712900b964b618f06ac22377c5bd99d7ede074050
+  checksum: 10c0/dcc8730aa798ef702bb8e812c092c324a3643f3b0e7b7cfccd4bedc1fdfaf1a92a982379db7c701a23e9cb72e968e35629c98cd9912636a869e2d9ecbbd8548c
   languageName: node
   linkType: hard
 
