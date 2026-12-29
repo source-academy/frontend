@@ -9,6 +9,8 @@ const PlaygroundActions = createActions('playground', {
   saveProgram: (key: string, program: SavedProgram) => ({ key, program }),
   /** Keeps the program in the editor, which is about to be replaced by one from outside. */
   releaseProgram: null,
+  /** The editor's program is being replaced: it takes no save target with it. */
+  detachProgram: null,
   shortenURL: (keyword: string) => keyword,
   resetShareLink: undefined,
   updateShareLink: (result: Extract<ShareLinkState, { status: 'ready' | 'failed' }>) => result,
@@ -26,6 +28,7 @@ export const {
   generateLzString,
   setProgramKey,
   saveProgram,
+  detachProgram,
   shortenURL,
   updateShareLink,
   resetShareLink,

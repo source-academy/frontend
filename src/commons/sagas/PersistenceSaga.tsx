@@ -5,15 +5,14 @@ import { Intent } from '@blueprintjs/core';
 import { call, put, select } from 'redux-saga/effects';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 
-import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { PersistenceFile } from '../../features/persistence/PersistenceTypes';
+import { selectProgramRevision } from '../../features/playground/selectProgramRevision';
 import type { OverallState } from '../application/ApplicationTypes';
 import { store } from '../application/store';
 import { combineSagaHandlers } from '../redux/utils';
 import { actions } from '../utils/ActionsHelper';
 import Constants from '../utils/Constants';
 import { showSimpleConfirmDialog, showSimplePromptDialog } from '../utils/DialogHelper';
-import { recordLegacyUsage } from '../utils/legacyUsage';
 import {
   dismiss,
   showMessage,
@@ -21,6 +20,7 @@ import {
   showWarningMessage,
 } from '../utils/notifications/NotificationsHelper';
 import type { AsyncReturnType } from '../utils/TypeHelper';
+import { openFileInPlaygroundSaga } from './openFileInPlaygroundSaga';
 import { selectWorkspace } from './SafeEffects';
 
 const DISCOVERY_DOCS = ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'];
@@ -77,27 +77,12 @@ const PersistenceSaga = combineSagaHandlers({
           fields: 'appProperties',
         });
         const contents = yield call([gapi.client.drive.files, 'get'], { fileId: id, alt: 'media' });
-        // Selecting the file's language switches to that group's program, which the file replaces.
-        if (meta && meta.appProperties) {
-          const { language, evaluator, chapter } = meta.appProperties;
-          if (language) {
-            yield put(LanguageDirectoryActions.setSelectedLanguage(language, evaluator));
-          } else if (/^[1-4]$/.test(chapter)) {
-            // Files saved before the language directory recorded a Source chapter (their
-            // variants have no directory counterpart); the directory's Source languages are
-            // named after the chapters, as in legacy share links.
-            recordLegacyUsage('drive-file-chapter');
-            yield put(LanguageDirectoryActions.setSelectedLanguage(`source${chapter}`));
-          }
-        }
-        const activeEditorTabIndex: number | null = yield select(
-          (state: OverallState) => state.workspaces.playground.activeEditorTabIndex,
+        yield call(
+          openFileInPlaygroundSaga,
+          contents.body,
+          { id, name, lastSaved: new Date() },
+          meta?.appProperties,
         );
-        if (activeEditorTabIndex === null) {
-          throw new Error('No active editor tab found.');
-        }
-        yield put(actions.updateEditorValue('playground', activeEditorTabIndex, contents.body));
-        yield put(actions.playgroundUpdatePersistenceFile({ id, name, lastSaved: new Date() }));
 
         yield call(showSuccessMessage, `Loaded ${name}.`, BRIEF_NOTIFICATION_TIMEOUT_MS);
       } catch (ex) {
@@ -115,6 +100,7 @@ const PersistenceSaga = combineSagaHandlers({
       let toastKey: string | undefined;
       try {
         yield call(ensureInitialisedAndAuthorised);
+        const revision: number = yield select(selectProgramRevision);
 
         const [activeEditorTabIndex, editorTabs, language, evaluator] = yield select(
           (state: OverallState) => [
@@ -211,7 +197,11 @@ const PersistenceSaga = combineSagaHandlers({
             config,
           );
 
-          yield put(actions.playgroundUpdatePersistenceFile({ ...newFile, lastSaved: new Date() }));
+          if (revision === (yield select(selectProgramRevision))) {
+            yield put(
+              actions.playgroundUpdatePersistenceFile({ ...newFile, lastSaved: new Date() }),
+            );
+          }
           yield call(
             showSuccessMessage,
             `${response.value} successfully saved to Google Drive.`,
@@ -231,6 +221,7 @@ const PersistenceSaga = combineSagaHandlers({
   [actions.persistenceSaveFile.type]: function* ({ payload: { id, name } }) {
     let toastKey: string | undefined;
     try {
+      const revision: number = yield select(selectProgramRevision);
       toastKey = yield call(showMessage, {
         message: `Saving as ${name}...`,
         timeout: 0,
@@ -258,7 +249,10 @@ const PersistenceSaga = combineSagaHandlers({
         evaluator: evaluator ?? null,
       };
       yield call(updateFile, id, name, MIME_SOURCE, code, config);
-      yield put(actions.playgroundUpdatePersistenceFile({ id, name, lastSaved: new Date() }));
+      // If the program was swapped during the upload, the editor's is not the one saved.
+      if (revision === (yield select(selectProgramRevision))) {
+        yield put(actions.playgroundUpdatePersistenceFile({ id, name, lastSaved: new Date() }));
+      }
       yield call(
         showSuccessMessage,
         `${name} successfully saved to Google Drive.`,

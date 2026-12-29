@@ -1,11 +1,15 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
-import { describe, expect, it } from 'vitest';
+import { all, fork } from 'redux-saga/effects';
+import { describe, expect, it, vi } from 'vitest';
 
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import PlaygroundActions from '../../features/playground/PlaygroundActions';
 import { createStore } from '../application/store';
+import { setInBrowserFileSystem } from '../fileSystem/FileSystemActions';
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import { languageDirectoryHandlers } from './LanguageDirectorySaga';
+import { openFileInPlaygroundSaga } from './openFileInPlaygroundSaga';
+import WorkspaceSaga from './WorkspaceSaga';
 
 const language = (id: string, name: string) =>
   ({ id, name, evaluators: [], defaultProgram: `// ${name}` }) as unknown as ILanguageDefinition;
@@ -19,14 +23,16 @@ const languages = [
 function setUp() {
   localStorage.clear();
   const store = createStore(function* () {
-    yield* languageDirectoryHandlers();
+    yield all([fork(languageDirectoryHandlers), fork(WorkspaceSaga)]);
   });
+  const openFile = (contents: string, language: string) =>
+    store.runSaga(openFileInPlaygroundSaga, contents, { id: 'f', name: 'file' }, { language });
   store.dispatch(LanguageDirectoryActions.setLanguages(languages));
   const select = (id: string) => store.dispatch(LanguageDirectoryActions.setSelectedLanguage(id));
   const program = () => store.getState().workspaces.playground.editorTabs[0].value;
   const write = (value: string) =>
     store.dispatch(WorkspaceActions.updateEditorValue('playground', 0, value));
-  return { store, select, program, write };
+  return { store, select, program, write, openFile };
 }
 
 describe('the Playground program of a language group', () => {
@@ -80,6 +86,35 @@ describe('the Playground program of a language group', () => {
       expect(store.getState().playground.githubSaveInfo.filePath).toBe('');
     },
   );
+
+  it('brings the files that sharing reads up to date', () => {
+    const { store, select, write } = setUp();
+    const writeFile = vi.fn();
+    store.dispatch(setInBrowserFileSystem({ writeFile } as any));
+    write('in Python');
+    select('scheme');
+    write('in Scheme');
+    select('python1');
+
+    expect(writeFile).toHaveBeenLastCalledWith(
+      '/playground/program.js',
+      'in Python',
+      expect.any(Function),
+    );
+  });
+
+  it('takes a file that is opened into the group of its language', () => {
+    const { store, select, program, write, openFile } = setUp();
+    write('in Python');
+    openFile('from a Scheme file', 'scheme');
+
+    expect(program()).toBe('from a Scheme file');
+    expect(store.getState().playground.persistenceFile?.id).toBe('f');
+    select('python1');
+    expect(program()).toBe('in Python');
+    select('scheme');
+    expect(program()).toBe('from a Scheme file');
+  });
 
   it('is left alone during a live session', () => {
     const { store, select, program, write } = setUp();

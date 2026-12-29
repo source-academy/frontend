@@ -145,6 +145,7 @@ export const defaultPlayground: PlaygroundState = {
   shareLink: { status: 'idle' },
   githubSaveInfo: { repoName: '', filePath: '' },
   savedPrograms: {},
+  programRevision: 0,
 };
 
 export const defaultEditorValue = '// Type your program in here!';

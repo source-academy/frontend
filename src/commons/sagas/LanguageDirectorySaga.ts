@@ -49,10 +49,8 @@ export function* getEvaluatorDefinitionSaga() {
   return getEvaluatorDefinition(language, directory.selectedEvaluatorId);
 }
 
-function* releaseProgramSaga() {
-  // The files that the previous program was opened from or saved to are not this one's.
-  yield put(PlaygroundActions.playgroundUpdatePersistenceFile(undefined));
-  yield put(PlaygroundActions.playgroundUpdateGitHubSaveInfo('', '', new Date(0)));
+export function* releaseProgramSaga() {
+  yield put(PlaygroundActions.detachProgram());
   const { programKey: key }: PlaygroundState = yield select(
     (state: OverallState) => state.playground,
   );
@@ -99,6 +97,10 @@ function* switchProgramSaga(language: ILanguageDefinition) {
     activeEditorTabIndex: 0,
   };
   yield put(WorkspaceActions.updateWorkspace('playground', program));
+  // Sharing reads the files, which follow edits of the editor only.
+  for (const [index, { value }] of program.editorTabs.entries()) {
+    yield put(WorkspaceActions.updateEditorValue('playground', index, value));
+  }
   yield put(PlaygroundActions.setProgramKey(key));
 }
 

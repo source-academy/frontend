@@ -6,6 +6,7 @@ import { defaultPlayground } from '../../commons/application/ApplicationTypes';
 import type { SourceActionType } from '../../commons/utils/ActionsHelper';
 import {
   changeQueryString,
+  detachProgram,
   playgroundUpdateGitHubSaveInfo,
   playgroundUpdatePersistenceFile,
   resetShareLink,
@@ -22,6 +23,11 @@ export const PlaygroundReducer: Reducer<PlaygroundState, SourceActionType> = cre
     builder
       .addCase(changeQueryString, (state, action) => {
         state.queryString = action.payload;
+      })
+      .addCase(detachProgram, state => {
+        state.programRevision += 1;
+        state.persistenceFile = undefined;
+        state.githubSaveInfo = { repoName: '', filePath: '' };
       })
       .addCase(setProgramKey, (state, action) => {
         state.programKey = action.payload.key;

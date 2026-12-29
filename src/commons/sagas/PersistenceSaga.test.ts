@@ -102,6 +102,9 @@ describe('PERSISTENCE_OPEN_PICKER', () => {
                 };
               }
               break;
+            case 'openFileInPlaygroundSaga':
+              return next();
+            case 'releaseProgramSaga':
             case 'ensureInitialisedAndAuthorised':
             case 'ensureInitialised':
             case 'showMessage':
@@ -136,6 +139,9 @@ describe('PERSISTENCE_OPEN_PICKER', () => {
               return {
                 result: { appProperties: { chapter: '2', external: 'NONE' } },
               };
+            case 'openFileInPlaygroundSaga':
+              return next();
+            case 'releaseProgramSaga':
             case 'ensureInitialisedAndAuthorised':
             case 'ensureInitialised':
             case 'showMessage':
@@ -165,6 +171,9 @@ describe('PERSISTENCE_OPEN_PICKER', () => {
               return { id: '', name: '', picked: true };
             case 'showSimpleConfirmDialog':
               return false;
+            case 'openFileInPlaygroundSaga':
+              return next();
+            case 'releaseProgramSaga':
             case 'ensureInitialisedAndAuthorised':
             case 'ensureInitialised':
               return;
@@ -186,6 +195,9 @@ describe('PERSISTENCE_OPEN_PICKER', () => {
           switch (effect.fn.name) {
             case 'pickFile':
               return { picked: false };
+            case 'openFileInPlaygroundSaga':
+              return next();
+            case 'releaseProgramSaga':
             case 'ensureInitialisedAndAuthorised':
             case 'ensureInitialised':
               return;
@@ -227,6 +239,9 @@ test('PERSISTENCE_SAVE_FILE saves', () => {
             ]);
             updateFileCalled = true;
             return;
+          case 'openFileInPlaygroundSaga':
+            return next();
+          case 'releaseProgramSaga':
           case 'ensureInitialisedAndAuthorised':
           case 'ensureInitialised':
           case 'showMessage':
@@ -241,6 +256,29 @@ test('PERSISTENCE_SAVE_FILE saves', () => {
     })
     .not.put.like({ action: { type: WorkspaceActions.updateEditorValue.type } })
     .not.put.like({ action: { type: LanguageDirectoryActions.setSelectedLanguage.type } })
+    .silentRun();
+});
+
+test('a file saved while the program was swapped is not attached to the new one', () => {
+  let revision = 0;
+  return expectSaga(PersistenceSaga)
+    .withState({
+      languageDirectory: { selectedLanguageId: LANGUAGE, selectedEvaluatorId: EVALUATOR },
+      workspaces: { playground: { activeEditorTabIndex: 0, editorTabs: [{ value: FILE_DATA }] } },
+    })
+    .provide({
+      select({ selector }, next) {
+        return selector.name === 'selectProgramRevision' ? revision : next();
+      },
+      call(effect) {
+        // The user changes the language group during the upload.
+        if (effect.fn.name === 'updateFile') {
+          revision += 1;
+        }
+      },
+    })
+    .not.put.like({ action: { type: actions.playgroundUpdatePersistenceFile.type } })
+    .dispatch(actions.persistenceSaveFile({ id: FILE_ID, name: FILE_NAME }))
     .silentRun();
 });
 
@@ -282,6 +320,9 @@ describe('PERSISTENCE_SAVE_FILE_AS', () => {
               return;
             case 'showSimpleConfirmDialog':
               return true;
+            case 'openFileInPlaygroundSaga':
+              return next();
+            case 'releaseProgramSaga':
             case 'ensureInitialisedAndAuthorised':
             case 'ensureInitialised':
             case 'showMessage':
@@ -335,6 +376,9 @@ describe('PERSISTENCE_SAVE_FILE_AS', () => {
               return;
             case 'showSimpleConfirmDialog':
               return true;
+            case 'openFileInPlaygroundSaga':
+              return next();
+            case 'releaseProgramSaga':
             case 'ensureInitialisedAndAuthorised':
             case 'ensureInitialised':
             case 'showMessage':
@@ -486,6 +530,9 @@ describe('PERSISTENCE_SAVE_FILE_AS', () => {
               return { id: FILE_ID, name: FILE_NAME, picked: true };
             case 'showSimpleConfirmDialog':
               return false;
+            case 'openFileInPlaygroundSaga':
+              return next();
+            case 'releaseProgramSaga':
             case 'ensureInitialisedAndAuthorised':
             case 'ensureInitialised':
             case 'showMessage':
