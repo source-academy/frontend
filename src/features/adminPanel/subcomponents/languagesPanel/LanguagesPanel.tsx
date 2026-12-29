@@ -1,4 +1,5 @@
-import { Button, Callout, H4, Intent, Menu, MenuItem, Popover } from '@blueprintjs/core';
+import { Button, Callout, H4, Intent, Menu, MenuItem, Popover, Spinner } from '@blueprintjs/core';
+import { isEqual } from 'lodash-es';
 import { useMemo } from 'react';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import type { LanguageConfig } from 'src/features/directory/languageMenu';
@@ -17,8 +18,8 @@ import {
 } from './languageConfigEditing';
 
 type Props = {
-  /** `null` for a course that has never been configured. */
-  savedConfig: LanguageConfig | null;
+  /** `null` for a course that has never been configured; `undefined` while it is being fetched. */
+  savedConfig: LanguageConfig | null | undefined;
   /** The unsaved edit, kept by the caller so that it outlives the panel. */
   draft: LanguageConfig | undefined;
   onDraftChange: (draft: LanguageConfig | undefined) => void;
@@ -35,12 +36,16 @@ function LanguagesPanel({ savedConfig, draft, onDraftChange: setDraft, onSave }:
     [directory, plugins],
   );
   const config = draft ?? savedConfig ?? everything;
-  // The draft is dropped only once the course has it, so that a failed save loses nothing.
-  const hasChanges = draft !== undefined && JSON.stringify(draft) !== JSON.stringify(savedConfig);
+  const hasChanges = draft !== undefined && !isEqual(draft, savedConfig);
   const problems = configProblems(config);
   const addable = directory.filter(
     language => !config.languages.some(offered => offered.id === language.id),
   );
+
+  // An edit made before both have arrived would start from the wrong list, and Save would keep it.
+  if (savedConfig === undefined || directory.length === 0) {
+    return <Spinner />;
+  }
 
   return (
     <div>

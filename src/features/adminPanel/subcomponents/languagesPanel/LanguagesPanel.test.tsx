@@ -19,8 +19,11 @@ const store = () =>
   });
 
 // The Admin Panel holds the draft, so each change of it is rendered again here.
-function renderPanel(savedConfig: LanguageConfig | null, onSave: () => void) {
-  const panelStore = store();
+function renderPanel(
+  savedConfig: LanguageConfig | null | undefined,
+  onSave: () => void,
+  panelStore = store(),
+) {
   const panel = (draft?: LanguageConfig) => (
     <Provider store={panelStore}>
       <LanguagesPanel
@@ -67,5 +70,14 @@ describe('LanguagesPanel', () => {
 
     expect(screen.getByText(/has not been configured/)).toBeTruthy();
     expect(screen.getByText('Save').closest('button')?.disabled).toBe(true);
+  });
+
+  it('offers no editing before the configuration and the directory have arrived', () => {
+    renderPanel(undefined, vi.fn());
+    expect(screen.queryByText('Save')).toBeNull();
+
+    const empty = mockInitialStore({ languageDirectory: { languages: [], languageMap: {} } });
+    renderPanel(null, vi.fn(), empty);
+    expect(screen.queryByText('Add group')).toBeNull();
   });
 });

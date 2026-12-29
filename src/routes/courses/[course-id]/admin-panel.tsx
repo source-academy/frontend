@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import AcademyActions from 'src/features/academy/AcademyActions';
-import type { LanguageConfig } from 'src/features/directory/languageMenu';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import type { UpdateCourseConfiguration } from '../../../commons/application/types/SessionTypes';
@@ -13,6 +12,7 @@ import AddUserPanel from '../../../features/adminPanel/subcomponents/AddUserPane
 import AssessmentConfigPanel from '../../../features/adminPanel/subcomponents/assessmentConfigPanel/AssessmentConfigPanel';
 import CourseConfigPanel from '../../../features/adminPanel/subcomponents/CourseConfigPanel';
 import LanguagesPanel from '../../../features/adminPanel/subcomponents/languagesPanel/LanguagesPanel';
+import useLanguageDraft from '../../../features/adminPanel/subcomponents/languagesPanel/useLanguageDraft';
 import PixelbotConfigPanel from '../../../features/adminPanel/subcomponents/PixelbotConfigPanel';
 import UserConfigPanel from '../../../features/adminPanel/subcomponents/userConfigPanel/UserConfigPanel';
 
@@ -47,10 +47,10 @@ function AdminPanel() {
 
   const dispatch = useAppDispatch();
   const session = useSession();
-  const [languageDraft, setLanguageDraft] = useState<{
-    courseId?: number;
-    config?: LanguageConfig;
-  }>({});
+  const [languageDraft, setLanguageDraft] = useLanguageDraft(
+    session.courseId,
+    session.languageConfig,
+  );
 
   useEffect(() => {
     dispatch(SessionActions.fetchCourseConfig());
@@ -191,9 +191,9 @@ function AdminPanel() {
           title="Languages"
           panel={
             <LanguagesPanel
-              savedConfig={session.languageConfig ?? null}
-              draft={languageDraft.courseId === session.courseId ? languageDraft.config : undefined}
-              onDraftChange={config => setLanguageDraft({ courseId: session.courseId, config })}
+              savedConfig={session.languageConfig}
+              draft={languageDraft}
+              onDraftChange={setLanguageDraft}
               onSave={languageConfig =>
                 dispatch(SessionActions.updateCourseConfig({ languageConfig }))
               }

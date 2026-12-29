@@ -649,13 +649,18 @@ const newBackendSagaTwo = combineSagaHandlers({
   [SessionActions.updateCourseConfig.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();
     const courseConfig: UpdateCourseConfiguration = action.payload;
+    const selectCourseId = (state: OverallState) => state.session.courseId;
+    const courseId: number | undefined = yield select(selectCourseId);
 
     const resp: Response | null = yield call(putCourseConfig, tokens, courseConfig);
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
 
-    yield put(actions.setCourseConfiguration(courseConfig));
+    // The response may arrive after the user has moved to another course.
+    if (courseId === (yield select(selectCourseId))) {
+      yield put(actions.setCourseConfiguration(courseConfig));
+    }
     yield call(showSuccessMessage, 'Updated successfully!', BRIEF_NOTIFICATION_TIMEOUT_MS);
   },
   [SessionActions.fetchAssessmentConfigs.type]: function* () {
