@@ -78,6 +78,6 @@ describe('LanguagesPanel', () => {
 
     const empty = mockInitialStore({ languageDirectory: { languages: [], languageMap: {} } });
     renderPanel(null, vi.fn(), empty);
-    expect(screen.queryByText('Add group')).toBeNull();
+    expect(screen.queryByText('Add menu group')).toBeNull();
   });
 });

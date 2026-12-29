@@ -20,12 +20,12 @@ function GroupCard({ group, offered, onChange, onUp, onDown, onRemove }: Props) 
     <Card compact style={{ marginBottom: 8 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <InputGroup
-          aria-label="Group name"
+          aria-label="Menu group name"
           value={group.name}
           onChange={e => onChange({ name: e.target.value })}
         />
         <OrderButtons
-          label={`group ${group.name}`}
+          label={`menu group ${group.name}`}
           onUp={onUp}
           onDown={onDown}
           onRemove={onRemove}
@@ -55,7 +55,7 @@ function GroupCard({ group, offered, onChange, onUp, onDown, onRemove }: Props) 
               </Menu>
             }
           >
-            <Button size="small" icon="plus" text="Add to group" />
+            <Button size="small" icon="plus" text="Add to menu group" />
           </Popover>
         )}
       </div>

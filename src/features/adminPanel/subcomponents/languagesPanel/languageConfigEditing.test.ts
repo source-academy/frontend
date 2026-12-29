@@ -76,7 +76,7 @@ describe('languageConfigEditing', () => {
     const config = removeLanguage(addLanguage(empty, scheme, groupId), 'scheme');
 
     expect(config.languages).toEqual([]);
-    expect(configProblems(config)).toEqual(['The group Scheme is empty.']);
+    expect(configProblems(config)).toEqual(['The menu group Scheme is empty.']);
   });
 
   it('reports a language that is in no group, and a blank name', () => {
@@ -85,7 +85,7 @@ describe('languageConfigEditing', () => {
 
     expect(configProblems(changed)).toEqual([
       'Scheme is in no menu group.',
-      'The group   is empty.',
+      'The menu group   is empty.',
       'Every name needs 1 to 100 characters.',
     ]);
   });

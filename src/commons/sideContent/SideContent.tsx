@@ -6,6 +6,7 @@ import { generateTabAlert, getTabId } from './SideContentHelper';
 import SideContentProvider from './SideContentProvider';
 import type {
   ChangeTabsCallback,
+  PredefinedTabs,
   SideContentLocation,
   SideContentTab,
   SideContentTabId,
@@ -14,10 +15,7 @@ import type {
 export type SideContentProps = {
   renderActiveTabPanelOnly?: boolean;
   editorWidth?: string;
-  tabs?: {
-    leadingTabs: SideContentTab[];
-    trailingTabs: SideContentTab[];
-  };
+  tabs?: PredefinedTabs;
   onChange?: ChangeTabsCallback;
   selectedTabId?: SideContentTabId;
   defaultTab?: SideContentTabId;

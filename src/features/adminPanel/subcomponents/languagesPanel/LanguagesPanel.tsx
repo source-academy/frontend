@@ -103,7 +103,7 @@ function LanguagesPanel({ savedConfig, draft, onDraftChange: setDraft, onSave }:
       ))}
       <Button
         icon="plus"
-        text="Add group"
+        text="Add menu group"
         onClick={() =>
           setDraft({
             ...config,

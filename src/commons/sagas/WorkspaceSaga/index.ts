@@ -271,8 +271,9 @@ const WorkspaceSaga = combineSagaHandlers({
         return;
       }
       let selectedLanguageId: string | null = null;
+      let isMenuSelection = false;
       let selectedEvaluatorId: string | null = null;
-      ({ selectedLanguageId, selectedEvaluatorId } = yield select(
+      ({ selectedLanguageId, selectedEvaluatorId, isMenuSelection } = yield select(
         (state: OverallState) => state.languageDirectory,
       ));
       yield put(LanguageDirectoryActions.setSelectedLanguage(testCase.languageId));
@@ -292,7 +293,14 @@ const WorkspaceSaga = combineSagaHandlers({
         }
       } finally {
         if (selectedLanguageId) {
-          yield put(LanguageDirectoryActions.setSelectedLanguage(selectedLanguageId));
+          yield put(
+            LanguageDirectoryActions.setSelectedLanguage(
+              selectedLanguageId,
+              undefined,
+              false,
+              isMenuSelection,
+            ),
+          );
           if (selectedEvaluatorId) {
             yield put(LanguageDirectoryActions.setSelectedEvaluator(selectedEvaluatorId));
           }

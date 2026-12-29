@@ -55,7 +55,9 @@ describe('NavigationBarLangSelectButton', () => {
     await user.click(await container.findByTestId('NavigationBarLangSelectButton'));
     await user.click(await container.findByText('Python §2'));
 
-    expect(dispatch).toHaveBeenCalledWith(LanguageDirectoryActions.setSelectedLanguage('python2'));
+    expect(dispatch).toHaveBeenCalledWith(
+      LanguageDirectoryActions.setSelectedLanguage('python2', undefined, false, true),
+    );
   });
 
   it('opens a group to select one of its languages', async () => {
@@ -86,6 +88,8 @@ describe('NavigationBarLangSelectButton', () => {
     await user.hover(await container.findByText('Python'));
     await user.click(await container.findByText('Python §2'));
 
-    expect(dispatch).toHaveBeenCalledWith(LanguageDirectoryActions.setSelectedLanguage('python2'));
+    expect(dispatch).toHaveBeenCalledWith(
+      LanguageDirectoryActions.setSelectedLanguage('python2', undefined, false, true),
+    );
   });
 });

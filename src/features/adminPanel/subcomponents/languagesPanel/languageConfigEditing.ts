@@ -140,7 +140,7 @@ export function configProblems(config: LanguageConfig): string[] {
       .map(language => `${language.name} has no evaluator.`),
     ...config.groups
       .filter(group => group.languages.length === 0)
-      .map(group => `The group ${group.name} is empty.`),
+      .map(group => `The menu group ${group.name} is empty.`),
     ...(names.some(name => name.trim() === '' || name.length > 100)
       ? ['Every name needs 1 to 100 characters.']
       : []),

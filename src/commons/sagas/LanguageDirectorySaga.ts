@@ -71,7 +71,7 @@ export function* releaseProgramSaga() {
   yield put(PlaygroundActions.setProgramKey(undefined));
 }
 
-/** Puts the program of the selection's language group into the Playground editor. */
+/** Puts the program of the selection's menu group into the Playground editor. */
 function* switchProgramSaga(language: ILanguageDefinition) {
   const { languages, selectedGroupId }: LanguageDirectoryState = yield select(
     (state: OverallState) => state.languageDirectory,
@@ -175,17 +175,15 @@ function* applyDefaultSelectionSaga(directory: Pick<LanguageDirectoryState, 'lan
 }
 
 /**
- * Whether the selection is the one last made from the menu, and the course no longer lets it be
- * made: remembered from another course, say. A language named by a link or an assessment stays.
+ * Whether the selection was made from the menu, and the course no longer lets it be made:
+ * remembered from another course, say. A language named by a link or an assessment stays.
  */
 function isWithdrawnMenuChoice(
-  { menuChoice, selectedLanguageId }: LanguageDirectoryState,
+  { isMenuSelection, selectedLanguageId }: LanguageDirectoryState,
   config: LanguageConfig | null | undefined,
 ): boolean {
   return (
-    selectedLanguageId !== null &&
-    menuChoice?.languageId === selectedLanguageId &&
-    !offersLanguage(selectedLanguageId, config)
+    isMenuSelection && selectedLanguageId !== null && !offersLanguage(selectedLanguageId, config)
   );
 }
 
@@ -212,14 +210,16 @@ export const languageDirectoryHandlers = combineSagaHandlers({
       );
     const config: LanguageConfig | null | undefined = yield select(selectLanguageConfig);
     if (isAvailable && !directory.isDefaultSelection && !isWithdrawnMenuChoice(directory, config)) {
-      const isMenuChoice = directory.menuChoice?.languageId === selectedLanguageId;
+      const { isMenuSelection } = directory;
       yield put(
         LanguageDirectoryActions.setSelectedLanguage(
           selectedLanguageId,
           directory.selectedEvaluatorId ??
-            (isMenuChoice
+            (isMenuSelection
               ? courseEvaluatorId(selectedLanguageId, directory.languages, config)
               : undefined),
+          false,
+          isMenuSelection,
         ),
       );
       return;

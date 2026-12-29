@@ -35,7 +35,7 @@ function setUp() {
   return { store, select, program, write, openFile };
 }
 
-describe('the Playground program of a language group', () => {
+describe('the Playground program of a menu group', () => {
   it('stays when the language changes within the group', () => {
     const { select, program, write } = setUp();
     write('mine');

@@ -32,6 +32,8 @@ function NavigationBarLangSelectButton() {
       LanguageDirectoryActions.setSelectedLanguage(
         languageId,
         courseEvaluatorId(languageId, languages, config),
+        false,
+        true,
       ),
     );
     setIsOpen(false);

@@ -50,9 +50,12 @@ export const generateIconId = (tabId: TabId) => `${tabId}-icon`;
 export const getTabId = (tab: SideContentTab) => (tab.id === undefined ? tab.label : tab.id);
 
 export function combineAllTabs(
-  { leadingTabs, trailingTabs }: PredefinedTabs,
-  serviceTabs: SideContentTab[],
+  { leadingTabs, trailingTabs, adaptServiceTab }: PredefinedTabs,
+  registeredTabs: SideContentTab[],
 ): SideContentTab[] {
+  const serviceTabs = adaptServiceTab
+    ? registeredTabs.flatMap(tab => adaptServiceTab(tab) ?? [])
+    : registeredTabs;
   const serviceTabsById = new Map(serviceTabs.map(tab => [getTabId(tab), tab]));
   const predefinedTabIds = new Set([...leadingTabs, ...trailingTabs].map(getTabId));
 

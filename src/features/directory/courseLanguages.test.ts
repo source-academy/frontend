@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   courseEvaluatorId,
+  courseToolTab,
   languageButtonName,
   offeredEvaluators,
   offeredToolTabs,
@@ -59,6 +60,15 @@ describe('courseLanguages', () => {
   it('offers the chosen tools under their names', () => {
     expect(offeredToolTabs(toolTabs, python4, config).map(t => t.tab.label)).toEqual(['Steps']);
     expect(offeredToolTabs(toolTabs, python4, undefined)).toEqual(toolTabs);
+  });
+
+  it('applies the choice of tools to live tabs', () => {
+    const offered = offeredToolTabs(toolTabs, python4, config);
+    const live = (id: string) => courseToolTab({ id, label: 'live' }, toolTabs, offered);
+
+    expect(live('step')?.label).toBe('Steps');
+    expect(live('cse')).toBeUndefined();
+    expect(live('module')?.label).toBe('live');
   });
 
   it('offers a textbook only where the course says so', () => {

@@ -67,7 +67,7 @@ describe('the languages of a course', () => {
   it('withdraws a remembered menu choice that the course does not offer', () => {
     const { store, configure, selection } = setUp();
     store.dispatch(LanguageDirectoryActions.chooseFromMenu('default:Python', 'python1'));
-    store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1'));
+    store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1', undefined, false, true));
     configure(configOf('scheme'));
 
     expect(selection()).toEqual(['scheme', 'schemeB']);
@@ -75,6 +75,16 @@ describe('the languages of a course', () => {
 
   it('leaves a language named by a link, though the course does not offer it', () => {
     const { store, configure, selection } = setUp();
+    store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1', 'python1A'));
+    configure(configOf('scheme'));
+
+    expect(selection()).toEqual(['python1', 'python1A']);
+  });
+
+  it('leaves a linked language, though it was once chosen from the menu', () => {
+    const { store, configure, selection } = setUp();
+    store.dispatch(LanguageDirectoryActions.chooseFromMenu('default:Python', 'python1'));
+    store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1', undefined, false, true));
     store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1', 'python1A'));
     configure(configOf('scheme'));
 

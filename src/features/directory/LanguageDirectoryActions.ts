@@ -14,10 +14,16 @@ const LanguageDirectoryActions = createActions('directory/languages', {
    * `LanguageDirectoryState.isDefaultSelection`). Callers acting on a deliberate choice — the
    * language dropdown, a share link, a textbook route, an assessment — leave it unset.
    */
-  setSelectedLanguage: (languageId: string, evaluatorId?: string, isDefault: boolean = false) => ({
+  setSelectedLanguage: (
+    languageId: string,
+    evaluatorId?: string,
+    isDefault: boolean = false,
+    isMenuSelection: boolean = false,
+  ) => ({
     languageId,
     evaluatorId,
     isDefault,
+    isMenuSelection,
   }),
   /** Records a choice from the language menu; `setSelectedLanguage` then selects the language. */
   chooseFromMenu: (groupId: string, languageId: string) => ({ groupId, languageId }),

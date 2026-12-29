@@ -83,6 +83,26 @@ export function offeredToolTabs(
 }
 
 /**
+ * A live tab as the course has it: left out if the course withdrew the tool, and under the course's
+ * name if it gave one. Tabs that are not of the language's tools pass through.
+ */
+export function courseToolTab<T extends { id?: string; label: string }>(
+  live: T,
+  all: readonly ToolTab[],
+  offered: readonly ToolTab[],
+): T | undefined {
+  const tool = all.find(({ tab }) => tab.id === live.id);
+  if (!tool) {
+    return live;
+  }
+  const chosen = offered.find(({ tab }) => tab.id === live.id);
+  if (!chosen) {
+    return undefined;
+  }
+  return chosen.tab.label === tool.tab.label ? live : { ...live, label: chosen.tab.label };
+}
+
+/**
  * What the language button says: the language, preceded by its group where the name does not give
  * it away, since each group keeps a program of its own.
  */

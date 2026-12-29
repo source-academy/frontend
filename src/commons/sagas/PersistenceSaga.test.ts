@@ -269,7 +269,7 @@ test('saves the program that was there when saving began, however long signing i
     })
     .provide({
       call(effect) {
-        // The user changes the language group while the sign-in window is open.
+        // The user changes the menu group while the sign-in window is open.
         if (effect.fn.name === 'ensureInitialisedAndAuthorised') {
           playground.editorTabs = [{ value: 'the other program' }];
         }
@@ -295,7 +295,7 @@ test('a file saved while the program was swapped is not attached to the new one'
         return selector.name === 'selectProgramRevision' ? revision : next();
       },
       call(effect) {
-        // The user changes the language group during the upload.
+        // The user changes the menu group during the upload.
         if (effect.fn.name === 'updateFile') {
           revision += 1;
         }

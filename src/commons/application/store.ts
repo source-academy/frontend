@@ -80,6 +80,7 @@ function loadStore(loadedStore: SavedState | undefined) {
           selectedGroupId: loadedStore.languageMenuChoice.groupId,
           selectedLanguageId: loadedStore.languageMenuChoice.languageId,
           isDefaultSelection: false,
+          isMenuSelection: true,
         }
       : defaultState.languageDirectory,
     workspaces: {

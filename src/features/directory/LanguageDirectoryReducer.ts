@@ -28,6 +28,7 @@ export const LanguageDirectoryReducer: Reducer<LanguageDirectoryState, SourceAct
         );
         state.selectedLanguageId = languageId;
         state.isDefaultSelection = action.payload.isDefault;
+        state.isMenuSelection = action.payload.isMenuSelection;
         if (evaluatorId) {
           state.selectedEvaluatorId = evaluatorId;
         }
@@ -43,5 +44,6 @@ export const LanguageDirectoryReducer: Reducer<LanguageDirectoryState, SourceAct
         state.selectedLanguageId = null;
         state.selectedEvaluatorId = null;
         state.isDefaultSelection = true;
+        state.isMenuSelection = false;
       });
   });
