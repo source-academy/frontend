@@ -80,14 +80,24 @@ describe('LLMStatsTab', () => {
     try {
       const { container } = render(<LLMStatsTab />);
 
-      const titleCell = await screen.findByText('Mission 1, "Recursion"');
+      const expandButton = await screen.findByRole('button', { name: 'Mission 1, "Recursion"' });
+      expect(expandButton).toHaveAttribute('aria-expanded', 'false');
       expect(container.querySelector('.bp3-html-table')).toBeNull();
       expect(container.querySelector('.bp6-html-table')).not.toBeNull();
 
-      // Expand nested question table and verify Blueprint v6 class there too
-      fireEvent.click(titleCell);
+      // Expand via the button without double-toggling on the parent row click handler
+      fireEvent.click(expandButton);
       await waitFor(() => expect(container.querySelectorAll('.bp6-html-table').length).toBe(2));
+      expect(expandButton).toHaveAttribute('aria-expanded', 'true');
       expect(container.querySelector('.bp3-html-table')).toBeNull();
+
+      fireEvent.click(expandButton);
+      await waitFor(() => expect(container.querySelectorAll('.bp6-html-table').length).toBe(1));
+      expect(expandButton).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(screen.getByText('Missions, Core'));
+      await waitFor(() => expect(container.querySelectorAll('.bp6-html-table').length).toBe(2));
+      expect(expandButton).toHaveAttribute('aria-expanded', 'true');
 
       fireEvent.click(screen.getByText('Download Report'));
       expect(capturedBlob).not.toBeNull();

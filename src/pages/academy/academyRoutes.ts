@@ -101,6 +101,7 @@ const commonAcademyRoutes: RouteObject[] = [
       },
     ],
   },
+  { path: 'llmstats', lazy: () => import('./llmStats/LLMStatsPage') },
   { path: '*', lazy: NotFound },
 ];
 
@@ -136,24 +137,4 @@ const adminRoutes: RouteObject = {
   }),
 };
 
-/** LLM statistics only exist for courses with LLM grading enabled. */
-export const ensureLlmGradingEnabled = (({ params: { courseId } }) => {
-  if (!store.getState().session.enableLlmGrading) {
-    throw redirect(`/courses/${courseId}/${notFoundPath}`);
-  }
-  return null;
-}) satisfies MiddlewareFunction;
-
-const llmStatsRoutes: RouteObject = {
-  middleware: [ensureRoleOneOf(Role.Admin), ensureLlmGradingEnabled],
-  children: createRoutes({
-    llmstats: () => import('./llmStats/LLMStatsPage'),
-  }),
-};
-
-export const academyRoutes: RouteObject[] = [
-  ...commonAcademyRoutes,
-  staffRoutes,
-  adminRoutes,
-  llmStatsRoutes,
-];
+export const academyRoutes: RouteObject[] = [...commonAcademyRoutes, staffRoutes, adminRoutes];

@@ -5,7 +5,6 @@ import {
   H3,
   H4,
   HTMLTable,
-  Icon,
   Intent,
   NonIdealState,
   Spinner,
@@ -316,10 +315,18 @@ function LLMStatsTab() {
                   onClick={() => toggleRow(assessment.assessment_id)}
                 >
                   <td>
-                    <span style={{ marginRight: '6px' }}>
-                      <Icon icon={isExpanded ? IconNames.CARET_DOWN : IconNames.CARET_RIGHT} />
-                    </span>
-                    {assessment.title}
+                    <Button
+                      minimal
+                      small
+                      icon={isExpanded ? IconNames.CARET_DOWN : IconNames.CARET_RIGHT}
+                      aria-expanded={isExpanded}
+                      onClick={event => {
+                        event.stopPropagation();
+                        toggleRow(assessment.assessment_id);
+                      }}
+                    >
+                      {assessment.title}
+                    </Button>
                   </td>
                   <td>{assessment.category}</td>
                   <td>{assessment.total_uses}</td>

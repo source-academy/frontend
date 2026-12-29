@@ -8,7 +8,7 @@ import {
   TextArea,
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Tokens } from 'src/commons/application/types/SessionTypes';
 
 import { submitLLMFeedback } from '../../../../commons/sagas/RequestsSaga';
@@ -30,37 +30,70 @@ function LLMFeedbackButton({ tokens, assessmentId, questionId }: Props) {
   const [body, setBody] = useState('');
   const [rating, setRating] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
+  const feedbackInputId = useId();
   const starButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const dialogSessionRef = useRef(0);
+  const isMountedRef = useRef(true);
 
-  const handleOpen = useCallback(() => setIsOpen(true), []);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const handleOpen = useCallback(() => {
+    if (submitting) {
+      return;
+    }
+    dialogSessionRef.current += 1;
+    setIsOpen(true);
+  }, [submitting]);
+
   const handleClose = useCallback(() => {
+    dialogSessionRef.current += 1;
     setIsOpen(false);
     setBody('');
     setRating(0);
   }, []);
 
   const handleSubmit = useCallback(async () => {
+    if (submitting) {
+      return;
+    }
     if (!body.trim()) {
       showWarningMessage('Please enter feedback before submitting.');
       return;
     }
+    const submitSession = dialogSessionRef.current;
+    let shouldClose = false;
     setSubmitting(true);
-    const resp = await submitLLMFeedback(
-      tokens,
-      assessmentId,
-      body,
-      rating || undefined,
-      questionId,
-    );
-    setSubmitting(false);
+    try {
+      const resp = await submitLLMFeedback(
+        tokens,
+        assessmentId,
+        body,
+        rating || undefined,
+        questionId,
+      );
 
-    if (resp && resp.ok) {
-      showSuccessMessage('Feedback submitted! Thank you.', 2000);
-      handleClose();
-    } else {
+      if (resp && resp.ok) {
+        showSuccessMessage('Feedback submitted! Thank you.', 2000);
+        shouldClose = true;
+      } else {
+        showWarningMessage('Failed to submit feedback. Please try again.');
+      }
+    } catch {
       showWarningMessage('Failed to submit feedback. Please try again.');
+    } finally {
+      if (isMountedRef.current && dialogSessionRef.current === submitSession) {
+        setSubmitting(false);
+        if (shouldClose) {
+          handleClose();
+        }
+      }
     }
-  }, [tokens, body, rating, assessmentId, questionId, handleClose]);
+  }, [submitting, tokens, body, rating, assessmentId, questionId, handleClose]);
 
   const handleRatingKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>, currentStar: number) => {
@@ -101,9 +134,11 @@ function LLMFeedbackButton({ tokens, assessmentId, questionId }: Props) {
       <Dialog
         icon={IconNames.COMMENT}
         isOpen={isOpen}
-        onClose={handleClose}
+        onClose={submitting ? undefined : handleClose}
         title="LLM Feature Feedback"
-        canOutsideClickClose
+        canOutsideClickClose={!submitting}
+        canEscapeKeyClose={!submitting}
+        isCloseButtonShown={!submitting}
         style={{ width: '480px' }}
       >
         <DialogBody>
@@ -165,10 +200,14 @@ function LLMFeedbackButton({ tokens, assessmentId, questionId }: Props) {
 
           {/* Text Feedback */}
           <div>
-            <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>
+            <label
+              htmlFor={feedbackInputId}
+              style={{ fontWeight: 'bold', display: 'block', marginBottom: '4px' }}
+            >
               Your Feedback
             </label>
             <TextArea
+              id={feedbackInputId}
               fill
               large
               value={body}
@@ -181,7 +220,7 @@ function LLMFeedbackButton({ tokens, assessmentId, questionId }: Props) {
         <DialogFooter
           actions={
             <>
-              <Button onClick={handleClose} minimal>
+              <Button onClick={handleClose} minimal disabled={submitting}>
                 Cancel
               </Button>
               <Button

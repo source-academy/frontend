@@ -665,6 +665,7 @@ function GradingEditor(props: Props) {
               .map(comment => (
                 <textarea
                   className="grading-editor-ai-comment-input"
+                  aria-label={`AI comment ${comment.originalIndex + 1}`}
                   ref={node => {
                     aiCommentTextareaRefs.current[comment.originalIndex] = node;
                   }}
@@ -675,7 +676,6 @@ function GradingEditor(props: Props) {
                   }
                   rows={1}
                   style={{
-                    outline: 'none',
                     resize: 'none',
                     margin: 0,
                     display: 'block',

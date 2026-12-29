@@ -492,4 +492,24 @@ describe('GradingEditor atomic single-request save and question switching', () =
       harness.cleanup();
     }
   });
+
+  test('associates AI comment checkboxes with their suggestion text and keeps focusable labeled textareas', () => {
+    const harness = renderWorkspaceHarness();
+    try {
+      const commentACheckbox = screen.getByRole('checkbox', { name: 'Comment A' });
+      const commentBCheckbox = screen.getByRole('checkbox', { name: 'Comment B' });
+      expect(commentACheckbox).toBeChecked();
+      expect(commentBCheckbox).not.toBeChecked();
+
+      fireEvent.click(screen.getByText('Comment B'));
+      expect(commentBCheckbox).toBeChecked();
+
+      const firstTextarea = screen.getByLabelText('AI comment 1');
+      const secondTextarea = screen.getByLabelText('AI comment 2');
+      expect(firstTextarea.style.outline).not.toBe('none');
+      expect(secondTextarea.style.outline).not.toBe('none');
+    } finally {
+      harness.cleanup();
+    }
+  });
 });

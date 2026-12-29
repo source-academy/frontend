@@ -377,7 +377,14 @@ $code-color-notification: #f9f0d7;
           background-color: $grading-editor-input-bg;
           border: 0;
 
-          &:focus {
+          &:focus:not(:focus-visible) {
+            outline: none;
+            box-shadow: none;
+          }
+
+          &:focus-visible {
+            outline: 2px solid $cadet-color-4;
+            outline-offset: -2px;
             box-shadow: none;
           }
         }

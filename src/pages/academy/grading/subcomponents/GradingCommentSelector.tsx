@@ -41,11 +41,9 @@ function GradingCommentSelector(props: Props) {
                     <Checkbox
                       checked={isSelected}
                       onChange={() => props.onToggle(index)}
-                      className="m-0"
+                      className="m-0 w-full"
+                      labelElement={<span className="flex-1">{comment}</span>}
                     />
-                    <div className="flex-1 cursor-pointer" onClick={() => props.onToggle(index)}>
-                      {comment}
-                    </div>
                   </div>
                 </div>
               );
