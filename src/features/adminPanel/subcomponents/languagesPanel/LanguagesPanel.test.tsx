@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 import { Provider } from 'react-redux';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import type { LanguageConfig } from 'src/features/directory/languageMenu';
@@ -19,21 +18,26 @@ const store = () =>
     languageDirectory: { languages: [scheme], languageMap: { scheme } },
   });
 
-type Props = { savedConfig: LanguageConfig | null; onSave: (config: LanguageConfig) => void };
-
-function Panel(props: Props) {
-  const [draft, setDraft] = useState<LanguageConfig>();
-  return <LanguagesPanel {...props} draft={draft} onDraftChange={setDraft} />;
+// The Admin Panel holds the draft, so each change of it is rendered again here.
+function renderPanel(savedConfig: LanguageConfig | null, onSave: () => void) {
+  const panelStore = store();
+  const panel = (draft?: LanguageConfig) => (
+    <Provider store={panelStore}>
+      <LanguagesPanel
+        savedConfig={savedConfig}
+        draft={draft}
+        onDraftChange={next => rerender(panel(next))}
+        onSave={onSave}
+      />
+    </Provider>
+  );
+  const { rerender } = render(panel());
 }
 
 describe('LanguagesPanel', () => {
   it('adds a language to an empty course and saves it in a group', async () => {
     const onSave = vi.fn();
-    render(
-      <Provider store={store()}>
-        <Panel savedConfig={{ version: 1, languages: [], groups: [] }} onSave={onSave} />
-      </Provider>,
-    );
+    renderPanel({ version: 1, languages: [], groups: [] }, onSave);
     const user = userEvent.setup();
 
     await user.click(screen.getByText('Add language'));
@@ -59,11 +63,7 @@ describe('LanguagesPanel', () => {
   });
 
   it('warns that an unconfigured course offers everything, and has nothing to save yet', () => {
-    render(
-      <Provider store={store()}>
-        <Panel savedConfig={null} onSave={vi.fn()} />
-      </Provider>,
-    );
+    renderPanel(null, vi.fn());
 
     expect(screen.getByText(/has not been configured/)).toBeTruthy();
     expect(screen.getByText('Save').closest('button')?.disabled).toBe(true);
