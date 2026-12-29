@@ -57,4 +57,35 @@ describe('NavigationBarLangSelectButton', () => {
 
     expect(dispatch).toHaveBeenCalledWith(LanguageDirectoryActions.setSelectedLanguage('python2'));
   });
+
+  it('opens a group to select one of its languages', async () => {
+    const languages = [
+      { id: 'python1', name: 'Python §1', evaluators: [] },
+      { id: 'python2', name: 'Python §2', evaluators: [] },
+      { id: 'scheme', name: 'Scheme', evaluators: [] },
+    ];
+    const store = mockInitialStore({
+      languageDirectory: {
+        languages,
+        languageMap: Object.fromEntries(languages.map(language => [language.id, language])),
+        selectedLanguageId: 'scheme',
+      },
+    });
+    const dispatch = vi.spyOn(store, 'dispatch');
+    const container = render(
+      <Provider store={store}>
+        <MemoryRouter>
+          <NavigationBarLangSelectButton />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    const user = userEvent.setup();
+    await user.click(await container.findByTestId('NavigationBarLangSelectButton'));
+    expect(container.queryByText('Python §2')).toBeNull();
+    await user.hover(await container.findByText('Python'));
+    await user.click(await container.findByText('Python §2'));
+
+    expect(dispatch).toHaveBeenCalledWith(LanguageDirectoryActions.setSelectedLanguage('python2'));
+  });
 });
