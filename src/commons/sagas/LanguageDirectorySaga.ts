@@ -50,6 +50,9 @@ export function* getEvaluatorDefinitionSaga() {
 }
 
 function* releaseProgramSaga() {
+  // The files that the previous program was opened from or saved to are not this one's.
+  yield put(PlaygroundActions.playgroundUpdatePersistenceFile(undefined));
+  yield put(PlaygroundActions.playgroundUpdateGitHubSaveInfo('', '', new Date(0)));
   const { programKey: key }: PlaygroundState = yield select(
     (state: OverallState) => state.playground,
   );
@@ -97,9 +100,6 @@ function* switchProgramSaga(language: ILanguageDefinition) {
   };
   yield put(WorkspaceActions.updateWorkspace('playground', program));
   yield put(PlaygroundActions.setProgramKey(key));
-  // The files that the previous program was opened from or saved to are not this one's.
-  yield put(PlaygroundActions.playgroundUpdatePersistenceFile(undefined));
-  yield put(PlaygroundActions.playgroundUpdateGitHubSaveInfo('', '', new Date(0)));
 }
 
 /**

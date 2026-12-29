@@ -64,6 +64,23 @@ describe('the Playground program of a language group', () => {
     expect(program()).toBe('in Python');
   });
 
+  it.each(['scheme', 'python2'])(
+    'takes no save target along when a program from outside replaces it (%s)',
+    languageId => {
+      const { store, select } = setUp();
+      store.dispatch(
+        PlaygroundActions.playgroundUpdatePersistenceFile({ id: 'f', name: 'mine.py' }),
+      );
+      store.dispatch(PlaygroundActions.playgroundUpdateGitHubSaveInfo('repo', 'a.py', new Date()));
+
+      store.dispatch(PlaygroundActions.releaseProgram());
+      select(languageId);
+
+      expect(store.getState().playground.persistenceFile).toBeUndefined();
+      expect(store.getState().playground.githubSaveInfo.filePath).toBe('');
+    },
+  );
+
   it('is left alone during a live session', () => {
     const { store, select, program, write } = setUp();
     store.dispatch(WorkspaceActions.updateWorkspace('playground', { editorSessionId: 'abc' }));
