@@ -10,6 +10,14 @@ type Settle = { resolve: () => void; reject: (error: Error) => void };
 /** How long to wait for output that the runner counted but that has not arrived. */
 const DRAIN_TIMEOUT_MS = 1000;
 
+/** An error of the program as the room shows it, without the lines put in front of the program. */
+export function toRoomScriptError(error: unknown, lineOffset: number): Error {
+  const { line, message } = withoutAddedLines(error, lineOffset);
+  // The room has no editor to mark the line in, so a text that does not name it gets it.
+  const named = line === undefined || new RegExp(`\\bline ${line}\\b`, 'i').test(message);
+  return new Error(named ? message : `Line ${line}: ${message}`);
+}
+
 /**
  * Connects a `RoomScriptHost` to a conductor: the program is started through the host plugin and
  * settled by the runner's status updates, and everything else goes through the `game` channel.
@@ -62,10 +70,7 @@ export function createRoomScriptLink(
   };
   hostPlugin.receiveResult = () => countReceived();
   hostPlugin.receiveError = error => {
-    const { line, message } = withoutAddedLines(error, diagnostics.lineOffset ?? 0);
-    // The room has no editor to mark the line in, so a text that does not name it gets it.
-    const named = line === undefined || new RegExp(`\\bline ${line}\\b`, 'i').test(message);
-    const reported = new Error(named ? message : `Line ${line}: ${message}`);
+    const reported = toRoomScriptError(error, diagnostics.lineOffset ?? 0);
     if (waiting !== undefined) {
       startError ??= reported;
     }
