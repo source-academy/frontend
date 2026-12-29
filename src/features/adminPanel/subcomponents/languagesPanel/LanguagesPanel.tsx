@@ -1,5 +1,5 @@
 import { Button, Callout, H4, Intent, Menu, MenuItem, Popover } from '@blueprintjs/core';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import type { LanguageConfig } from 'src/features/directory/languageMenu';
 
@@ -19,16 +19,24 @@ import {
 type Props = {
   /** `null` for a course that has never been configured. */
   savedConfig: LanguageConfig | null;
+  /** The unsaved edit, kept by the caller so that it outlives the panel. */
+  draft: LanguageConfig | undefined;
+  onDraftChange: (draft: LanguageConfig | undefined) => void;
   onSave: (config: LanguageConfig) => void;
 };
 
-function LanguagesPanel({ savedConfig, onSave }: Props) {
+function LanguagesPanel({ savedConfig, draft, onDraftChange: setDraft, onSave }: Props) {
   const directory = useAppSelector(s => s.languageDirectory.languages);
   const languageMap = useAppSelector(s => s.languageDirectory.languageMap);
   const plugins = useAppSelector(s => s.pluginDirectory.pluginMap);
-  const [draft, setDraft] = useState<LanguageConfig>();
 
-  const config = draft ?? savedConfig ?? configOfEverything(directory, plugins, newGroupId);
+  const everything = useMemo(
+    () => configOfEverything(directory, plugins, newGroupId),
+    [directory, plugins],
+  );
+  const config = draft ?? savedConfig ?? everything;
+  // The draft is dropped only once the course has it, so that a failed save loses nothing.
+  const hasChanges = draft !== undefined && JSON.stringify(draft) !== JSON.stringify(savedConfig);
   const problems = configProblems(config);
   const addable = directory.filter(
     language => !config.languages.some(offered => offered.id === language.id),
@@ -108,12 +116,9 @@ function LanguagesPanel({ savedConfig, onSave }: Props) {
       <Button
         text="Save"
         style={{ marginTop: 15 }}
-        intent={draft ? Intent.WARNING : Intent.NONE}
-        disabled={!draft || problems.length > 0}
-        onClick={() => {
-          onSave(config);
-          setDraft(undefined);
-        }}
+        intent={hasChanges ? Intent.WARNING : Intent.NONE}
+        disabled={!hasChanges || problems.length > 0}
+        onClick={() => onSave(config)}
       />
     </div>
   );

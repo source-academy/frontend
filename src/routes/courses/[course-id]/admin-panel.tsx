@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import AcademyActions from 'src/features/academy/AcademyActions';
+import type { LanguageConfig } from 'src/features/directory/languageMenu';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import type { UpdateCourseConfiguration } from '../../../commons/application/types/SessionTypes';
@@ -46,6 +47,10 @@ function AdminPanel() {
 
   const dispatch = useAppDispatch();
   const session = useSession();
+  const [languageDraft, setLanguageDraft] = useState<{
+    courseId?: number;
+    config?: LanguageConfig;
+  }>({});
 
   useEffect(() => {
     dispatch(SessionActions.fetchCourseConfig());
@@ -186,8 +191,9 @@ function AdminPanel() {
           title="Languages"
           panel={
             <LanguagesPanel
-              key={session.courseId}
               savedConfig={session.languageConfig ?? null}
+              draft={languageDraft.courseId === session.courseId ? languageDraft.config : undefined}
+              onDraftChange={config => setLanguageDraft({ courseId: session.courseId, config })}
               onSave={languageConfig =>
                 dispatch(SessionActions.updateCourseConfig({ languageConfig }))
               }
