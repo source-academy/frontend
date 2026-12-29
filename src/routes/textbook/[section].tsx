@@ -8,7 +8,7 @@ import { TEXTBOOK_INDEX } from 'src/features/textbook/hooks/useTextbookSectionQu
 import { type Textbook, textbookContentUrl } from 'src/features/textbook/textbooks';
 import { queries } from 'src/queryKeys';
 
-import TextbookIndexPage from '../../pages/sicp/subcomponents/sicpIndexPage/TextbookIndexPage';
+import TextbookIndexPage from '../../pages/sicp/subcomponents/textbookIndexPage/TextbookIndexPage';
 
 function TextbookPage() {
   const { section } = useParams<{ section: string }>();

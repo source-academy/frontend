@@ -6,7 +6,11 @@ import { type Textbook, textbookContentUrl } from '../textbooks';
 import { fetchSearchData } from './autocomplete/query';
 import SicpTextbookNavigationBar from './SicpTextbookNavigationBar';
 
-function TextbookNavigationBar({ textbook }: { textbook: Textbook }) {
+type Props = {
+  textbook: Textbook;
+};
+
+function TextbookNavigationBar({ textbook }: Props) {
   const contentUrl = textbookContentUrl(textbook);
   const { data: toc, isError: tocError } = useQuery(queries.sicp.toc(contentUrl));
   const { data: tocNavigation } = useQuery(queries.sicp.tocNavigation(contentUrl));
