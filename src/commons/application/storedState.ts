@@ -26,6 +26,7 @@ export type SavedState = {
   playgroundActiveEditorTabIndex: NullableValue<number>;
   playgroundEditorTabs: EditorTabState[];
   playgroundProgramKey?: string;
+  playgroundProgramLanguageId?: string;
   playgroundSavedPrograms?: PlaygroundState['savedPrograms'];
   languageMenuChoice?: LanguageDirectoryState['menuChoice'];
 };
@@ -73,6 +74,8 @@ export const saveState = (state: OverallState) => {
         llmCourseLevelPrompt: state.session.llmCourseLevelPrompt,
         moduleHelpText: state.session.moduleHelpText,
         assetsPrefix: state.session.assetsPrefix,
+        // Kept so that a reload does not show every language until the course arrives.
+        languageConfig: state.session.languageConfig,
         assessmentConfigurations: state.session.assessmentConfigurations,
         githubAccessToken: state.session.githubAccessToken,
       },
@@ -84,6 +87,7 @@ export const saveState = (state: OverallState) => {
       },
       playgroundEditorTabs: state.workspaces.playground.editorTabs,
       playgroundProgramKey: state.playground.programKey,
+      playgroundProgramLanguageId: state.playground.programLanguageId,
       playgroundSavedPrograms: state.playground.savedPrograms,
       languageMenuChoice: state.languageDirectory.menuChoice,
     };

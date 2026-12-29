@@ -1083,6 +1083,24 @@ describe('Test UPDATE_COURSE_CONFIG action', () => {
       .silentRun();
   });
 
+  test('when the user has moved to another course before the response', () => {
+    const session = { ...mockStates.session, courseId: 1 };
+    return expectSaga(BackendSaga)
+      .withState({ ...mockStates, session })
+      .provide({
+        call(effect, next) {
+          if (effect.fn === putCourseConfig) {
+            session.courseId = 2;
+            return okResp;
+          }
+          return next();
+        },
+      })
+      .not.put.actionType(SessionActions.setCourseConfiguration.type)
+      .dispatch({ type: SessionActions.updateCourseConfig.type, payload: courseConfiguration })
+      .silentRun();
+  });
+
   test('when course config update fails', () => {
     return expectSaga(BackendSaga)
       .provide([[call(putCourseConfig, mockTokens, courseConfiguration), errorResp]])

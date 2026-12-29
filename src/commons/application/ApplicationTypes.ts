@@ -289,6 +289,7 @@ export const defaultLanguageDirectory: LanguageDirectoryState = {
   selectedEvaluatorId: null,
   selectedGroupId: null,
   isDefaultSelection: true,
+  isMenuSelection: false,
   languages: [],
   languageMap: {},
 };

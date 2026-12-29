@@ -11,9 +11,14 @@ import {
 } from 'src/features/directory/flagDirectoryLanguageUrl';
 
 import { deriveLanguageFromChapter } from '../../features/directory/chapterLanguage';
+import {
+  courseEvaluatorId,
+  offersLanguage,
+  offersNoLanguage,
+} from '../../features/directory/courseLanguages';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
-import { resolveLanguageMenu } from '../../features/directory/languageMenu';
+import { type LanguageConfig, resolveLanguageMenu } from '../../features/directory/languageMenu';
 import { resolveLegacyIds } from '../../features/directory/legacyLanguageIds';
 import { programKey } from '../../features/directory/programKey';
 import PlaygroundActions from '../../features/playground/PlaygroundActions';
@@ -49,6 +54,8 @@ export function* getEvaluatorDefinitionSaga() {
   return getEvaluatorDefinition(language, directory.selectedEvaluatorId);
 }
 
+const selectLanguageConfig = (state: OverallState) => state.session.languageConfig;
+
 export function* releaseProgramSaga() {
   yield put(PlaygroundActions.detachProgram());
   const { programKey: key }: PlaygroundState = yield select(
@@ -64,20 +71,44 @@ export function* releaseProgramSaga() {
   yield put(PlaygroundActions.setProgramKey(undefined));
 }
 
-/** Puts the program of the selection's language group into the Playground editor. */
+/** Puts the program of the selection's menu group into the Playground editor. */
 function* switchProgramSaga(language: ILanguageDefinition) {
-  const { languages, selectedGroupId }: LanguageDirectoryState = yield select(
-    (state: OverallState) => state.languageDirectory,
-  );
-  const key = programKey(resolveLanguageMenu(languages), selectedGroupId, language.id);
+  const {
+    languages,
+    selectedGroupId,
+    isDefaultSelection,
+    isMenuSelection,
+  }: LanguageDirectoryState = yield select((state: OverallState) => state.languageDirectory);
+  const config: LanguageConfig | null | undefined = yield select(selectLanguageConfig);
+  const menu = resolveLanguageMenu(languages, config);
+  const key = programKey(menu, selectedGroupId, language.id);
   const playground: PlaygroundState = yield select((state: OverallState) => state.playground);
   if (playground.programKey === key) {
+    if (playground.programLanguageId !== language.id) {
+      yield put(PlaygroundActions.setProgramKey(key, language.id));
+    }
     return;
   }
   const { editorSessionId } = yield select((state: OverallState) => state.workspaces.playground);
   // A program that no key holds yet, and one shared in a live session, stay in the editor.
   if (playground.programKey === undefined || editorSessionId !== '') {
-    yield put(PlaygroundActions.setProgramKey(key));
+    yield put(PlaygroundActions.setProgramKey(key, language.id));
+    return;
+  }
+
+  // The group that held this program is gone from the menu, because the course's groups arrived or
+  // changed, and the language is still the same. The program stays in the editor if its new place is empty, or if a link or the like
+  // brought it, as it would have had the groups been there first. A copy stays behind.
+  const previous = playground.programKey;
+  const isGone = !previous.startsWith('language:') && !menu.some(group => group.id === previous);
+  const isSameLanguage = (playground.programLanguageId ?? language.id) === language.id;
+  const isBrought = !isDefaultSelection && !isMenuSelection;
+  if (isGone && isSameLanguage && (isBrought || playground.savedPrograms[key] === undefined)) {
+    const { editorTabs, activeEditorTabIndex } = yield select(
+      (state: OverallState) => state.workspaces.playground,
+    );
+    yield put(PlaygroundActions.saveProgram(previous, { editorTabs, activeEditorTabIndex }));
+    yield put(PlaygroundActions.setProgramKey(key, language.id));
     return;
   }
 
@@ -101,7 +132,7 @@ function* switchProgramSaga(language: ILanguageDefinition) {
   for (const [index, { value }] of program.editorTabs.entries()) {
     yield put(WorkspaceActions.updateEditorValue('playground', index, value));
   }
-  yield put(PlaygroundActions.setProgramKey(key));
+  yield put(PlaygroundActions.setProgramKey(key, language.id));
 }
 
 /**
@@ -123,20 +154,45 @@ function* getCourseDefaultSelectionSaga() {
 }
 
 /**
- * Applies the default selection for `directory`: the course's configured language if one exists,
- * otherwise the first directory entry. Callers must ensure `directory.languages` is non-empty.
+ * Applies the default selection for `directory`: the course's configured language if the course
+ * offers it, otherwise the first language of the menu. A course without languages has no selection.
+ * Callers must ensure `directory.languages` is non-empty.
  *
  * Always dispatches - including when there's no course default - so that a course whose
  * `sourceChapter` doesn't resolve to a directory entry (no course, or a stale/out-of-range value)
  * still lands on a valid selection instead of leaving a previous course's language selected.
  */
 function* applyDefaultSelectionSaga(directory: Pick<LanguageDirectoryState, 'languages'>) {
+  const config: LanguageConfig | null | undefined = yield select(selectLanguageConfig);
   const courseDefault: { languageId: string; evaluatorId: string } | undefined = yield call(
     getCourseDefaultSelectionSaga,
   );
-  const languageId = courseDefault?.languageId ?? directory.languages[0].id;
-  yield put(
-    LanguageDirectoryActions.setSelectedLanguage(languageId, courseDefault?.evaluatorId, true),
+  const offeredDefault =
+    courseDefault && offersLanguage(courseDefault.languageId, config) ? courseDefault : undefined;
+  const languageId =
+    offeredDefault?.languageId ??
+    (config
+      ? resolveLanguageMenu(directory.languages, config)[0]?.languages[0].id
+      : directory.languages[0].id);
+  if (languageId === undefined) {
+    yield put(LanguageDirectoryActions.clearSelectedLanguage());
+    return;
+  }
+  const evaluatorId =
+    courseEvaluatorId(languageId, directory.languages, config) ?? offeredDefault?.evaluatorId;
+  yield put(LanguageDirectoryActions.setSelectedLanguage(languageId, evaluatorId, true));
+}
+
+/**
+ * Whether the selection was made from the menu, and the course no longer lets it be made:
+ * remembered from another course, say. A language named by a link or an assessment stays.
+ */
+function isWithdrawnMenuChoice(
+  { isMenuSelection, selectedLanguageId }: LanguageDirectoryState,
+  config: LanguageConfig | null | undefined,
+): boolean {
+  return (
+    isMenuSelection && selectedLanguageId !== null && !offersLanguage(selectedLanguageId, config)
   );
 }
 
@@ -161,11 +217,18 @@ export const languageDirectoryHandlers = combineSagaHandlers({
       directory.languages.some(
         ({ id }) => id === resolveLegacyIds(directory.languages, selectedLanguageId).languageId,
       );
-    if (isAvailable && !directory.isDefaultSelection) {
+    const config: LanguageConfig | null | undefined = yield select(selectLanguageConfig);
+    if (isAvailable && !directory.isDefaultSelection && !isWithdrawnMenuChoice(directory, config)) {
+      const { isMenuSelection } = directory;
       yield put(
         LanguageDirectoryActions.setSelectedLanguage(
           selectedLanguageId,
-          directory.selectedEvaluatorId ?? undefined,
+          directory.selectedEvaluatorId ??
+            (isMenuSelection
+              ? courseEvaluatorId(selectedLanguageId, directory.languages, config)
+              : undefined),
+          false,
+          isMenuSelection,
         ),
       );
       return;
@@ -183,7 +246,16 @@ export const languageDirectoryHandlers = combineSagaHandlers({
     // The directory may not have loaded yet (setLanguages will apply the course default itself
     // once it does), and a deliberate selection - the dropdown, a share link, an assessment - must
     // never be clobbered by a course config that happens to arrive afterwards.
-    if (directory.languages.length === 0 || !directory.isDefaultSelection) {
+    if (directory.languages.length === 0) {
+      return;
+    }
+    const config: LanguageConfig | null | undefined = yield select(selectLanguageConfig);
+    if (!directory.isDefaultSelection && !isWithdrawnMenuChoice(directory, config)) {
+      // The course's groups decide where the program of the selection is kept.
+      const language: ILanguageDefinition | undefined = yield call(getLanguageDefinitionSaga);
+      if (language && !offersNoLanguage(config)) {
+        yield call(switchProgramSaga, language);
+      }
       return;
     }
     // Re-apply the default even if the new course has no valid configured language (a stale or
@@ -253,8 +325,8 @@ export const languageDirectoryHandlers = combineSagaHandlers({
   [LanguageDirectoryActions.setSelectedLanguage.type]: function* (
     action: ReturnType<typeof LanguageDirectoryActions.setSelectedLanguage>,
   ) {
-    // Selecting a language defaults its evaluator to the first one, unless a specific evaluator
-    // was requested (e.g. restoring a share link) and it's valid for this language. The actual
+    // Selecting a language defaults its evaluator to the course's first one, else the directory's,
+    // unless a specific evaluator was requested (e.g. restoring a share link) and it's valid for this language. The actual
     // conductor preload happens in the setSelectedEvaluator handler above (this dispatch triggers
     // it), so switching evaluators afterwards re-preloads the correct one.
     const language = yield call(getLanguageDefinitionSaga);
@@ -276,7 +348,8 @@ export const languageDirectoryHandlers = combineSagaHandlers({
       (e: IEvaluatorDefinition) => e.id === requestedEvaluatorId,
     )
       ? requestedEvaluatorId
-      : language.evaluators[0]?.id;
+      : (courseEvaluatorId(language.id, directory.languages, yield select(selectLanguageConfig)) ??
+        language.evaluators[0]?.id);
     if (evaluatorId) {
       yield put(LanguageDirectoryActions.setSelectedEvaluator(evaluatorId));
     }

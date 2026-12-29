@@ -17,6 +17,8 @@ export type LanguageDirectoryState = {
    * course default in Ground Control — would overwrite a language the user had just picked.
    */
   readonly isDefaultSelection: boolean;
+  /** Whether the selection was made from the menu, not named by a link or an assessment. */
+  readonly isMenuSelection: boolean;
   readonly languages: ILanguageDefinition[];
   readonly languageMap: Record<string, ILanguageDefinition>;
 };

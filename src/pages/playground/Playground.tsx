@@ -26,6 +26,11 @@ import sideContentManager, { useTabOwnerPath } from 'src/commons/sideContent/Sid
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
 import { isToolEvaluator } from 'src/features/conductor/toolEvaluators';
+import {
+  courseEvaluatorId,
+  courseToolTab,
+  offeredToolTabs,
+} from 'src/features/directory/courseLanguages';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import { tabBehaviour, toolTabsOf } from 'src/features/directory/toolTabs';
 import GithubActions from 'src/features/github/GitHubActions';
@@ -509,10 +514,12 @@ function Playground(props: PlaygroundProps) {
   // plugin directory describes it). Opening a tab selects its (dropdown-hidden) evaluator so a Run
   // drives the tool, and leaving it restores the language's default evaluator. See the effect below.
   const defaultEvaluatorId = useAppSelector(state => {
-    const { selectedLanguageId: langId, languageMap } = state.languageDirectory;
+    const { selectedLanguageId: langId, languageMap, languages } = state.languageDirectory;
     const lang = langId ? languageMap[langId] : undefined;
-    const evaluator = lang?.evaluators.find(e => !isToolEvaluator(e));
-    return evaluator?.id ?? null;
+    const courseDefault = lang
+      ? courseEvaluatorId(lang.id, languages, state.session.languageConfig)
+      : undefined;
+    return courseDefault ?? lang?.evaluators.find(e => !isToolEvaluator(e))?.id ?? null;
   });
 
   // Every evaluator the current sublanguage offers (conductor only) - the full list, including the
@@ -524,10 +531,31 @@ function Playground(props: PlaygroundProps) {
 
   const pluginMap = useAppSelector(state => state.pluginDirectory.pluginMap);
   // The tabs that the language's evaluators bring, by way of the plugins they name.
-  const toolTabs = useMemo(
+  const selectedLanguage = useAppSelector(state => {
+    const { selectedLanguageId: langId, languageMap } = state.languageDirectory;
+    return langId ? languageMap[langId] : undefined;
+  });
+  const languageConfig = useAppSelector(state => state.session.languageConfig);
+  const allToolTabs = useMemo(
     () => toolTabsOf(conductorEvaluators, pluginMap),
     [conductorEvaluators, pluginMap],
   );
+  const toolTabs = useMemo(
+    () => offeredToolTabs(allToolTabs, selectedLanguage, languageConfig),
+    [allToolTabs, selectedLanguage, languageConfig],
+  );
+  // A tool's plugin registers its tab by itself, so the course's choice is applied to that too.
+  const adaptServiceTab = useCallback(
+    (tab: SideContentTab) => courseToolTab(tab, allToolTabs, toolTabs),
+    [allToolTabs, toolTabs],
+  );
+  useEffect(() => {
+    const isWithdrawn = (id: unknown) =>
+      allToolTabs.some(({ tab }) => tab.id === id) && !toolTabs.some(({ tab }) => tab.id === id);
+    if (isWithdrawn(selectedTab)) {
+      setSelectedTab(SideContentType.introduction);
+    }
+  }, [allToolTabs, toolTabs, selectedTab, setSelectedTab]);
   const selectedTabBehaviour = tabBehaviour(pluginMap, selectedTab as string);
 
   const selectedTabOwnerPath = useTabOwnerPath(selectedTab);
@@ -859,6 +887,7 @@ function Playground(props: PlaygroundProps) {
       tabs: {
         leadingTabs: tabs,
         trailingTabs,
+        adaptServiceTab,
       },
       workspaceLocation,
     },
@@ -887,6 +916,7 @@ function Playground(props: PlaygroundProps) {
       tabs: {
         leadingTabs: mobileTabs,
         trailingTabs,
+        adaptServiceTab,
       },
       workspaceLocation: workspaceLocation,
     },

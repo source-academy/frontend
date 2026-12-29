@@ -71,6 +71,7 @@ function loadStore(loadedStore: SavedState | undefined) {
     playground: {
       ...defaultState.playground,
       programKey: loadedStore.playgroundProgramKey,
+      programLanguageId: loadedStore.playgroundProgramLanguageId,
       savedPrograms: loadedStore.playgroundSavedPrograms ?? {},
     },
     languageDirectory: loadedStore.languageMenuChoice
@@ -80,6 +81,7 @@ function loadStore(loadedStore: SavedState | undefined) {
           selectedGroupId: loadedStore.languageMenuChoice.groupId,
           selectedLanguageId: loadedStore.languageMenuChoice.languageId,
           isDefaultSelection: false,
+          isMenuSelection: true,
         }
       : defaultState.languageDirectory,
     workspaces: {

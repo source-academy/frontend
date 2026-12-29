@@ -77,6 +77,8 @@ export type SideContentState = {
 export type PredefinedTabs = {
   leadingTabs: SideContentTab[];
   trailingTabs: SideContentTab[];
+  /** Applied to each tab that a plugin or module registered; `undefined` leaves the tab out. */
+  adaptServiceTab?: (tab: SideContentTab) => SideContentTab | undefined;
 };
 
 export type ChangeTabsCallback = (

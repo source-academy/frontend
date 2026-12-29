@@ -4,7 +4,6 @@ import {
   DialogBody,
   FormGroup,
   H6,
-  HTMLSelect,
   InputGroup,
   Switch,
   Tab,
@@ -15,7 +14,6 @@ import {
 import { IconNames } from '@blueprintjs/icons';
 import { useCallback, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import AcademyActions from 'src/features/academy/AcademyActions';
 
 import { CourseHelpTextEditorTab } from '../../features/adminPanel/subcomponents/CourseConfigTypes';
@@ -38,20 +36,12 @@ function DropdownCreateCourse(props: Props) {
     enableGame: true,
     enableAchievements: true,
     enableLlmGrading: false,
-    sourceChapter: 1,
     moduleHelpText: '',
     llmApiKey: '',
   });
 
   const [courseHelpTextSelectedTab, setCourseHelpTextSelectedTab] =
     useState<CourseHelpTextEditorTab>(CourseHelpTextEditorTab.WRITE);
-
-  const languages = useAppSelector(state => state.languageDirectory.languages);
-  // The stored value is the language's 1-based position in the directory.
-  const languageOptions = languages.map((language, index) => ({
-    label: language.name,
-    value: index + 1,
-  }));
 
   const submitHandler = () => {
     // Validate that courseName is not an empty string
@@ -212,24 +202,6 @@ function DropdownCreateCourse(props: Props) {
           </div>
         </div>
         <div>
-          <FormGroup
-            label="Default Language"
-            labelInfo="(configurable later on)"
-            labelFor="source-chapter"
-          >
-            <HTMLSelect
-              id="source-chapter"
-              options={languageOptions}
-              value={courseConfig.sourceChapter}
-              onChange={e => {
-                setCourseConfig({
-                  ...courseConfig,
-                  sourceChapter: parseInt(e.target.value),
-                });
-              }}
-              fill
-            />
-          </FormGroup>
           <FormGroup
             helperText="API Key for LLM endpoint. This key will be encrypted and will not be retrievable on the frontend after."
             label={'LLM API Key'}

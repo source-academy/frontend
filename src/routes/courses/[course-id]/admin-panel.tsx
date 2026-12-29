@@ -11,6 +11,8 @@ import ContentDisplay from '../../../commons/ui/ContentDisplay';
 import AddUserPanel from '../../../features/adminPanel/subcomponents/AddUserPanel';
 import AssessmentConfigPanel from '../../../features/adminPanel/subcomponents/assessmentConfigPanel/AssessmentConfigPanel';
 import CourseConfigPanel from '../../../features/adminPanel/subcomponents/CourseConfigPanel';
+import LanguagesPanel from '../../../features/adminPanel/subcomponents/languagesPanel/LanguagesPanel';
+import useLanguageDraft from '../../../features/adminPanel/subcomponents/languagesPanel/useLanguageDraft';
 import PixelbotConfigPanel from '../../../features/adminPanel/subcomponents/PixelbotConfigPanel';
 import UserConfigPanel from '../../../features/adminPanel/subcomponents/userConfigPanel/UserConfigPanel';
 
@@ -45,6 +47,10 @@ function AdminPanel() {
 
   const dispatch = useAppDispatch();
   const session = useSession();
+  const [languageDraft, setLanguageDraft] = useLanguageDraft(
+    session.courseId,
+    session.languageConfig,
+  );
 
   useEffect(() => {
     dispatch(SessionActions.fetchCourseConfig());
@@ -178,6 +184,20 @@ function AdminPanel() {
                 onClick={submitHandler}
               />
             </>
+          }
+        />
+        <Tab
+          id="languages"
+          title="Languages"
+          panel={
+            <LanguagesPanel
+              savedConfig={session.languageConfig}
+              draft={languageDraft}
+              onDraftChange={setLanguageDraft}
+              onSave={languageConfig =>
+                dispatch(SessionActions.updateCourseConfig({ languageConfig }))
+              }
+            />
           }
         />
         <Tab

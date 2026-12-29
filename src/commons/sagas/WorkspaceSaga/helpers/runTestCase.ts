@@ -128,9 +128,10 @@ export function* runTestCaseConductor(
   // Skipped when the caller (see runAllTestcases in WorkspaceSaga/index.ts) already switched once for
   // the whole batch.
   let selectedLanguageId: string | null = null;
+  let isMenuSelection = false;
   let selectedEvaluatorId: string | null = null;
   if (!skipLanguageSwitch) {
-    ({ selectedLanguageId, selectedEvaluatorId } = yield select(
+    ({ selectedLanguageId, selectedEvaluatorId, isMenuSelection } = yield select(
       (state: OverallState) => state.languageDirectory,
     ));
     yield put(LanguageDirectoryActions.setSelectedLanguage(graderLanguage.languageId));
@@ -149,7 +150,14 @@ export function* runTestCaseConductor(
   } finally {
     if (!skipLanguageSwitch) {
       if (selectedLanguageId) {
-        yield put(LanguageDirectoryActions.setSelectedLanguage(selectedLanguageId));
+        yield put(
+          LanguageDirectoryActions.setSelectedLanguage(
+            selectedLanguageId,
+            undefined,
+            false,
+            isMenuSelection,
+          ),
+        );
         if (selectedEvaluatorId) {
           yield put(LanguageDirectoryActions.setSelectedEvaluator(selectedEvaluatorId));
         }
