@@ -48,7 +48,8 @@ function LanguagesPanel({ savedConfig, draft, onDraftChange: setDraft, onSave }:
   }
 
   return (
-    <div>
+    // The page around it centres its text, which scatters the rows of a form.
+    <div style={{ textAlign: 'left' }}>
       {savedConfig === null && (
         <Callout intent={Intent.PRIMARY}>
           This course has not been configured, so it offers everything, including what is added
@@ -86,7 +87,7 @@ function LanguagesPanel({ savedConfig, draft, onDraftChange: setDraft, onSave }:
         </Popover>
       )}
 
-      <H4>Menu groups</H4>
+      <H4 style={{ marginTop: 24 }}>Menu groups</H4>
       {config.groups.map((group, index) => (
         <GroupCard
           key={group.id}
@@ -120,7 +121,7 @@ function LanguagesPanel({ savedConfig, draft, onDraftChange: setDraft, onSave }:
       )}
       <Button
         text="Save"
-        style={{ marginTop: 15 }}
+        style={{ display: 'block', marginTop: 15 }}
         intent={hasChanges ? Intent.WARNING : Intent.NONE}
         disabled={!hasChanges || problems.length > 0}
         onClick={() => onSave(config)}

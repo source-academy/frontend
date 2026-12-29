@@ -17,7 +17,7 @@ function GroupCard({ group, offered, onChange, onUp, onDown, onRemove }: Props) 
   const addable = offered.filter(language => !group.languages.includes(language.id));
 
   return (
-    <Card compact>
+    <Card compact style={{ marginBottom: 8 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <InputGroup
           aria-label="Group name"
