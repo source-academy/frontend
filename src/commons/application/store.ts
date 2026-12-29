@@ -68,6 +68,20 @@ function loadStore(loadedStore: SavedState | undefined) {
         ...loadedStore.featureFlags,
       },
     },
+    playground: {
+      ...defaultState.playground,
+      programKey: loadedStore.playgroundProgramKey,
+      savedPrograms: loadedStore.playgroundSavedPrograms ?? {},
+    },
+    languageDirectory: loadedStore.languageMenuChoice
+      ? {
+          ...defaultState.languageDirectory,
+          menuChoice: loadedStore.languageMenuChoice,
+          selectedGroupId: loadedStore.languageMenuChoice.groupId,
+          selectedLanguageId: loadedStore.languageMenuChoice.languageId,
+          isDefaultSelection: false,
+        }
+      : defaultState.languageDirectory,
     workspaces: {
       ...defaultState.workspaces,
       playground: {

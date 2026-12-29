@@ -18,7 +18,8 @@ function NavigationBarLangSelectButton() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const selectLanguage = (languageId: string) => {
+  const selectLanguage = (groupId: string, languageId: string) => {
+    dispatch(LanguageDirectoryActions.chooseFromMenu(groupId, languageId));
     dispatch(LanguageDirectoryActions.setSelectedLanguage(languageId));
     setIsOpen(false);
 
@@ -32,12 +33,12 @@ function NavigationBarLangSelectButton() {
     }
   };
 
-  const languageItem = ({ id, name }: LanguageMenuEntry) => (
+  const languageItem = (groupId: string, { id, name }: LanguageMenuEntry) => (
     <MenuItem
       key={id}
       text={name}
       active={id === selectedLanguageId}
-      onClick={() => selectLanguage(id)}
+      onClick={() => selectLanguage(groupId, id)}
     />
   );
 
@@ -45,10 +46,10 @@ function NavigationBarLangSelectButton() {
     <Menu>
       {groups.map(group =>
         group.isPlain || groups.length === 1 ? (
-          group.languages.map(languageItem)
+          group.languages.map(language => languageItem(group.id, language))
         ) : (
           <MenuItem key={group.id} text={group.name}>
-            {group.languages.map(languageItem)}
+            {group.languages.map(language => languageItem(group.id, language))}
           </MenuItem>
         ),
       )}

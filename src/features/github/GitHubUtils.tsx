@@ -13,6 +13,7 @@ import {
   showSuccessMessage,
   showWarningMessage,
 } from '../../commons/utils/notifications/NotificationsHelper';
+import { selectProgramRevision } from '../playground/selectProgramRevision';
 
 /**
  * Exchanges the Access Code with the back-end to receive an Auth-Token
@@ -230,6 +231,8 @@ export async function performOverwritingSave(
 
   const contentEncoded = Buffer.from(content, 'utf8').toString('base64');
 
+  const revision = selectProgramRevision(store.getState());
+
   try {
     type GetContentResponse = GetResponseTypeFromEndpointMethod<typeof octokit.repos.getContent>;
     const results: GetContentResponse = await octokit.repos.getContent({
@@ -258,7 +261,9 @@ export async function performOverwritingSave(
       committer: { name: githubName, email: githubEmail },
       author: { name: githubName, email: githubEmail },
     });
-    store.dispatch(actions.playgroundUpdateGitHubSaveInfo(repoName, filePath, new Date()));
+    if (revision === selectProgramRevision(store.getState())) {
+      store.dispatch(actions.playgroundUpdateGitHubSaveInfo(repoName, filePath, new Date()));
+    }
     showSuccessMessage('Successfully saved file!', BRIEF_NOTIFICATION_TIMEOUT_MS);
   } catch (err) {
     console.error(err);
@@ -290,6 +295,8 @@ export async function performCreatingSave(
 
   const contentEncoded = Buffer.from(content, 'utf8').toString('base64');
 
+  const revision = selectProgramRevision(store.getState());
+
   try {
     await octokit.repos.createOrUpdateFileContents({
       owner: repoOwner,
@@ -300,7 +307,9 @@ export async function performCreatingSave(
       committer: { name: githubName, email: githubEmail },
       author: { name: githubName, email: githubEmail },
     });
-    store.dispatch(actions.playgroundUpdateGitHubSaveInfo(repoName, filePath, new Date()));
+    if (revision === selectProgramRevision(store.getState())) {
+      store.dispatch(actions.playgroundUpdateGitHubSaveInfo(repoName, filePath, new Date()));
+    }
     showSuccessMessage('Successfully created file!', BRIEF_NOTIFICATION_TIMEOUT_MS);
   } catch (err) {
     console.error(err);

@@ -144,6 +144,8 @@ export const defaultLeaderboard: LeaderboardState = {
 export const defaultPlayground: PlaygroundState = {
   shareLink: { status: 'idle' },
   githubSaveInfo: { repoName: '', filePath: '' },
+  savedPrograms: {},
+  programRevision: 0,
 };
 
 export const defaultEditorValue = '// Type your program in here!';
@@ -285,6 +287,7 @@ export const defaultVscode: VscodeState = {
 export const defaultLanguageDirectory: LanguageDirectoryState = {
   selectedLanguageId: null,
   selectedEvaluatorId: null,
+  selectedGroupId: null,
   isDefaultSelection: true,
   languages: [],
   languageMap: {},
