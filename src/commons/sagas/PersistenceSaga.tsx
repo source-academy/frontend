@@ -77,14 +77,7 @@ const PersistenceSaga = combineSagaHandlers({
           fields: 'appProperties',
         });
         const contents = yield call([gapi.client.drive.files, 'get'], { fileId: id, alt: 'media' });
-        const activeEditorTabIndex: number | null = yield select(
-          (state: OverallState) => state.workspaces.playground.activeEditorTabIndex,
-        );
-        if (activeEditorTabIndex === null) {
-          throw new Error('No active editor tab found.');
-        }
-        yield put(actions.updateEditorValue('playground', activeEditorTabIndex, contents.body));
-        yield put(actions.playgroundUpdatePersistenceFile({ id, name, lastSaved: new Date() }));
+        // Selecting the file's language switches to that group's program, which the file replaces.
         if (meta && meta.appProperties) {
           const { language, evaluator, chapter } = meta.appProperties;
           if (language) {
@@ -97,6 +90,14 @@ const PersistenceSaga = combineSagaHandlers({
             yield put(LanguageDirectoryActions.setSelectedLanguage(`source${chapter}`));
           }
         }
+        const activeEditorTabIndex: number | null = yield select(
+          (state: OverallState) => state.workspaces.playground.activeEditorTabIndex,
+        );
+        if (activeEditorTabIndex === null) {
+          throw new Error('No active editor tab found.');
+        }
+        yield put(actions.updateEditorValue('playground', activeEditorTabIndex, contents.body));
+        yield put(actions.playgroundUpdatePersistenceFile({ id, name, lastSaved: new Date() }));
 
         yield call(showSuccessMessage, `Loaded ${name}.`, BRIEF_NOTIFICATION_TIMEOUT_MS);
       } catch (ex) {

@@ -12,6 +12,7 @@ import { getDefaultFilePath } from '../../commons/application/ApplicationTypes';
 import { ensureLeadingSlash, overwriteFilesInWorkspace } from '../../commons/fileSystem/utils';
 import { convertParamToBoolean, convertParamToInt } from '../../commons/utils/ParamParseHelper';
 import { type IParsedQuery, parseQuery } from '../../commons/utils/QueryHelper';
+import PlaygroundActions from '../../features/playground/PlaygroundActions';
 
 export async function handleHash(
   hash: string,
@@ -41,6 +42,12 @@ export async function handleHash(
             ([filePath, contents]) => [ensureLeadingSlash(filePath), contents],
           ),
         );
+  // A link that names a language brings a program for that language's group, which is selected only
+  // below: the program in the editor is put away first, so that the selection keeps the link's.
+  if (workspaceLocation === 'playground' && (qs.language || qs.chap)) {
+    dispatch(PlaygroundActions.releaseProgram());
+  }
+
   if (fileSystem !== null) {
     await overwriteFilesInWorkspace(workspaceLocation, fileSystem, files);
   }

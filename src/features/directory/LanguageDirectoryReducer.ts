@@ -32,6 +32,10 @@ export const LanguageDirectoryReducer: Reducer<LanguageDirectoryState, SourceAct
           state.selectedEvaluatorId = evaluatorId;
         }
       })
+      .addCase(Actions.chooseFromMenu, (state, action) => {
+        state.selectedGroupId = action.payload.groupId;
+        state.menuChoice = action.payload;
+      })
       .addCase(Actions.setSelectedEvaluator, (state, action) => {
         state.selectedEvaluatorId = action.payload.evaluatorId;
       })

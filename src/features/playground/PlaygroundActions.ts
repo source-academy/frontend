@@ -1,10 +1,14 @@
 import { createActions } from 'src/commons/redux/utils';
 
 import type { PersistenceFile } from '../persistence/PersistenceTypes';
-import type { ShareLinkState } from './PlaygroundTypes';
+import type { SavedProgram, ShareLinkState } from './PlaygroundTypes';
 
 const PlaygroundActions = createActions('playground', {
   generateLzString: () => ({}),
+  setProgramKey: (key?: string) => ({ key }),
+  saveProgram: (key: string, program: SavedProgram) => ({ key, program }),
+  /** Keeps the program in the editor, which is about to be replaced by one from outside. */
+  releaseProgram: null,
   shortenURL: (keyword: string) => keyword,
   resetShareLink: undefined,
   updateShareLink: (result: Extract<ShareLinkState, { status: 'ready' | 'failed' }>) => result,
@@ -20,6 +24,8 @@ const PlaygroundActions = createActions('playground', {
 // For compatibility with existing code (reducer)
 export const {
   generateLzString,
+  setProgramKey,
+  saveProgram,
   shortenURL,
   updateShareLink,
   resetShareLink,

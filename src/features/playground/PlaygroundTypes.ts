@@ -1,3 +1,4 @@
+import type { EditorTabState } from '../../commons/workspace/WorkspaceTypes';
 import type { GitHubSaveInfo } from '../github/GitHubTypes';
 import type { PersistenceFile } from '../persistence/PersistenceTypes';
 
@@ -7,9 +8,18 @@ export type ShareLinkState =
   | { status: 'ready'; url: string }
   | { status: 'failed' };
 
+export type SavedProgram = {
+  editorTabs: EditorTabState[];
+  activeEditorTabIndex: number | null;
+};
+
 export type PlaygroundState = {
   readonly queryString?: string;
   readonly shareLink: ShareLinkState;
   readonly persistenceFile?: PersistenceFile;
   readonly githubSaveInfo: GitHubSaveInfo;
+  /** The key of the program in the editor, or nothing if the next selection is to take it over. */
+  readonly programKey?: string;
+  /** The programs that are not in the editor, by key. */
+  readonly savedPrograms: Record<string, SavedProgram>;
 };

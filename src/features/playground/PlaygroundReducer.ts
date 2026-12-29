@@ -1,5 +1,6 @@
 import type { Reducer } from '@reduxjs/toolkit';
 import { createReducer } from '@reduxjs/toolkit';
+import { castDraft } from 'immer';
 
 import { defaultPlayground } from '../../commons/application/ApplicationTypes';
 import type { SourceActionType } from '../../commons/utils/ActionsHelper';
@@ -8,6 +9,8 @@ import {
   playgroundUpdateGitHubSaveInfo,
   playgroundUpdatePersistenceFile,
   resetShareLink,
+  saveProgram,
+  setProgramKey,
   shortenURL,
   updateShareLink,
 } from './PlaygroundActions';
@@ -19,6 +22,12 @@ export const PlaygroundReducer: Reducer<PlaygroundState, SourceActionType> = cre
     builder
       .addCase(changeQueryString, (state, action) => {
         state.queryString = action.payload;
+      })
+      .addCase(setProgramKey, (state, action) => {
+        state.programKey = action.payload.key;
+      })
+      .addCase(saveProgram, (state, action) => {
+        state.savedPrograms[action.payload.key] = castDraft(action.payload.program);
       })
       .addCase(resetShareLink, state => {
         state.shareLink = { status: 'idle' };
