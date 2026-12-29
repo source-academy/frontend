@@ -245,6 +245,7 @@ export const processingFunctions: Record<
 
   JAVASCRIPTINLINE: obj => <Code>{obj.body}</Code>,
   PYTHONINLINE: obj => <Code>{obj.body}</Code>,
+  SCHEMEINLINE: obj => <Code>{obj.body}</Code>,
 
   LATEX: obj => handleLatex(obj.body!),
 

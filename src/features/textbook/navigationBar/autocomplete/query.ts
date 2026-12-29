@@ -36,3 +36,17 @@ export async function fetchSicpySearchData() {
   const searchData: SearchData = await resp.json();
   return searchData;
 }
+
+export async function fetchSicpSchemeSearchData() {
+  if (process.env.NODE_ENV === 'test') {
+    return emptySearchData;
+  }
+
+  const url = Constants.sicpBackendUrl + 'json_scm/searchData.json';
+  const resp = await fetch(url);
+  if (!resp.ok) {
+    throw new Error(`Unable to get search data. Error code = ${resp.status} url is ${url}`);
+  }
+  const searchData: SearchData = await resp.json();
+  return searchData;
+}

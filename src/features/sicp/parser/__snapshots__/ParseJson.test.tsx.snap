@@ -795,6 +795,14 @@ exports[`Parse styling > META  successful 1`] = `
 </DocumentFragment>
 `;
 
+exports[`Parse styling > SCHEMEINLINE  successful 1`] = `
+<DocumentFragment>
+  <code
+    class="bp6-code"
+  />
+</DocumentFragment>
+`;
+
 exports[`Parse styling > TT  successful 1`] = `
 <DocumentFragment>
   <code

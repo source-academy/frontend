@@ -20,8 +20,14 @@ import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
 
 import SicpNavigationBar from '../../features/textbook/navigationBar/SicpNavigationBar';
+import SicpSchemeNavigationBar from '../../features/textbook/navigationBar/SicpSchemeNavigationBar';
 import SicPyNavigationBar from '../../features/textbook/navigationBar/SicPyNavigationBar';
-import { SICPJS_ROUTE, SICPY_ROUTE, textbookRoutes } from '../../features/textbook/textbooks';
+import {
+  SICP_SCHEME_ROUTE,
+  SICPJS_ROUTE,
+  SICPY_ROUTE,
+  textbookRoutes,
+} from '../../features/textbook/textbooks';
 import Dropdown from '../dropdown/Dropdown';
 import Constants from '../utils/Constants';
 import MobileHamburger from './MobileHamburger';
@@ -42,10 +48,13 @@ function useSecondaryNavbarType() {
   const isLeaderboard = useMatch('/courses/:courseId/leaderboard/*');
   const isSicp = useMatch(`${SICPJS_ROUTE}/:section?`);
   const isSicpPy = useMatch(`${SICPY_ROUTE}/:section?`);
+  const isSicpScheme = useMatch(`${SICP_SCHEME_ROUTE}/:section?`);
 
   const isHidden = isPlayground || isContributors || isAchievements || isLeaderboard;
 
-  if (isSicpPy) {
+  if (isSicpScheme) {
+    return 'sicpscheme';
+  } else if (isSicpPy) {
     return 'sicppy';
   } else if (isSicp) {
     return 'sicp';
@@ -284,7 +293,9 @@ function NavigationBar() {
         {commonNavbarRight}
       </Navbar>
 
-      {navbarType === 'hidden' ? null : navbarType === 'sicppy' ? (
+      {navbarType === 'hidden' ? null : navbarType === 'sicpscheme' ? (
+        <SicpSchemeNavigationBar />
+      ) : navbarType === 'sicppy' ? (
         <SicPyNavigationBar />
       ) : navbarType === 'sicp' ? (
         <SicpNavigationBar />

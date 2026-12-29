@@ -4,12 +4,13 @@ import { normalizeAceModeId } from '../conductor/autocompleteModeStore';
 
 /**
  * The routes of the textbooks that the frontend has a page for: one folder of routes each
- * (`routes/sicpjs`, `routes/sicpy`). Which language a textbook is in, and what it looks like
+ * (`routes/sicp`, `routes/sicpjs`, `routes/sicpy`). Which language a textbook is in, and what it looks like
  * (its name, its cover), is the language directory's: a textbook is a `textbook` of a language, at
  * its `route`.
  */
 export const SICPJS_ROUTE = '/sicpjs';
 export const SICPY_ROUTE = '/sicpy';
+export const SICP_SCHEME_ROUTE = '/sicp';
 
 /** The routes of the textbooks that the directory has: where a language's `textbook` is. */
 export function textbookRoutes(languages: readonly ILanguageDefinition[]): string[] {

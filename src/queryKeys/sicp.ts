@@ -6,6 +6,7 @@ import type { TocNavigation } from 'src/features/sicp/TableOfContentsHelper';
 
 const baseUrlJs = Constants.sicpBackendUrl + 'json/';
 const baseUrlPy = Constants.sicpBackendUrl + 'json_py/';
+const baseUrlScm = Constants.sicpBackendUrl + 'json_scm/';
 const extension = '.json';
 
 // Table of contents (and its prev/next index) are generated content, published
@@ -60,6 +61,18 @@ export const sicp = createQueryKeys('sicp', {
       return await res.json();
     },
   }),
+  sectionScm: (section: string) => ({
+    queryKey: ['scm', section],
+    queryFn: async ({ signal }) => {
+      const res = await fetch(baseUrlScm + section + extension, { signal });
+      if (!res.ok) {
+        // statusText is blank on HTTP/2 responses (no reason phrase), which is how
+        // GitHub Pages serves this content, so status is checked directly instead.
+        throw new Error(res.status === HTTP_STATUS.NOT_FOUND ? 'Not Found' : res.statusText);
+      }
+      return await res.json();
+    },
+  }),
   tocJs: {
     queryKey: null,
     queryFn: () => fetchToc(baseUrlJs),
@@ -68,6 +81,10 @@ export const sicp = createQueryKeys('sicp', {
     queryKey: null,
     queryFn: () => fetchToc(baseUrlPy),
   },
+  tocScm: {
+    queryKey: null,
+    queryFn: () => fetchToc(baseUrlScm),
+  },
   tocNavigationJs: {
     queryKey: null,
     queryFn: () => fetchTocNavigation(baseUrlJs),
@@ -75,5 +92,9 @@ export const sicp = createQueryKeys('sicp', {
   tocNavigationPy: {
     queryKey: null,
     queryFn: () => fetchTocNavigation(baseUrlPy),
+  },
+  tocNavigationScm: {
+    queryKey: null,
+    queryFn: () => fetchTocNavigation(baseUrlScm),
   },
 });

@@ -5,7 +5,12 @@ import { setLocalStorage } from 'src/commons/hooks/useLocalStorageState';
 import { parseArr, ParseJsonError } from 'src/features/sicp/parser/ParseJson';
 import { queries } from 'src/queryKeys';
 
-import { SICPJS_ROUTE, SICPY_ROUTE, textbookHighlightLanguage } from '../textbooks';
+import {
+  SICP_SCHEME_ROUTE,
+  SICPJS_ROUTE,
+  SICPY_ROUTE,
+  textbookHighlightLanguage,
+} from '../textbooks';
 
 export const SICP_INDEX = 'index';
 export const SICP_CACHE_KEY = 'sicp-section';
@@ -35,9 +40,10 @@ function useTextbookSectionPersistence(
 }
 
 // Prevent stale references by reusing a global default object
-const defaultRefs: Record<'js' | 'py', Record<string, HTMLElement | null>> = {
+const defaultRefs: Record<'js' | 'py' | 'scm', Record<string, HTMLElement | null>> = {
   js: {},
   py: {},
+  scm: {},
 };
 
 export function useSicpJsSectionQuery(section: string | undefined) {
@@ -88,6 +94,34 @@ export function useSicPySectionQuery(section: string | undefined) {
   useTextbookSectionPersistence(section, data, error, {
     key: SICPY_CACHE_KEY,
     defaultSection: SICPY_INDEX,
+  });
+
+  return { data, error, isPending, isFetching, refs };
+}
+
+export const SICP_SCHEME_INDEX = 'index';
+export const SICP_SCHEME_CACHE_KEY = 'sicp-scheme-section';
+
+export function useSicpSchemeSectionQuery(section: string | undefined) {
+  const refs = useRef<Record<string, HTMLElement | null>>(defaultRefs.scm);
+  const language = useAppSelector(s =>
+    textbookHighlightLanguage(s.languageDirectory.languages, SICP_SCHEME_ROUTE),
+  );
+  const { data, error, isPending, isFetching } = useQuery({
+    ...queries.sicp.sectionScm(section ?? ''),
+    enabled: !!section && section !== SICP_SCHEME_INDEX,
+    select: json => {
+      try {
+        return parseArr(json, refs, language);
+      } catch (e) {
+        throw new ParseJsonError('Failed to parse SICP Scheme JSON', { cause: e });
+      }
+    },
+  });
+
+  useTextbookSectionPersistence(section, data, error, {
+    key: SICP_SCHEME_CACHE_KEY,
+    defaultSection: SICP_SCHEME_INDEX,
   });
 
   return { data, error, isPending, isFetching, refs };

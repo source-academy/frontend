@@ -12,6 +12,11 @@ import { selectTextbookLanguageMiddleware } from './router-config';
 // uses), so these tests observe that store rather than a fresh createStore().
 const routes: RouteObject[] = [
   {
+    path: 'sicp',
+    middleware: [selectTextbookLanguageMiddleware('scheme')],
+    children: [{ path: ':section', Component: () => null }],
+  },
+  {
     path: 'sicpjs',
     middleware: [selectTextbookLanguageMiddleware('javascript1')],
     children: [{ path: ':section', Component: () => null }],
@@ -37,6 +42,16 @@ describe('textbook route language middleware', () => {
     // `setLanguages` -> `setSelectedLanguage` dispatch can't race with the middleware under test.
     await waitFor(() =>
       expect(store.getState().languageDirectory.languages.length).toBeGreaterThan(0),
+    );
+  });
+
+  test('switches the selected language to Scheme when visiting the SICP textbook', async () => {
+    store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1'));
+
+    renderAtPath('/sicp/index');
+
+    await waitFor(() =>
+      expect(store.getState().languageDirectory.selectedLanguageId).toBe('scheme'),
     );
   });
 

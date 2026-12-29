@@ -11,7 +11,7 @@ import { parseArr, ParseJsonError, parseObj, processingFunctions } from './Parse
 const headingTags = ['SUBHEADING', 'SUBSUBHEADING'];
 const listTags = ['OL', 'UL'];
 const symbolTags = ['BR'];
-const stylingTags = ['B', 'EM', 'JAVASCRIPTINLINE', 'TT', 'META'];
+const stylingTags = ['B', 'EM', 'JAVASCRIPTINLINE', 'SCHEMEINLINE', 'TT', 'META'];
 const linkTags = ['LINK', 'REF', 'FOOTNOTE_REF'];
 
 const epigraphTag = 'EPIGRAPH';
