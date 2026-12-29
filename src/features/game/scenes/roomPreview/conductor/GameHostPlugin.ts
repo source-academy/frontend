@@ -7,6 +7,8 @@ import {
   type GameHostMessage,
 } from './protocol';
 
+type GameScriptError = { message: string; line?: number };
+
 /** The host half of the `game` module: the channel to the module in the worker. */
 export class GameHostPlugin implements IPlugin {
   readonly id = 'game-host';
@@ -15,7 +17,7 @@ export class GameHostPlugin implements IPlugin {
   private readonly channel: IChannel<GameChannelMessage>;
   private readonly handlers = new Set<(batch: GameCommandBatch) => void>();
   private readonly readyHandlers = new Set<() => void>();
-  private readonly errorHandlers = new Set<(message: string) => void>();
+  private readonly errorHandlers = new Set<(error: GameScriptError) => void>();
 
   constructor(_conduit: IConduit, [channel]: IChannel<any>[]) {
     this.channel = channel as IChannel<GameChannelMessage>;
@@ -26,7 +28,7 @@ export class GameHostPlugin implements IPlugin {
         }
       } else if (message.type === 'error') {
         for (const handler of [...this.errorHandlers]) {
-          handler(message.message);
+          handler({ message: message.message, line: message.line });
         }
       } else if (message.type === 'commands') {
         for (const handler of [...this.handlers]) {
@@ -46,7 +48,7 @@ export class GameHostPlugin implements IPlugin {
   }
 
   /** The student's code failed; the module still answers with its batch of commands. */
-  onError(handler: (message: string) => void): void {
+  onError(handler: (error: GameScriptError) => void): void {
     this.errorHandlers.add(handler);
   }
 

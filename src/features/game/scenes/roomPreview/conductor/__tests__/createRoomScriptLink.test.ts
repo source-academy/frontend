@@ -2,7 +2,7 @@ import { RunnerStatus } from '@sourceacademy/conductor/types';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { BrowserHostPlugin } from '../../../../../conductor/BrowserHostPlugin';
-import { createRoomScriptLink } from '../createRoomScriptLink';
+import { createRoomScriptLink, toRoomScriptError } from '../createRoomScriptLink';
 import type { GameHostPlugin } from '../GameHostPlugin';
 
 function setUp(lineOffset?: number) {
@@ -85,5 +85,15 @@ describe(createRoomScriptLink, () => {
     const again = link.start('/room.js');
     hostPlugin.receiveStatusUpdate?.(RunnerStatus.EVAL_READY, true, 0);
     await expect(again).resolves.toBeUndefined();
+  });
+});
+
+describe('toRoomScriptError', () => {
+  it('counts the line without the lines put in front of the program', () => {
+    expect(toRoomScriptError({ message: 'boom', line: 4 }, 1).message).toBe('Line 3: boom');
+  });
+
+  it('leaves a message without a line as it is', () => {
+    expect(toRoomScriptError({ message: 'boom' }, 1).message).toBe('boom');
   });
 });
