@@ -73,9 +73,12 @@ export function* releaseProgramSaga() {
 
 /** Puts the program of the selection's menu group into the Playground editor. */
 function* switchProgramSaga(language: ILanguageDefinition) {
-  const { languages, selectedGroupId }: LanguageDirectoryState = yield select(
-    (state: OverallState) => state.languageDirectory,
-  );
+  const {
+    languages,
+    selectedGroupId,
+    isDefaultSelection,
+    isMenuSelection,
+  }: LanguageDirectoryState = yield select((state: OverallState) => state.languageDirectory);
   const config: LanguageConfig | null | undefined = yield select(selectLanguageConfig);
   const menu = resolveLanguageMenu(languages, config);
   const key = programKey(menu, selectedGroupId, language.id);
@@ -91,10 +94,12 @@ function* switchProgramSaga(language: ILanguageDefinition) {
   }
 
   // The group that held this program is gone from the menu, because the course's groups arrived or
-  // changed. The program stays in the editor if its new place is empty, and a copy stays behind.
+  // changed. The program stays in the editor if its new place is empty, or if a link or the like
+  // brought it, as it would have had the groups been there first. A copy stays behind.
   const previous = playground.programKey;
   const isGone = !previous.startsWith('language:') && !menu.some(group => group.id === previous);
-  if (isGone && playground.savedPrograms[key] === undefined) {
+  const isBrought = !isDefaultSelection && !isMenuSelection;
+  if (isGone && (isBrought || playground.savedPrograms[key] === undefined)) {
     const { editorTabs, activeEditorTabIndex } = yield select(
       (state: OverallState) => state.workspaces.playground,
     );

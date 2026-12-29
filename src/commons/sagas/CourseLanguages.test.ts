@@ -1,6 +1,7 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import { describe, expect, it } from 'vitest';
 
+import PlaygroundActions from '../../features/playground/PlaygroundActions';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { LanguageConfig } from '../../features/directory/languageMenu';
 import SessionActions from '../application/actions/SessionActions';
@@ -97,6 +98,19 @@ describe('the languages of a course', () => {
     store.dispatch(LanguageDirectoryActions.setSelectedLanguage('scheme'));
 
     expect(selection()).toEqual(['scheme', 'schemeB']);
+  });
+
+  it('keeps a linked program when the groups arrive, though its new group has one', () => {
+    const { store, configure, program, write } = setUp();
+    store.dispatch(
+      PlaygroundActions.saveProgram('g_mine', { editorTabs: [], activeEditorTabIndex: null }),
+    );
+    store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1'));
+    write('linked');
+    configure(configOf('python1'));
+
+    expect(program()).toBe('linked');
+    expect(store.getState().playground.programKey).toBe('g_mine');
   });
 
   it('keeps the program in the editor when the groups of the course arrive', () => {
