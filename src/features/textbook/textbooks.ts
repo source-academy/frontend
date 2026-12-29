@@ -4,10 +4,7 @@ import Constants from 'src/commons/utils/Constants';
 
 import { normalizeAceModeId } from '../conductor/autocompleteModeStore';
 
-// TODO(#4798): take `chatbot` from the directory's type once the frontend depends on a tag with it
-export type Textbook = NonNullable<ILanguageDefinition['textbook']> & {
-  readonly chatbot?: boolean;
-};
+export type Textbook = NonNullable<ILanguageDefinition['textbook']>;
 
 /**
  * Where the content of a textbook is: the directory's `url`, moved to the local server that
