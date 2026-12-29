@@ -1,29 +1,24 @@
-import { Position } from '@blueprintjs/core';
-import { useState } from 'react';
+import { Button, Menu, MenuItem, Popover, Position } from '@blueprintjs/core';
+import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import SimpleDropdown from 'src/commons/ui/SimpleDropdown';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
+import { type LanguageMenuEntry, resolveLanguageMenu } from 'src/features/directory/languageMenu';
 import { isTextbookPath } from 'src/features/textbook/textbooks';
 
-function useDirectoryOptions() {
-  const langs = useAppSelector(s => s.languageDirectory.languages);
-  return langs.map(l => ({ value: l.id, label: l.name }));
-}
-
-const NavigationBarLangSelectButton = () => {
+function NavigationBarLangSelectButton() {
   const [isOpen, setIsOpen] = useState(false);
-  const selectedDirLanguageId = useAppSelector(s => s.languageDirectory.selectedLanguageId);
+  const selectedLanguageId = useAppSelector(s => s.languageDirectory.selectedLanguageId);
   const languageMap = useAppSelector(s => s.languageDirectory.languageMap);
   const languages = useAppSelector(s => s.languageDirectory.languages);
+  const groups = useMemo(() => resolveLanguageMenu(languages), [languages]);
 
   const dispatch = useAppDispatch();
-  const dirOptions = useDirectoryOptions();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const selectDirLanguage = (languageId: string) => {
+  const selectLanguage = (languageId: string) => {
     dispatch(LanguageDirectoryActions.setSelectedLanguage(languageId));
     setIsOpen(false);
 
@@ -37,19 +32,50 @@ const NavigationBarLangSelectButton = () => {
     }
   };
 
-  return (
-    <SimpleDropdown
-      options={dirOptions}
-      onClick={selectDirLanguage}
-      selectedValue={selectedDirLanguageId ?? undefined}
-      popoverProps={{ position: Position.BOTTOM_RIGHT, onClose: () => setIsOpen(false), isOpen }}
-      buttonProps={{
-        endIcon: 'caret-down',
-        onClick: () => setIsOpen(true),
-        'data-testid': 'NavigationBarLangSelectButton',
-      }}
+  const languageItem = ({ id, name }: LanguageMenuEntry) => (
+    <MenuItem
+      key={id}
+      text={name}
+      active={id === selectedLanguageId}
+      onClick={() => selectLanguage(id)}
     />
   );
-};
+
+  const menu = (
+    <Menu>
+      {groups.map(group =>
+        group.isPlain || groups.length === 1 ? (
+          group.languages.map(languageItem)
+        ) : (
+          <MenuItem key={group.id} text={group.name}>
+            {group.languages.map(languageItem)}
+          </MenuItem>
+        ),
+      )}
+    </Menu>
+  );
+
+  const selectedName = groups
+    .flatMap(group => group.languages)
+    .find(language => language.id === selectedLanguageId)?.name;
+
+  return (
+    <Popover
+      position={Position.BOTTOM_RIGHT}
+      isOpen={isOpen}
+      onClose={() => setIsOpen(false)}
+      interactionKind="click"
+      content={menu}
+    >
+      <Button
+        endIcon="caret-down"
+        onClick={() => setIsOpen(true)}
+        data-testid="NavigationBarLangSelectButton"
+      >
+        {selectedName}
+      </Button>
+    </Popover>
+  );
+}
 
 export default NavigationBarLangSelectButton;
