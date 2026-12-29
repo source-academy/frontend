@@ -5,7 +5,7 @@ import type { SavedProgram, ShareLinkState } from './PlaygroundTypes';
 
 const PlaygroundActions = createActions('playground', {
   generateLzString: () => ({}),
-  setProgramKey: (key?: string) => ({ key }),
+  setProgramKey: (key?: string, languageId?: string) => ({ key, languageId }),
   saveProgram: (key: string, program: SavedProgram) => ({ key, program }),
   /** Keeps the program in the editor, which is about to be replaced by one from outside. */
   releaseProgram: null,

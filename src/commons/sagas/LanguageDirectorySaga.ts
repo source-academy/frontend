@@ -84,27 +84,31 @@ function* switchProgramSaga(language: ILanguageDefinition) {
   const key = programKey(menu, selectedGroupId, language.id);
   const playground: PlaygroundState = yield select((state: OverallState) => state.playground);
   if (playground.programKey === key) {
+    if (playground.programLanguageId !== language.id) {
+      yield put(PlaygroundActions.setProgramKey(key, language.id));
+    }
     return;
   }
   const { editorSessionId } = yield select((state: OverallState) => state.workspaces.playground);
   // A program that no key holds yet, and one shared in a live session, stay in the editor.
   if (playground.programKey === undefined || editorSessionId !== '') {
-    yield put(PlaygroundActions.setProgramKey(key));
+    yield put(PlaygroundActions.setProgramKey(key, language.id));
     return;
   }
 
   // The group that held this program is gone from the menu, because the course's groups arrived or
-  // changed. The program stays in the editor if its new place is empty, or if a link or the like
+  // changed, and the language is still the same. The program stays in the editor if its new place is empty, or if a link or the like
   // brought it, as it would have had the groups been there first. A copy stays behind.
   const previous = playground.programKey;
   const isGone = !previous.startsWith('language:') && !menu.some(group => group.id === previous);
+  const isSameLanguage = (playground.programLanguageId ?? language.id) === language.id;
   const isBrought = !isDefaultSelection && !isMenuSelection;
-  if (isGone && (isBrought || playground.savedPrograms[key] === undefined)) {
+  if (isGone && isSameLanguage && (isBrought || playground.savedPrograms[key] === undefined)) {
     const { editorTabs, activeEditorTabIndex } = yield select(
       (state: OverallState) => state.workspaces.playground,
     );
     yield put(PlaygroundActions.saveProgram(previous, { editorTabs, activeEditorTabIndex }));
-    yield put(PlaygroundActions.setProgramKey(key));
+    yield put(PlaygroundActions.setProgramKey(key, language.id));
     return;
   }
 
@@ -128,7 +132,7 @@ function* switchProgramSaga(language: ILanguageDefinition) {
   for (const [index, { value }] of program.editorTabs.entries()) {
     yield put(WorkspaceActions.updateEditorValue('playground', index, value));
   }
-  yield put(PlaygroundActions.setProgramKey(key));
+  yield put(PlaygroundActions.setProgramKey(key, language.id));
 }
 
 /**

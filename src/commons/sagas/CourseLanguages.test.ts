@@ -113,6 +113,18 @@ describe('the languages of a course', () => {
     expect(store.getState().playground.programKey).toBe('g_mine');
   });
 
+  it('loads the new language rather than carry the program of another to its group', () => {
+    const { configure, program, write } = setUp();
+    configure(configOf('python1'));
+    write('python code');
+    configure({
+      ...configOf('scheme'),
+      groups: [{ id: 'g_other', name: 'Other', languages: ['scheme'] }],
+    });
+
+    expect(program()).toBe('// Scheme');
+  });
+
   it('keeps the program in the editor when the groups of the course arrive', () => {
     const { store, configure, program, write } = setUp();
     store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1'));

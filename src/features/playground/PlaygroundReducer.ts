@@ -31,6 +31,7 @@ export const PlaygroundReducer: Reducer<PlaygroundState, SourceActionType> = cre
       })
       .addCase(setProgramKey, (state, action) => {
         state.programKey = action.payload.key;
+        state.programLanguageId = action.payload.languageId;
       })
       .addCase(saveProgram, (state, action) => {
         state.savedPrograms[action.payload.key] = castDraft(action.payload.program);

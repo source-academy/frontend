@@ -71,6 +71,7 @@ function loadStore(loadedStore: SavedState | undefined) {
     playground: {
       ...defaultState.playground,
       programKey: loadedStore.playgroundProgramKey,
+      programLanguageId: loadedStore.playgroundProgramLanguageId,
       savedPrograms: loadedStore.playgroundSavedPrograms ?? {},
     },
     languageDirectory: loadedStore.languageMenuChoice
