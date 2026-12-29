@@ -2,19 +2,15 @@ import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist
 
 /** A course's language configuration, as the backend stores it. */
 export type LanguageConfig = {
-  readonly version: 1;
-  readonly languages: ReadonlyArray<{
-    readonly id: string;
-    readonly name: string;
-    readonly textbook: boolean;
-    readonly evaluators: ReadonlyArray<{ readonly id: string; readonly name: string }>;
-    readonly tools: ReadonlyArray<{ readonly plugin: string; readonly name: string }>;
-  }>;
-  readonly groups: ReadonlyArray<{
-    readonly id: string;
-    readonly name: string;
-    readonly languages: readonly string[];
-  }>;
+  version: 1;
+  languages: {
+    id: string;
+    name: string;
+    textbook: boolean;
+    evaluators: { id: string; name: string }[];
+    tools: { plugin: string; name: string }[];
+  }[];
+  groups: { id: string; name: string; languages: string[] }[];
 };
 
 export type LanguageMenuEntry = { readonly id: string; readonly name: string };

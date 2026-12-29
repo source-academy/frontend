@@ -1,5 +1,6 @@
 import { Octokit } from '@octokit/rest';
 
+import type { LanguageConfig } from '../../../features/directory/languageMenu';
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import type { Device, DeviceSession } from '../../../features/remoteExecution/RemoteExecutionTypes';
 import type { TeamFormationOverview } from '../../../features/teamFormation/TeamFormationTypes';
@@ -51,6 +52,7 @@ export type SessionState = {
   /** A 1-based position in the language directory (see `deriveLanguageFromChapter`). */
   readonly sourceChapter?: number;
   readonly moduleHelpText?: string;
+  readonly languageConfig?: LanguageConfig | null;
   readonly assetsPrefix?: string;
 
   readonly assessmentConfigurations?: AssessmentConfiguration[];
@@ -120,6 +122,7 @@ export type CourseConfiguration = {
   /** A 1-based position in the language directory (see `deriveLanguageFromChapter`). */
   sourceChapter: number;
   moduleHelpText: string;
+  languageConfig?: LanguageConfig | null;
   assetsPrefix: string;
   llmModel?: string;
   llmApiUrl?: string;

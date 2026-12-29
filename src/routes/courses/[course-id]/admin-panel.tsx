@@ -11,6 +11,7 @@ import ContentDisplay from '../../../commons/ui/ContentDisplay';
 import AddUserPanel from '../../../features/adminPanel/subcomponents/AddUserPanel';
 import AssessmentConfigPanel from '../../../features/adminPanel/subcomponents/assessmentConfigPanel/AssessmentConfigPanel';
 import CourseConfigPanel from '../../../features/adminPanel/subcomponents/CourseConfigPanel';
+import LanguagesPanel from '../../../features/adminPanel/subcomponents/languagesPanel/LanguagesPanel';
 import PixelbotConfigPanel from '../../../features/adminPanel/subcomponents/PixelbotConfigPanel';
 import UserConfigPanel from '../../../features/adminPanel/subcomponents/userConfigPanel/UserConfigPanel';
 
@@ -178,6 +179,19 @@ function AdminPanel() {
                 onClick={submitHandler}
               />
             </>
+          }
+        />
+        <Tab
+          id="languages"
+          title="Languages"
+          panel={
+            <LanguagesPanel
+              key={session.courseId}
+              savedConfig={session.languageConfig ?? null}
+              onSave={languageConfig =>
+                dispatch(SessionActions.updateCourseConfig({ languageConfig }))
+              }
+            />
           }
         />
         <Tab
