@@ -23,7 +23,7 @@ type Props = {
 function TextbookIndexPage({ textbook }: Props) {
   const contentUrl = textbookContentUrl(textbook);
   const { data: toc, isError: tocError } = useQuery(queries.sicp.toc(contentUrl));
-  const { data: front } = useQuery(queries.sicp.frontPage(contentUrl));
+  const { data: front, error: frontError } = useQuery(queries.sicp.frontPage(contentUrl));
   const navigate = useNavigate();
 
   return (
@@ -40,6 +40,10 @@ function TextbookIndexPage({ textbook }: Props) {
           {front?.authors && <TextbookAuthors authors={front.authors} />}
         </div>
       </div>
+      {/* A book may publish no title page of its own, which is no error */}
+      {frontError && frontError.message !== 'Not Found' && (
+        <p>Could not load the authors and licenses. Please try refreshing the page.</p>
+      )}
       <br />
       <H2>Content</H2>
       {tocError ? (
