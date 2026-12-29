@@ -1,8 +1,7 @@
 import { type MiddlewareFunction, redirect, replace, type RouteObject } from 'react-router';
 import { store } from 'src/commons/application/store';
 import Constants from 'src/commons/utils/Constants';
-import { offersNoLanguage, offersTextbook } from 'src/features/directory/courseLanguages';
-import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
+import { offersNoLanguage } from 'src/features/directory/courseLanguages';
 
 import { createRoutes } from './route-utils';
 
@@ -10,24 +9,6 @@ const RootLayout = () => import('./_layout');
 const Login = () => import('../pages/login/Login');
 const Playground = () => import('../pages/playground/Playground');
 const MissionControl = () => import('./mission-control/[assessment-id]/[question-id]');
-
-/**
- * Route middleware that keeps the selected language in sync with the textbook route being viewed
- * (issue #4091). It runs on navigation to the textbook routes — including direct/cold loads — so
- * the language selector reflects the textbook without the button needing to own any routing logic.
- */
-export const selectTextbookLanguageMiddleware =
-  (languageId: string): MiddlewareFunction =>
-  () => {
-    // A course may offer the textbook with another of its languages than the one named here.
-    const config = store.getState().session.languageConfig;
-    const family = languageId.replace(/\d+$/, '');
-    const offered = offersTextbook(languageId, config)
-      ? undefined
-      : config?.languages.find(({ id, textbook }) => textbook && id.startsWith(family));
-    store.dispatch(LanguageDirectoryActions.setSelectedLanguage(offered?.id ?? languageId));
-    return null;
-  };
 
 /**
  * A course without languages has no Playground. A link to a program still opens: it names what it
@@ -51,16 +32,9 @@ const commonRoutes: RouteObject = {
       '*': () => import('./not-found'),
     }),
     {
-      path: 'sicpjs',
-      lazy: () => import('./sicpjs/_layout'),
-      middleware: [selectTextbookLanguageMiddleware('javascript1')],
-      children: [{ path: ':section', lazy: () => import('./sicpjs/[section]') }],
-    },
-    {
-      path: 'sicpy',
-      lazy: () => import('./sicpy/_layout'),
-      middleware: [selectTextbookLanguageMiddleware('python1')],
-      children: [{ path: ':section', lazy: () => import('./sicpy/[section]') }],
+      path: ':textbook',
+      lazy: () => import('./textbook/_layout'),
+      children: [{ path: ':section', lazy: () => import('./textbook/[section]') }],
     },
   ],
 };

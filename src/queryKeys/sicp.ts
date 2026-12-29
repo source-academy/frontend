@@ -1,79 +1,43 @@
 import type { TreeNodeInfo } from '@blueprintjs/core';
 import { createQueryKeys } from '@lukemorales/query-key-factory';
-import Constants from 'src/commons/utils/Constants';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
+import type { JsonType } from 'src/features/sicp/parser/ParseJson';
 import type { TocNavigation } from 'src/features/sicp/TableOfContentsHelper';
+import type { FrontPage } from 'src/features/textbook/frontPage';
 
-const baseUrlJs = Constants.sicpBackendUrl + 'json/';
-const baseUrlPy = Constants.sicpBackendUrl + 'json_py/';
-const extension = '.json';
-
-// Table of contents (and its prev/next index) are generated content, published
-// alongside the section JSON at the same backend URL, so they are fetched the
-// same way instead of being snapshotted into this repo. A snapshot goes stale
-// the moment the published chapter range changes (e.g. #1316) and nothing here
-// forces it back in sync.
-async function fetchToc(baseUrl: string): Promise<TreeNodeInfo[]> {
-  if (process.env.NODE_ENV === 'test') {
-    return [];
-  }
-  const res = await fetch(baseUrl + 'toc.json');
+// A textbook publishes these next to each other, at the `url` that the language directory gives.
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { signal });
   if (!res.ok) {
-    throw new Error('Unable to get table of contents. Error code = ' + res.status);
+    // statusText is blank on HTTP/2 responses (no reason phrase), which is how
+    // GitHub Pages serves this content, so status is checked directly instead.
+    throw new Error(
+      res.status === HTTP_STATUS.NOT_FOUND ? 'Not Found' : `Error code = ${res.status}`,
+    );
   }
   return res.json();
 }
 
-async function fetchTocNavigation(baseUrl: string): Promise<TocNavigation> {
-  if (process.env.NODE_ENV === 'test') {
-    return {};
-  }
-  const res = await fetch(baseUrl + 'toc-navigation.json');
-  if (!res.ok) {
-    throw new Error('Unable to get table of contents navigation. Error code = ' + res.status);
-  }
-  return res.json();
-}
+// Table of contents, prev/next index and title page are generated content, so they are fetched
+// instead of being snapshotted into this repo, where they would go stale (see #1316).
+const fetchUnlessTesting = <T>(url: string, empty: T): Promise<T> =>
+  process.env.NODE_ENV === 'test' ? Promise.resolve(empty) : fetchJson<T>(url);
 
 export const sicp = createQueryKeys('sicp', {
-  sectionJs: (section: string) => ({
-    queryKey: ['js', section],
-    queryFn: async ({ signal }) => {
-      const res = await fetch(baseUrlJs + section + extension, { signal });
-      if (!res.ok) {
-        // statusText is blank on HTTP/2 responses (no reason phrase), which is how
-        // GitHub Pages serves this content, so status is checked directly instead.
-        throw new Error(res.status === HTTP_STATUS.NOT_FOUND ? 'Not Found' : res.statusText);
-      }
-      return res.json();
-    },
+  section: (baseUrl: string, section: string) => ({
+    queryKey: [baseUrl, section],
+    queryFn: ({ signal }) => fetchJson<JsonType[]>(baseUrl + section + '.json', signal),
   }),
-  sectionPy: (section: string) => ({
-    queryKey: ['py', section],
-    queryFn: async ({ signal }) => {
-      const res = await fetch(baseUrlPy + section + extension, { signal });
-      if (!res.ok) {
-        // statusText is blank on HTTP/2 responses (no reason phrase), which is how
-        // GitHub Pages serves this content, so status is checked directly instead.
-        throw new Error(res.status === HTTP_STATUS.NOT_FOUND ? 'Not Found' : res.statusText);
-      }
-      return await res.json();
-    },
+  toc: (baseUrl: string) => ({
+    queryKey: [baseUrl],
+    queryFn: () => fetchUnlessTesting<TreeNodeInfo[]>(baseUrl + 'toc.json', []),
   }),
-  tocJs: {
-    queryKey: null,
-    queryFn: () => fetchToc(baseUrlJs),
-  },
-  tocPy: {
-    queryKey: null,
-    queryFn: () => fetchToc(baseUrlPy),
-  },
-  tocNavigationJs: {
-    queryKey: null,
-    queryFn: () => fetchTocNavigation(baseUrlJs),
-  },
-  tocNavigationPy: {
-    queryKey: null,
-    queryFn: () => fetchTocNavigation(baseUrlPy),
-  },
+  tocNavigation: (baseUrl: string) => ({
+    queryKey: [baseUrl],
+    queryFn: () => fetchUnlessTesting<TocNavigation>(baseUrl + 'toc-navigation.json', {}),
+  }),
+  frontPage: (baseUrl: string) => ({
+    queryKey: [baseUrl],
+    queryFn: () => fetchUnlessTesting<FrontPage | null>(baseUrl + 'front.json', null),
+  }),
 });

@@ -1,15 +1,17 @@
+import { languages as bundledLanguages } from '@sourceacademy/language-directory';
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
+import Constants from 'src/commons/utils/Constants';
 
 import { normalizeAceModeId } from '../conductor/autocompleteModeStore';
 
+export type Textbook = NonNullable<ILanguageDefinition['textbook']>;
+
 /**
- * The routes of the textbooks that the frontend has a page for: one folder of routes each
- * (`routes/sicpjs`, `routes/sicpy`). Which language a textbook is in, and what it looks like
- * (its name, its cover), is the language directory's: a textbook is a `textbook` of a language, at
- * its `route`.
+ * Where the content of a textbook is: the directory's `url`, moved to the local server that
+ * `REACT_APP_SICPJS_BACKEND_URL` names, if any.
  */
-export const SICPJS_ROUTE = '/sicpjs';
-export const SICPY_ROUTE = '/sicpy';
+export const textbookContentUrl = (textbook: Textbook): string =>
+  textbook.url.replace('https://sicp.sourceacademy.org/', Constants.sicpBackendUrl);
 
 /** The routes of the textbooks that the directory has: where a language's `textbook` is. */
 export function textbookRoutes(languages: readonly ILanguageDefinition[]): string[] {
@@ -53,3 +55,16 @@ export function textbookHighlightLanguage(
     ? normalizeAceModeId(aceMode).replace('ace/mode/', '')
     : undefined;
 }
+
+/** The textbook at `route`. What it is like is the same for every language that it is in. */
+export const textbookAt = (
+  languages: readonly ILanguageDefinition[],
+  route: string,
+): Textbook | undefined => textbookLanguageAt(languages, route)?.textbook;
+
+/**
+ * The languages to look a textbook up in: the bundled directory stands in until one has loaded, so
+ * that an address can be told from a textbook's at once.
+ */
+export const orBundled = (languages: readonly ILanguageDefinition[]) =>
+  languages.length > 0 ? languages : bundledLanguages;
