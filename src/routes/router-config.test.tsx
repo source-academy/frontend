@@ -13,7 +13,7 @@ import { selectTextbookLanguageMiddleware } from './router-config';
 const routes: RouteObject[] = [
   {
     path: 'sicp',
-    middleware: [selectTextbookLanguageMiddleware('scheme')],
+    middleware: [selectTextbookLanguageMiddleware('scheme1')],
     children: [{ path: ':section', Component: () => null }],
   },
   {
@@ -51,7 +51,7 @@ describe('textbook route language middleware', () => {
     renderAtPath('/sicp/index');
 
     await waitFor(() =>
-      expect(store.getState().languageDirectory.selectedLanguageId).toBe('scheme'),
+      expect(store.getState().languageDirectory.selectedLanguageId).toBe('scheme1'),
     );
   });
 
