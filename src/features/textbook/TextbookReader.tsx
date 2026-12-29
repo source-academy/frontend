@@ -62,6 +62,7 @@ function TextbookReader({ textbook }: Props) {
   const location = useLocation();
   const dispatch = useAppDispatch();
   const { isLoggedIn } = useSession();
+  const isDirectoryLoaded = useAppSelector(s => s.languageDirectory.languages.length > 0);
   // The first language of the textbook that the course offers it with
   const languageId = useAppSelector(
     s =>
@@ -102,7 +103,8 @@ function TextbookReader({ textbook }: Props) {
     scrollRefIntoView(elem, parentRef);
   }, [isLoading, location.hash, refs]);
 
-  if (!languageId) {
+  // The bundled directory cannot tell what a course offers of another directory
+  if (isDirectoryLoaded && !languageId) {
     return <Navigate to="/playground" replace />;
   }
 

@@ -285,7 +285,8 @@ function NavigationBar() {
       </Navbar>
 
       {textbook ? (
-        <TextbookNavigationBar textbook={textbook} />
+        // Keyed, so that a search of one book does not stay open in another
+        <TextbookNavigationBar key={textbook.route} textbook={textbook} />
       ) : navbarType === 'hidden' ? null : !Constants.playgroundOnly &&
         isEnrolledInACourse &&
         !isMobileBreakpoint ? (
