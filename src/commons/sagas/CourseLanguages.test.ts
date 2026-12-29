@@ -1,9 +1,9 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import { describe, expect, it } from 'vitest';
 
-import PlaygroundActions from '../../features/playground/PlaygroundActions';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { LanguageConfig } from '../../features/directory/languageMenu';
+import PlaygroundActions from '../../features/playground/PlaygroundActions';
 import SessionActions from '../application/actions/SessionActions';
 import { createStore } from '../application/store';
 import WorkspaceActions from '../workspace/WorkspaceActions';
