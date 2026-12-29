@@ -1,3 +1,4 @@
+import { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
@@ -5,6 +6,7 @@ import { call, cancel, delay, fork } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
 import type { Matcher } from 'redux-saga-test-plan/matchers';
 import * as matchers from 'redux-saga-test-plan/matchers';
+import { throwError } from 'redux-saga-test-plan/providers';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ErrorType, type InterpreterError } from '../errors/InterpreterError';
@@ -31,6 +33,7 @@ import {
 import { TestcaseTypes } from '../assessment/AssessmentTypes';
 import { mockTestcases } from '../mocks/GradingMocks';
 import { actions } from '../utils/ActionsHelper';
+import { showSimplePromptDialog } from '../utils/DialogHelper';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import type { WorkspaceLocation, WorkspaceState } from '../workspace/WorkspaceTypes';
@@ -279,6 +282,8 @@ describe('EVAL_EDITOR under Conductor', () => {
   });
 });
 
+type FakeEvent = { output: string } | { result: unknown } | { error: unknown };
+
 /**
  * A minimal fake Conductor host driving evalCodeConductorSaga's real session-management logic
  * while faking only the underlying Worker transport. startEvaluator()/sendChunk() each simulate a
@@ -294,7 +299,7 @@ describe('EVAL_EDITOR under Conductor', () => {
  * REPL line sent to an already-live session) sent to this same fake.
  */
 function makeFakeConductor(
-  options: { error?: unknown; lateOutput?: string[]; hold?: boolean } = {},
+  options: { error?: unknown; lateOutput?: string[]; hold?: boolean; events?: FakeEvent[] } = {},
 ) {
   const sentChunks: string[] = [];
   const terminate = vi.fn();
@@ -302,6 +307,16 @@ function makeFakeConductor(
   let nextError: unknown = options.error;
   const settle = () => {
     Promise.resolve().then(async () => {
+      // Delivered in one go and in order, as Conductor 1.0 does from its single stdio channel.
+      for (const event of options.events ?? []) {
+        if ('output' in event) {
+          hostPlugin.receiveOutput?.(event.output);
+        } else if ('result' in event) {
+          hostPlugin.receiveResult?.(event.result);
+        } else {
+          hostPlugin.receiveError?.(event.error);
+        }
+      }
       if (nextError !== undefined) {
         hostPlugin.receiveError?.(nextError);
       }
@@ -313,7 +328,10 @@ function makeFakeConductor(
         await new Promise(resolve => setTimeout(resolve, 0));
         hostPlugin.receiveOutput?.(line);
       }
-      const sentCount = late.length + (nextError !== undefined && options.lateOutput ? 1 : 0);
+      const sentCount =
+        (options.events?.length ?? 0) +
+        late.length +
+        (nextError !== undefined && options.lateOutput ? 1 : 0);
       hostPlugin.receiveStatusUpdate?.(RunnerStatus.RUNNING, true, sentCount);
       hostPlugin.receiveStatusUpdate?.(nextStatus, true, sentCount);
     });
@@ -322,6 +340,7 @@ function makeFakeConductor(
   // sendChunk) unresolved until the test emits a status manually.
   const held = () => new Promise<void>(() => {});
   const hostPlugin: any = {
+    sendInput: vi.fn(),
     startEvaluator: vi.fn(() => (options.hold ? held() : settle())),
     sendChunk: vi.fn((chunk: string) => {
       sentChunks.push(chunk);
@@ -583,6 +602,137 @@ describe('Conductor runtime errors keep the output printed before them (source-a
   });
 });
 
+describe('Conductor delivery under protocol 1', () => {
+  const workspaceLocation: WorkspaceLocation = 'playground';
+
+  async function evaluate(
+    fake: ReturnType<typeof makeFakeConductor>,
+    options: { providers?: any[]; whileRunning?: () => Promise<void> } = {},
+  ) {
+    const seen: string[] = [];
+    const saga = expectSaga(
+      evalCodeConductorSaga,
+      { '/code.py': 'x' },
+      '/code.py',
+      workspaceLocation,
+      WorkspaceActions.evalEditor.type,
+    )
+      .withState(generateDefaultState(workspaceLocation))
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), fake],
+        [matchers.spawn.fn(preloadConductorEvaluatorSaga), undefined],
+        ...(options.providers ?? []),
+        {
+          put(effect, next) {
+            const { type, payload } = effect.action;
+            if (type === InterpreterActions.handleConsoleLog.type) {
+              seen.push(`output ${payload.logString.join(' ')}`);
+            } else if (type === InterpreterActions.appendInterpreterResult.type) {
+              seen.push(`result ${payload.value}`);
+            } else if (type === InterpreterActions.appendInterpreterError.type) {
+              seen.push('error');
+            } else if (type === InterpreterActions.setIsWaitingForInput.type) {
+              seen.push(`waiting ${payload.isWaitingForInput}`);
+            }
+            return next();
+          },
+        },
+      ])
+      .silentRun(1000);
+    await options.whileRunning?.();
+    await saga;
+    return seen;
+  }
+
+  test('a run after a failed connection starts cleanly and shows its output', async () => {
+    const mismatch = new ConductorConnectionError('CONDUCTOR_PROTOCOL_MISMATCH', 'mismatch', {
+      localRole: 'host',
+      localVersion: 1,
+      localMinVersion: 1,
+      remoteVersion: 0,
+    });
+    await expectSaga(
+      evalCodeConductorSaga,
+      { '/code.py': 'x' },
+      '/code.py',
+      workspaceLocation,
+      WorkspaceActions.evalEditor.type,
+    )
+      .withState(generateDefaultState(workspaceLocation))
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), throwError(mismatch)],
+      ])
+      .put(actions.setIsRunning(false, workspaceLocation))
+      .silentRun();
+
+    const fake = makeFakeConductor({ events: [{ output: 'a' }, { result: 3 }] });
+    fake.setNextStatus(RunnerStatus.STOPPED);
+    const started = Date.now();
+
+    expect(await evaluate(fake)).toEqual(['output a', 'result 3']);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  test('output printed before an error stays above it', async () => {
+    const fake = makeFakeConductor({
+      events: [{ output: '1' }, { output: '2' }, { output: '3' }, { error: new TypeError('x') }],
+    });
+
+    expect(await evaluate(fake)).toEqual(['output 1', 'output 2', 'output 3', 'error']);
+  });
+
+  test('a long burst of output stays in order above the error', async () => {
+    const lines = Array.from({ length: 200 }, (_, i) => String(i + 1));
+    const fake = makeFakeConductor({
+      events: [...lines.map(output => ({ output })), { error: new TypeError('x') }],
+    });
+
+    expect(await evaluate(fake)).toEqual([...lines.map(line => `output ${line}`), 'error']);
+  });
+
+  test('output comes before the result of the same run', async () => {
+    const fake = makeFakeConductor({ events: [{ output: 'a' }, { result: 3 }] });
+
+    expect(await evaluate(fake)).toEqual(['output a', 'result 3']);
+  });
+
+  test('an undefined result shows nothing and does not leave the run waiting for it', async () => {
+    const fake = makeFakeConductor({
+      events: [{ output: 'a' }, { result: undefined }, { output: 'b' }],
+    });
+    fake.setNextStatus(RunnerStatus.STOPPED);
+
+    const started = Date.now();
+    const seen = await evaluate(fake);
+
+    expect(seen).toEqual(['output a', 'output b']);
+    // The run ends by itself only once every counted message has arrived; a result that is not
+    // counted would hold it for the whole drain timeout, until `evaluate` cancels it.
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  test('an input request is answered with what the user typed, and the wait ends', async () => {
+    const fake = makeFakeConductor({ hold: true });
+    const settleTick = () => new Promise(resolve => setTimeout(resolve, 50));
+
+    const seen = await evaluate(fake, {
+      providers: [
+        [matchers.call.fn(showSimplePromptDialog), { buttonResponse: true, value: 'Ada' }],
+      ],
+      whileRunning: async () => {
+        await settleTick();
+        fake.hostPlugin.receiveInputRequest('Name?');
+        await settleTick();
+      },
+    });
+
+    expect(fake.hostPlugin.sendInput).toHaveBeenCalledWith('Ada');
+    expect(seen).toEqual(['waiting true', 'waiting false']);
+  });
+});
+
 describe('Conductor errors subtract the prepend line shift (source-academy/frontend#4244)', () => {
   const workspaceLocation: WorkspaceLocation = 'playground';
 
@@ -640,6 +790,42 @@ describe('Conductor errors subtract the prepend line shift (source-academy/front
     // combined-file line 2 the evaluator actually reported.
     expect(capturedErrors![0].location.start.line).toBe(1);
     expect(capturedErrors![0].explain()).toBe("NameError: name 'undefined_name' is not defined");
+  });
+
+  test('a failed connection is not written to the REPL as a program error, and the run ends', async () => {
+    const error = new ConductorConnectionError('CONDUCTOR_PROTOCOL_MISMATCH', 'mismatch', {
+      localRole: 'host',
+      localVersion: 1,
+      localMinVersion: 1,
+      remoteVersion: 0,
+    });
+    const state = generateDefaultState(workspaceLocation, {});
+    const appended: unknown[] = [];
+
+    await expectSaga(
+      evalCodeConductorSaga,
+      { '/code.py': 'x = 1' },
+      '/code.py',
+      workspaceLocation,
+      WorkspaceActions.evalEditor.type,
+    )
+      .withState(state)
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), throwError(error)],
+        {
+          put(effect, next) {
+            if (effect.action.type === InterpreterActions.appendInterpreterError.type) {
+              appended.push(effect.action);
+            }
+            return next();
+          },
+        },
+      ])
+      .put(actions.setIsRunning(false, workspaceLocation))
+      .silentRun();
+
+    expect(appended).toEqual([]);
   });
 
   test("a REPL chunk sent to an already-live session is not shifted by that session's own prepend", async () => {
@@ -920,6 +1106,41 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       .then(() => {
         expect(capturedValue).toBe('True');
       });
+  });
+
+  test('a testcase whose evaluator could not connect is a failure, not an empty success', () => {
+    const connectionFailure = new ConductorConnectionError(
+      'CONDUCTOR_PROTOCOL_MISMATCH',
+      'mismatch',
+      {
+        localRole: 'host',
+        localVersion: 1,
+        localMinVersion: 1,
+        remoteVersion: 0,
+      },
+    );
+
+    return expectSaga(
+      runTestCaseConductor,
+      workspaceLocation,
+      testcaseId,
+      editorValue,
+      testcaseProgram,
+      TestcaseTypes.public,
+      programPrependValue,
+      programPostpendValue,
+    )
+      .withState(gradedState({ output: [] }))
+      .provide([[matchers.call.fn(evalCodeConductorSaga), connectionFailure]])
+      .put.like({
+        action: {
+          type: InterpreterActions.evalTestcaseFailure.type,
+          payload: { workspaceLocation, index: testcaseId },
+        },
+      })
+      .not.put.like({ action: { type: InterpreterActions.evalTestcaseSuccess.type } })
+      .returns(false)
+      .silentRun();
   });
 
   test('reports failure without crashing when the Conductor run errors', () => {

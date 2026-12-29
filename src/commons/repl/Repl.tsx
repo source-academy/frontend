@@ -29,11 +29,9 @@ function Repl(props: ReplProps) {
     <div className="Repl" style={{ display: props.hidden ? 'none' : undefined }}>
       <div className="repl-output-parent">
         {cards}
-        {!props.inputHidden && (
-          <Card className={classNames('repl-input-parent', 'row')}>
-            <ReplInput {...props} />
-          </Card>
-        )}
+        <Card className={classNames('repl-input-parent', 'row')}>
+          <ReplInput {...props} />
+        </Card>
       </div>
     </div>
   );

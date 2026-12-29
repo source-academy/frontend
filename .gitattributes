@@ -6,3 +6,4 @@
 *.html text eol=lf
 *.css text eol=lf
 *.scss text eol=lf
+.husky/* text eol=lf

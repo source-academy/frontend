@@ -57,9 +57,9 @@ describe(GameHostPlugin, () => {
     const onError = vi.fn();
     plugin.onError(onError);
 
-    receive({ type: 'error', message: 'boom' });
+    receive({ type: 'error', message: 'boom', line: 3 });
 
-    expect(onError).toHaveBeenCalledWith('boom');
+    expect(onError).toHaveBeenCalledWith({ message: 'boom', line: 3 });
   });
 
   it('ignores messages that are meant for the module', () => {

@@ -6,7 +6,6 @@ import { Ace } from 'ace-builds';
 import classNames from 'classnames';
 import { useEffect, useRef } from 'react';
 import AceEditor from 'react-ace';
-import ReactAce from 'react-ace/lib/ace';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 
 import { useActiveAceMode } from '../editor/useActiveAceMode';
@@ -24,13 +23,15 @@ export type ReplInputProps = {
   /** Where in the history the input is browsing, or null if it is not. */
   browseIndex: number | null;
   disableScrolling?: boolean;
+  /** Leaves out the editor, but not the buttons or the scrolling to new output. */
+  inputHidden?: boolean;
   replButtons: Array<React.ReactElement | null>;
 };
 
 export function ReplInput(props: ReplInputProps) {
   const { onFocus, onBlur } = props;
 
-  const replInput = useRef<ReactAce>(null);
+  const replInput = useRef<AceEditor>(null);
   const replInputBottom = useRef<HTMLDivElement>(null);
 
   const { isDesktopBreakpoint } = useResponsive();
@@ -105,51 +106,53 @@ export function ReplInput(props: ReplInputProps) {
 
   return (
     <>
-      <AceEditor
-        className="repl-react-ace react-ace"
-        mode={mode}
-        theme="source"
-        height="1px"
-        width="100%"
-        value={props.replValue}
-        onChange={props.handleReplValueChange}
-        commands={[
-          {
-            name: 'browseHistoryDown',
-            bindKey: {
-              win: 'Down',
-              mac: 'Down',
+      {!props.inputHidden && (
+        <AceEditor
+          className="repl-react-ace react-ace"
+          mode={mode}
+          theme="source"
+          height="1px"
+          width="100%"
+          value={props.replValue}
+          onChange={props.handleReplValueChange}
+          commands={[
+            {
+              name: 'browseHistoryDown',
+              bindKey: {
+                win: 'Down',
+                mac: 'Down',
+              },
+              exec: editor => browse(editor, 'down'),
             },
-            exec: editor => browse(editor, 'down'),
-          },
-          {
-            name: 'browseHistoryUp',
-            bindKey: {
-              win: 'Up',
-              mac: 'Up',
+            {
+              name: 'browseHistoryUp',
+              bindKey: {
+                win: 'Up',
+                mac: 'Up',
+              },
+              exec: editor => browse(editor, 'up'),
             },
-            exec: editor => browse(editor, 'up'),
-          },
-          {
-            name: 'evaluate',
-            bindKey: {
-              win: 'Shift-Enter',
-              mac: 'Shift-Enter',
+            {
+              name: 'evaluate',
+              bindKey: {
+                win: 'Shift-Enter',
+                mac: 'Shift-Enter',
+              },
+              exec: execEvaluate,
             },
-            exec: execEvaluate,
-          },
-        ]}
-        minLines={1}
-        maxLines={20}
-        fontSize={17}
-        highlightActiveLine={false}
-        showGutter={false}
-        showPrintMargin={false}
-        setOptions={{
-          fontFamily: "'Inconsolata', 'Consolas', monospace",
-        }}
-        ref={replInput}
-      />
+          ]}
+          minLines={1}
+          maxLines={20}
+          fontSize={17}
+          highlightActiveLine={false}
+          showGutter={false}
+          showPrintMargin={false}
+          setOptions={{
+            fontFamily: "'Inconsolata', 'Consolas', monospace",
+          }}
+          ref={replInput}
+        />
+      )}
       <div className={classNames(Classes.BUTTON_GROUP, Classes.DARK)}>{replButtons()}</div>
       {isDesktopBreakpoint && <div ref={replInputBottom} />}
     </>

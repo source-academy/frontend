@@ -12,10 +12,6 @@ export default class StringUtils {
    *
    * Example output:
    * [ ["objectives"], ["talkToHartin", "completeTask"] ]
-   *
-   * @param lines raw text strings
-   * @returns {Array<[string, string[]]>} several parargraphs that have
-   *                                      been split into head and body
    */
   public static splitToParagraph(lines: string[]) {
     const headerAndBodyLines: [string, string[]][] = [];
@@ -39,11 +35,9 @@ export default class StringUtils {
    * Given an array of lines, returns a Map where the keys are the headings
    * and the value are the lines below each heading.
    *
-   * @param lines lines to be processed
    * @param isHeaderFunction predicate that determines the header syntax. This
    *                         will be ran against every line, so take into account if you want
    *                         to detect header in the middle of line/in between lines.
-   * @returns {Map<string, string>}
    */
   public static mapByHeader(
     lines: string[],
@@ -74,10 +68,7 @@ export default class StringUtils {
    * Example output: ["whatHappened", "What Happened, Scottie?"]
    * Explanation: This splits the string only using the first 1 comma then trims whitespaces
    *
-   * @param line line to be split
-   * @param sep separator to be used
    * @param limit limit the number of separators to split the string, undefined if use all separators
-   * @returns {Array<string>}
    */
   public static splitWithLimit(line: string, sep: string, limit: number): string[] {
     if (limit >= 0) {
@@ -91,10 +82,6 @@ export default class StringUtils {
 
   /**
    * Split using separator. After splitting, trim each entry to get rid of whitespaces.
-   *
-   * @param line line to be split
-   * @param sep separator to be used
-   * @param {Array<string>}
    */
   public static splitByChar(line: string, sep: string): string[] {
     return line.split(sep).map((phrase: string) => phrase.trim());
@@ -103,9 +90,6 @@ export default class StringUtils {
   /**
    * Splits text into string array and removes
    * lines with only newlines.
-   *
-   * @param text text to split
-   * @returns {Array<string>}
    */
   public static splitToLines(text: string): string[] {
     return text
@@ -119,9 +103,6 @@ export default class StringUtils {
    * with only newlines and removes characters that
    * are commented out in single and multi line
    * comments
-   *
-   * @param text text to split
-   * @returns {Array<string>}
    */
   public static splitToLinesAndRemoveComments(text: string): string[] {
     return this.removeMultiLineComments(text.split('\n'), '/*', '*/')
@@ -140,11 +121,8 @@ export default class StringUtils {
    * Example output:
    * 'Hello '
    *
-   * @param text text with single line comments
-   * @param commentChars characters to denote comment region
    * @param removeAfter (optional) true - remove characters after commentChars,
    *                              false - remove characters before commentChars
-   * @returns {string}
    */
   public static removeSingleLineComment(
     text: string,
@@ -180,11 +158,6 @@ export default class StringUtils {
    * ['objectives',
    * '    checkedScreen',
    * '    talkedToLokKim1']
-   *
-   * @param lines lines to remove comments from
-   * @param openCommentChars characters to denote open comment
-   * @param closeCommentChars characters to denote close comment
-   * @returns {Array<string>}
    */
   public static removeMultiLineComments(
     lines: string[],
@@ -240,10 +213,6 @@ export default class StringUtils {
    *
    * Example output:
    * 'Soury'
-   *
-   * @param text the text to be removed from
-   * @param regions contains all the regions of comments
-   * @returns {string}
    */
   public static removeCommentRegions(text: string, regions: [number, number][]) {
     let newString = '';
@@ -258,10 +227,6 @@ export default class StringUtils {
 
   /**
    * Return an array of the starting indices of the substring within the text string
-   *
-   * @param text
-   * @param substring substring to search for
-   * @returns {Array<number>}
    */
   public static findAllInstances(text: string, substring: string): number[] {
     const indices = [];
@@ -275,9 +240,6 @@ export default class StringUtils {
 
   /**
    * Capitalise first letter.
-   *
-   * @param word text to be capitalized
-   * @returns {string}
    */
   public static capitalize(word: string) {
     return word.charAt(0).toUpperCase() + word.slice(1);
@@ -287,9 +249,6 @@ export default class StringUtils {
    * Turns snake case to capitalized case.
    * Only accounts for letters, i.e. numbers and symbols will be discarded.
    * e.g. snake_case_to_capitalized -> Snake Case To Capitalized
-   *
-   * @param name text to be capitalized
-   * @returns {string}
    */
   public static toCapitalizedWords(name: string) {
     const words = name.match(/[A-Za-z][a-z]*/g) || [];
@@ -300,8 +259,6 @@ export default class StringUtils {
   /**
    * Converts the given number into string. The given number
    * is rounded down.
-   *
-   * @param num number to be converted
    */
   public static toIntString(num: number) {
     return Math.floor(num).toString();
@@ -309,8 +266,6 @@ export default class StringUtils {
 
   /**
    * Check whether given string is empty string.
-   *
-   * @param str string to check
    */
   public static isEmptyString(str: string) {
     return str === Constants.nullInteractionId;

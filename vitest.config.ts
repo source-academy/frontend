@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    exclude: [...configDefaults.exclude, '**/.worktrees/**'],
+    exclude: [...configDefaults.exclude, '**/.worktrees/**', 'eslint-rules/**'],
     setupFiles: ['./src/setupTests.ts'],
     coverage: {
       reporter: ['text', 'html', 'lcov'],

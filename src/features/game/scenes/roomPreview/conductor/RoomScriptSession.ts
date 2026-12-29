@@ -1,7 +1,7 @@
 import type { IRoomScriptDefinition } from '@sourceacademy/language-directory/dist/types';
 
 import { createConductor } from '../../../../conductor/createConductor';
-import { createRoomScriptLink } from './createRoomScriptLink';
+import { createRoomScriptLink, toRoomScriptError } from './createRoomScriptLink';
 import { GameCommandApplier, type RoomScene } from './GameCommandApplier';
 import { GameHostPlugin } from './GameHostPlugin';
 import type { GameInitMessage, RoomScriptName } from './protocol';
@@ -109,6 +109,7 @@ export class RoomScriptSession {
       const link = createRoomScriptLink(hostPlugin, gamePlugin, {
         onOutput: options.onOutput,
         onError: options.onError,
+        lineOffset: program.prologueLines,
       });
 
       // The host and the applier refer to each other: events from the room go to the host, and
@@ -125,7 +126,7 @@ export class RoomScriptSession {
         onTimeout: terminate,
         onError: options.onError,
       });
-      gamePlugin.onError(message => options.onError(new Error(message)));
+      gamePlugin.onError(error => options.onError(toRoomScriptError(error, program.prologueLines)));
       gamePlugin.onReady(() => host.init(options.init));
 
       await untilAborted(link.start(ENTRY_POINT), signal);

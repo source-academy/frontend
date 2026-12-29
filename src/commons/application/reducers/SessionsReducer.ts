@@ -67,9 +67,6 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
         delete state.savingGradings[key];
       }
     })
-    .addCase(SessionActions.updateGradingOverviews, (state, action) => {
-      state.gradingOverviews = action.payload;
-    })
     .addCase(SessionActions.updateNotifications, (state, action) => {
       state.notifications = action.payload;
     })

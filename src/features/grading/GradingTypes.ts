@@ -70,11 +70,6 @@ export type GradingOverviews = {
  */
 export type GradingAnswer = GradingQuestion[];
 
-export type AllColsSortStates = {
-  currentState: SortStateProperties;
-  sortBy: ColumnFieldsKeys | '';
-};
-
 export type ColumnFiltersState = ColumnFilter[];
 
 export type ColumnFilter = { id: string; value: unknown };
@@ -106,17 +101,6 @@ export enum ColumnName {
   xp = 'Raw XP (+Bonus)',
   actionsIndex = 'Actions',
 }
-
-export type SortStateProperties = {
-  assessmentName: SortStates;
-  assessmentType: SortStates;
-  studentName: SortStates;
-  studentUsername: SortStates;
-  groupName: SortStates;
-  progressStatus: SortStates;
-  xp: SortStates;
-  actionsIndex: SortStates;
-};
 
 export type IGradingTableRow = {
   assessmentName: string;
@@ -201,4 +185,12 @@ type Answer = {
   maxXp: number;
   solutionTemplate?: string;
   choices?: MCQChoice[];
+};
+
+export type GradingOverviewsParams = {
+  group: boolean;
+  publishedFilter: Record<string, any>;
+  pageParams: { offset: number; pageSize: number };
+  filterParams: Record<string, any>;
+  sortedBy: { sortBy: string; sortDirection: string };
 };

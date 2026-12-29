@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { typeWarningAnnotations } from './typeWarningAnnotations';
+import { typeWarningAnnotations, typeWarningRanges } from './typeWarningAnnotations';
 
 const published = {
   source: 'x: int = "a"\nprint(x)\n',
@@ -54,5 +54,48 @@ describe('typeWarningAnnotations', () => {
       warnings: [{ message: 'w', line: 2, column: 0, endLine: 2, endColumn: 5 }],
     };
     expect(typeWarningAnnotations(checked, 'x + 1\n')).toEqual([]);
+  });
+
+  test('the range of a warning is underlined, with rows and columns from 0', () => {
+    expect(typeWarningRanges(published, 'x: int = "a"\nprint(x)\n')).toEqual([
+      { startRow: 0, startColumn: 9, endRow: 0, endColumn: 12 },
+    ]);
+  });
+
+  test('a finding over several lines keeps its end', () => {
+    const several = {
+      source: 'f(\n1)\n',
+      warnings: [{ message: 'm', line: 1, column: 0, endLine: 2, endColumn: 2 }],
+    };
+    expect(typeWarningRanges(several, 'f(\n1)\n')).toEqual([
+      { startRow: 0, startColumn: 0, endRow: 1, endColumn: 2 },
+    ]);
+  });
+
+  test('a finding that covers nothing covers one character', () => {
+    const empty = {
+      source: 'x\n',
+      warnings: [{ message: 'm', line: 1, column: 1, endLine: 1, endColumn: 1 }],
+    };
+    expect(typeWarningRanges(empty, 'x\n')).toEqual([
+      { startRow: 0, startColumn: 1, endRow: 0, endColumn: 2 },
+    ]);
+  });
+
+  test('the ranges of the prepend are skipped and the rest move up', () => {
+    const prepended = {
+      source: 'a = 1\nx: int = "a"\n',
+      warnings: [
+        { message: 'in prepend', line: 1, column: 0, endLine: 1, endColumn: 1 },
+        { message: 'in program', line: 2, column: 9, endLine: 2, endColumn: 12 },
+      ],
+    };
+    expect(typeWarningRanges(prepended, 'x: int = "a"\n', 'a = 1')).toEqual([
+      { startRow: 0, startColumn: 9, endRow: 0, endColumn: 12 },
+    ]);
+  });
+
+  test('an edit shows no ranges', () => {
+    expect(typeWarningRanges(published, 'x = 1')).toEqual([]);
   });
 });

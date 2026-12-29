@@ -1,0 +1,10 @@
+// `text-decoration` does not apply to the empty box of an Ace marker, and `wavy` is no border style:
+// the wave is a background image along the bottom of the box.
+.ace_type_warning {
+  z-index: 4;
+  position: absolute;
+  box-sizing: border-box;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='3'%3E%3Cpath d='M0 2.5 L1.5 0.5 L3 2.5 L4.5 0.5 L6 2.5' fill='none' stroke='%23f5a623' stroke-width='1'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: left bottom;
+}

@@ -1,20 +1,18 @@
 import { Button, Icon, NonIdealState, Position, Spinner, SpinnerSize } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import SessionActions from 'src/commons/application/actions/SessionActions';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import GradingText from 'src/commons/grading/GradingText';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useSession } from 'src/commons/hooks/useSession';
 import { getAllGradingOverviews } from 'src/commons/sagas/RequestsSaga';
 import SimpleDropdown from 'src/commons/ui/SimpleDropdown';
-import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import { GRADING_PAGE_SIZES } from 'src/features/grading/gradingTableParams';
-import type { AllColsSortStates, GradingOverview } from 'src/features/grading/GradingTypes';
+import type { ColumnFilter, GradingOverview } from 'src/features/grading/GradingTypes';
 import {
+  convertFilterToBackendParams,
   exportGradingCSV,
   paginationToBackendParams,
   unpublishedToBackendParams,
@@ -23,7 +21,7 @@ import {
 import ContentDisplay from '../../../commons/ui/ContentDisplay';
 import Flex from '../../../commons/ui/Flex';
 import { convertParamToInt } from '../../../commons/utils/ParamParseHelper';
-import { freshSortState } from '../../../features/grading/gradingSortState';
+import { useGradingOverviewsQuery } from '../../../features/grading/hooks/useGradingOverviewsQuery';
 import GradingSubmissionsTable from './subcomponents/GradingSubmissionsTable';
 import GradingWorkspace from './subcomponents/GradingWorkspace';
 import { useGradingTableParams } from './useGradingTableParams';
@@ -41,59 +39,59 @@ const showOptions = [
 const pageSizeOptions = GRADING_PAGE_SIZES.map(size => ({ value: size, label: String(size) }));
 
 function Grading() {
-  const { courseId, gradingOverviews, role, group } = useSession();
+  const { courseId, role, group } = useSession();
   const params = useParams<{ submissionId: string; questionId: string }>();
 
   const isAdmin = role === Role.Admin;
   const defaultShowUserGroups = !isAdmin && group !== null;
 
   const tableParams = useGradingTableParams();
-  const { setPage, pageSize, setPageSize, showAllSubmissions, setShowAllSubmissions, sort } =
-    tableParams;
+  const {
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    showAllSubmissions,
+    setShowAllSubmissions,
+    sort,
+    columnFilters,
+  } = tableParams;
   const showUserGroups = tableParams.showUserGroups ?? defaultShowUserGroups;
   const setShowUserGroups = (value: boolean) =>
     tableParams.setShowUserGroups(value === defaultShowUserGroups ? undefined : value);
-  const [refreshQueryData, setRefreshQueryData] = useState({ page: 1, filterParams: {} });
+  // Text typed into the floating filters of the table
+  const [cellFilters, setCellFilters] = useState<ColumnFilter[]>([]);
   const [animateRefresh, setAnimateRefresh] = useState(false); // for animation (becomes false on animation end)
 
-  const dispatch = useAppDispatch();
-  const allColsSortStates: AllColsSortStates = useMemo(
-    () =>
-      sort
-        ? {
-            currentState: { ...freshSortState, [sort.sortBy]: sort.direction },
-            sortBy: sort.sortBy,
-          }
-        : { currentState: freshSortState, sortBy: '' },
-    [sort],
-  );
-  const hasLoadedBefore = useAppSelector(state => state.workspaces.grading.hasLoadedBefore);
-  const requestCounter = useAppSelector(state => state.workspaces.grading.requestCounter);
   const accessToken = useAppSelector(state => state.session.accessToken);
   const refreshToken = useAppSelector(state => state.session.refreshToken);
 
-  const isLoading = useMemo(() => requestCounter > 0, [requestCounter]);
+  // Converts the filters into backend query parameters.
+  const filterParams = useMemo(
+    () =>
+      Object.assign({}, ...[...columnFilters, ...cellFilters].map(convertFilterToBackendParams)),
+    [columnFilters, cellFilters],
+  );
 
-  const updateGradingOverviewsCallback = useCallback(
-    (page: number, filterParams: object) => {
-      setRefreshQueryData({ page, filterParams });
-      dispatch(WorkspaceActions.setGradingHasLoadedBefore());
-      dispatch(
-        SessionActions.fetchGradingOverviews(
-          showUserGroups,
-          unpublishedToBackendParams(showAllSubmissions),
-          paginationToBackendParams(page, pageSize),
-          filterParams,
-          allColsSortStates,
-        ),
-      );
+  const {
+    overviews: gradingOverviews,
+    isError,
+    isFetching,
+    refetch,
+  } = useGradingOverviewsQuery(
+    {
+      group: showUserGroups,
+      publishedFilter: unpublishedToBackendParams(showAllSubmissions),
+      pageParams: paginationToBackendParams(page, pageSize),
+      filterParams,
+      sortedBy: { sortBy: sort?.sortBy ?? '', sortDirection: sort?.direction ?? '' },
     },
-    [dispatch, showUserGroups, showAllSubmissions, pageSize, allColsSortStates],
+    params.submissionId === undefined,
   );
 
   const submissions = useMemo<GradingOverview[]>(
     () =>
-      gradingOverviews?.data?.map(e =>
+      gradingOverviews?.data.map(e =>
         !e.studentName
           ? {
               ...e,
@@ -106,7 +104,8 @@ function Grading() {
     [gradingOverviews],
   );
 
-  const isPastLastPage = gradingOverviews?.data?.length === 0 && gradingOverviews.count > 0;
+  const isPastLastPage =
+    !isFetching && gradingOverviews?.data.length === 0 && gradingOverviews.count > 0;
   useEffect(() => {
     if (isPastLastPage) {
       setPage(0);
@@ -131,23 +130,26 @@ function Grading() {
   }
 
   /* Display either a loading screen or a table with overviews. */
-  const loadingDisplay = (
-    <NonIdealState
-      className="Grading"
-      description="Fetching submissions..."
-      icon={<Spinner size={SpinnerSize.LARGE} />}
-    />
-  );
+  const loadingDisplay =
+    isError && !isFetching ? (
+      <NonIdealState
+        className="Grading"
+        description="Could not fetch the submissions."
+        icon={IconNames.ERROR}
+        action={<Button onClick={() => refetch()}>Retry</Button>}
+      />
+    ) : (
+      <NonIdealState
+        className="Grading"
+        description="Fetching submissions..."
+        icon={<Spinner size={SpinnerSize.LARGE} />}
+      />
+    );
 
   return (
     <ContentDisplay
-      onLoad={() => {
-        if (!hasLoadedBefore) {
-          dispatch(SessionActions.fetchGradingOverviews(showUserGroups));
-        }
-      }}
       display={
-        gradingOverviews?.data === undefined ? (
+        gradingOverviews === undefined ? (
           loadingDisplay
         ) : (
           <div className="grading-table-wrapper">
@@ -202,15 +204,12 @@ function Grading() {
                 className={animateRefresh ? 'grading-refresh-loop' : ''}
                 variant="minimal"
                 style={{ padding: 0 }}
-                onClick={e => {
-                  updateGradingOverviewsCallback(
-                    refreshQueryData.page,
-                    refreshQueryData.filterParams,
-                  );
+                onClick={() => {
+                  refetch();
                   setAnimateRefresh(true);
                 }}
                 onAnimationEnd={e => setAnimateRefresh(false)}
-                disabled={isLoading}
+                disabled={isFetching}
               >
                 <Icon htmlTitle="Refresh" icon={IconNames.REFRESH} />
               </Button>
@@ -220,7 +219,8 @@ function Grading() {
               totalRows={gradingOverviews.count}
               pageSize={pageSize}
               submissions={submissions}
-              updateEntries={updateGradingOverviewsCallback}
+              isLoading={isFetching}
+              onCellFiltersChange={setCellFilters}
             />
           </div>
         )

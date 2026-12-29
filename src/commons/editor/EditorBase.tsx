@@ -25,14 +25,13 @@ import { Ace, require as acequire } from 'ace-builds';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { IAceEditorProps, IEditorProps } from 'react-ace';
 import AceEditor from 'react-ace';
-import type { IAceEditor } from 'react-ace/lib/types';
 import { EditorBinding } from '../WorkspaceSettingsContext';
 import { type KeyFunction, keyBindings } from './EditorHotkeys';
 import type { AceMouseEvent, HighlightedLines, Position } from './EditorTypes';
 import { moveCursor } from './moveCursor';
 
 // =============== Hooks ===============
-// TODO: Should further refactor into EditorBase + different variants.
+// TODO(#4772): Should further refactor into EditorBase + different variants.
 // Ideally, hooks should be specified by the parent component instead.
 import type { SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
 import useEditorCommands from './UseEditorCommands';
@@ -72,6 +71,8 @@ type EditorStateProps = {
   editorSessionId: string;
   sessionDetails: { docId: string; readOnly: boolean; owner: boolean } | null;
   editorBinding?: EditorBinding;
+  /** The text that a run puts before the editor's program (the prepend of an assessment question). */
+  programPrepend?: string;
   mode?: string;
   setUsers?: React.Dispatch<React.SetStateAction<Record<string, SharedbAceUser>>>;
 };
@@ -177,7 +178,7 @@ const makeHandleGutterClick =
  * @param editor The Ace Editor instance.
  * @param delta  An object representing the changes made to the code.
  */
-const shiftBreakpointsWithCode = (editor: IAceEditor, delta: Ace.Delta) => {
+const shiftBreakpointsWithCode = (editor: AceEditor['editor'], delta: Ace.Delta) => {
   const getIndexOfFirstNonWhitespaceChar = (s: string): number => s.length - s.trimStart().length;
   const isWhitespace = (s: string): boolean => s.trim().length === 0;
 
@@ -275,7 +276,7 @@ const shiftBreakpointsWithCode = (editor: IAceEditor, delta: Ace.Delta) => {
  * @param editor      The Ace Editor instance.
  * @param breakpoints The breakpoints to be set on the Ace Editor instance.
  */
-const displayBreakpoints = (editor: IAceEditor, breakpoints: string[]) => {
+const displayBreakpoints = (editor: AceEditor['editor'], breakpoints: string[]) => {
   const breakpointLineNumbers = getBreakpointLineNumbers(breakpoints);
   editor.session.setBreakpoints(breakpointLineNumbers);
 };

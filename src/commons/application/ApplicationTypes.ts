@@ -4,7 +4,6 @@ import type { AchievementState } from '../../features/achievement/AchievementTyp
 import type { DashboardState } from '../../features/dashboard/DashboardTypes';
 import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
 import type { PluginDirectoryState } from '../../features/directory/PluginDirectoryTypes';
-import { freshSortState } from '../../features/grading/gradingSortState';
 import type { LeaderboardState } from '../../features/leaderboard/LeaderboardTypes';
 import type { PlaygroundState } from '../../features/playground/PlaygroundTypes';
 import { type InterpreterError } from '../errors/InterpreterError';
@@ -211,20 +210,9 @@ export const defaultWorkspaceManager: WorkspaceManagerState = {
   },
   grading: {
     ...createDefaultWorkspace('grading'),
-    submissionsTableFilters: {
-      columnFilters: [],
-    },
     currentSubmission: undefined,
     currentQuestion: undefined,
     hasUnsavedChanges: false,
-    // TODO: The below should be a separate state
-    // instead of using the grading workspace state
-    requestCounter: 0,
-    allColsSortStates: {
-      currentState: freshSortState,
-      sortBy: '',
-    },
-    hasLoadedBefore: false,
   },
   playground: {
     ...createDefaultWorkspace('playground'),
@@ -269,7 +257,6 @@ export const defaultSession: SessionState = {
   agreedToResearch: undefined,
   sessionId: Date.now(),
   githubOctokitObject: { octokit: undefined },
-  gradingOverviews: undefined,
   students: undefined,
   teamFormationOverviews: undefined,
   gradings: {},

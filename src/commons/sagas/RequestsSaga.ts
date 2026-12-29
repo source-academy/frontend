@@ -315,7 +315,7 @@ export async function bulkUpdateAchievements(
   });
 
   return resp;
-  // TODO: confirmation notification
+  // TODO(#4767): confirmation notification
 }
 
 /**
@@ -335,7 +335,7 @@ export async function bulkUpdateGoals(
   });
 
   return resp;
-  // TODO: confirmation notification
+  // TODO(#4767): confirmation notification
 }
 
 /**
@@ -1955,7 +1955,7 @@ const courseId: () => string = () => {
   if (id) {
     return `courses/${id}`;
   } else {
-    // TODO: Rewrite this logic
+    // TODO(#4768): Rewrite this logic
     showWarningMessage(`No course selected!`, BRIEF_NOTIFICATION_TIMEOUT_MS);
     throw new Error(`No course selected`);
   }

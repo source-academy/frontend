@@ -1,7 +1,7 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import type {
   CodeOutput,
@@ -12,6 +12,11 @@ import type {
 } from '../application/ApplicationTypes';
 import { ErrorSeverity, ErrorType, type InterpreterError } from '../errors/InterpreterError';
 import Repl, { Output, type ReplProps } from './Repl';
+
+// Only the desktop layout scrolls to new output, and jsdom matches no media query.
+vi.mock('src/commons/hooks/useResponsive', () => ({
+  useResponsive: () => ({ isDesktopBreakpoint: true }),
+}));
 
 const mockRunningOutput: RunningOutput = {
   type: 'running',
@@ -103,4 +108,28 @@ test('Error output (with consoleLogs) renders correctly', async () => {
 test('Empty output renders an empty card', async () => {
   const { asFragment } = render(<Output {...{ output: {} as InterpreterOutput }} />);
   expect(asFragment()).toMatchSnapshot();
+});
+
+test('Repl without input keeps its buttons and scrolls to new output', () => {
+  const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+  const { container } = render(
+    <Provider store={mockInitialStore()}>
+      <Repl
+        inputHidden
+        output={[mockResultOutput]}
+        replValue=""
+        browseIndex={null}
+        handleBrowseHistoryDown={() => {}}
+        handleBrowseHistoryUp={() => {}}
+        handleReplEval={() => {}}
+        handleReplValueChange={() => {}}
+        replButtons={[<button key="clear">Clear</button>]}
+      />
+    </Provider>,
+  );
+
+  expect(screen.getByRole('button', { name: 'Clear' })).toBeDefined();
+  expect(container.querySelector('.repl-react-ace')).toBeNull();
+  expect(scrollIntoView).toHaveBeenCalled();
+  scrollIntoView.mockRestore();
 });

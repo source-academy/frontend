@@ -1,25 +1,24 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    ":dependencyDashboard",
-    ":label(dependencies)"
-  ],
+  "extends": ["github>source-academy/.github"],
   "packageRules": [
-    // Non-dev dependencies are updated individually
     {
-      "rangeStrategy": "update-lockfile",
-      "matchPackageNames": ["*"],
-      "minimumReleaseAge": "3 days"
+      "description": "Node stays on 24 until the documentation site (Node.js version) says otherwise; this covers node-version in workflows.",
+      "matchDepNames": ["node"],
+      "allowedVersions": "<25"
     },
     {
+      "description": "Blueprint packages release their majors together.",
       "matchPackageNames": ["/^@blueprintjs.*/"],
+      "matchUpdateTypes": ["major"],
       "groupName": "blueprintjs"
     },
     {
+      "description": "Rsbuild packages release their majors together.",
       "matchPackageNames": ["/^@rsbuild.*/"],
+      "matchUpdateTypes": ["major"],
       "groupName": "rsbuild"
     }
   ],
-  "enabledManagers": ["npm"]
+  "enabledManagers": ["npm", "github-actions"]
 }

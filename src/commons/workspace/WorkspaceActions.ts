@@ -1,10 +1,8 @@
-import type { AllColsSortStates } from '../../features/grading/GradingTypes';
 import type { HighlightedLines, Position } from '../editor/EditorTypes';
 import { createActions } from '../redux/utils';
 import type {
   CodeVersionMetadata,
   SaveStatus,
-  SubmissionsTableFilters,
   WorkspaceLocation,
   WorkspaceState,
 } from './WorkspaceTypes';
@@ -114,7 +112,6 @@ const newActions = createActions('workspace', {
     workspaceLocation: WorkspaceLocation,
     workspaceOptions?: Partial<WorkspaceState>,
   ) => ({ workspaceLocation, workspaceOptions }),
-  updateSubmissionsTableFilters: (filters: SubmissionsTableFilters) => ({ filters }),
   updateCurrentAssessmentId: (assessmentId: number, questionId: number) => ({
     assessmentId,
     questionId,
@@ -133,17 +130,13 @@ const newActions = createActions('workspace', {
     workspaceLocation: WorkspaceLocation,
     row: number,
     column: number,
-    callback: any, // TODO: define a type for this
+    callback: any, // TODO(#4776): define a type for this
   ) => ({ workspaceLocation, row, column, callback }),
   showMcqPane: (workspaceLocation: WorkspaceLocation, options: string[]) => ({
     workspaceLocation,
     options,
   }),
   // For grading table
-  increaseRequestCounter: 0,
-  decreaseRequestCounter: 0,
-  setGradingHasLoadedBefore: () => true,
-  updateAllColsSortStates: (sortStates: AllColsSortStates) => ({ sortStates }),
   fetchVersionHistory: (workspaceLocation: WorkspaceLocation, skipAutoSave?: boolean) => ({
     workspaceLocation,
     skipAutoSave: skipAutoSave ?? false,

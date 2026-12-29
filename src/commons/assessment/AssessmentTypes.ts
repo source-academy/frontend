@@ -209,7 +209,7 @@ export type BaseQuestion = {
   type: QuestionType;
   xp: number;
   blocking?: boolean; // Determines whether the learner can progress to the next question without passing local testcases
-  // TODO: The blocking field is made optional now as the Question type is being shared with GitHub Assessments, which has not implemented
+  // TODO(#4771): The blocking field is made optional now as the Question type is being shared with GitHub Assessments, which has not implemented
   // the question-level blocking feature. Is to be made compulsory after this is implemented in GitHub Assessments
 };
 

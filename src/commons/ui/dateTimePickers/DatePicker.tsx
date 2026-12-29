@@ -28,7 +28,6 @@ type Props = {
 function DatePicker({
   value,
   onChange,
-  // TODO: Unused for now
   showActionsBar,
   highlightCurrentDay,
   showTimePicker,

@@ -6,6 +6,7 @@ import { Resizable } from 're-resizable';
 import type { Direction } from 're-resizable/lib/resizer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { useHasReplInput } from 'src/features/directory/useHasReplInput';
 
 import ControlBar, { type ControlBarProps } from '../controlBar/ControlBar';
 import EditorContainer, { type EditorContainerProps } from '../editor/EditorContainer';
@@ -43,6 +44,7 @@ function Workspace(props: WorkspaceProps) {
   const [expandedSideBarWidth, setExpandedSideBarWidth] = useState(200);
   const [isSideBarExpanded, setIsSideBarExpanded] = useState(true);
   const isVscode = useAppSelector(state => state.vscode.isVscode);
+  const hasReplInput = useHasReplInput();
 
   const sideBarCollapsedWidth = 40;
 
@@ -232,7 +234,7 @@ function Workspace(props: WorkspaceProps) {
             {props.sideContentIsResizeable === undefined || props.sideContentIsResizeable
               ? resizableSideContent
               : sideContent}
-            <Repl {...props.replProps} />
+            <Repl {...props.replProps} inputHidden={!hasReplInput} />
           </div>
         </div>
       </div>

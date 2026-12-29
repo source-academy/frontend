@@ -90,6 +90,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
+    programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
 
   const { selectedTab } = useSideContent(workspaceLocation);
@@ -155,7 +156,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     };
   }, [dispatch]);
 
-  // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+  // TODO(#4763): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
   const handleFirstEditorValueChange = useCallback(
     (newEditorValue: string) => handleEditorValueChange(0, newEditorValue),
     [handleEditorValueChange],
@@ -193,7 +194,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     }
 
     handleResetWorkspace({
-      // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+      // TODO(#4763): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
       editorTabs: [
         {
           value: editorValue,
@@ -204,7 +205,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
       programPrependValue,
       programPostpendValue,
     });
-    // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+    // TODO(#4763): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
     handleEditorValueChange(0, editorValue);
   };
 
@@ -342,7 +343,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
   };
 
   const handleSave = () => {
-    // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+    // TODO(#4763): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
     const questionId = formatedQuestionId();
     const updatedAssessment = {
       ...assessment!,
@@ -404,7 +405,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
             assessment={currentAssessment}
             questionId={questionId}
             updateAssessment={updateEditAssessmentState}
-            // TODO: Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
+            // TODO(#4763): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
             editorValue={editorTabs[0].value}
             handleEditorValueChange={handleFirstEditorValueChange}
             handleUpdateWorkspace={handleUpdateWorkspace}
@@ -650,7 +651,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
             editorTabs: editorTabs
               .map(convertEditorTabStateToProps)
               .map((editorTabStateProps, index) => {
-                // TODO: Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+                // TODO(#4763): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
                 //       Specifically, need to update questions such that they can span multiple files.
                 if (index !== 0) {
                   return editorTabStateProps;
@@ -664,6 +665,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
                 };
               }),
             editorSessionId: '',
+            programPrepend: programPrependValue,
             sessionDetails: null,
             handleEditorEval: handleEval,
             handleEditorValueChange: handleEditorValueChange,
