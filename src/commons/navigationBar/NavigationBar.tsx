@@ -19,6 +19,7 @@ import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
 
+import { offersNoLanguage, offersTextbook } from '../../features/directory/courseLanguages';
 import SicpNavigationBar from '../../features/textbook/navigationBar/SicpNavigationBar';
 import SicPyNavigationBar from '../../features/textbook/navigationBar/SicPyNavigationBar';
 import { SICPJS_ROUTE, SICPY_ROUTE, textbookRoutes } from '../../features/textbook/textbooks';
@@ -92,10 +93,11 @@ function NavigationBar() {
     return id ? s.languageDirectory.languageMap[id] : null;
   });
   const languages = useAppSelector(s => s.languageDirectory.languages);
+  const languageConfig = useAppSelector(s => s.session.languageConfig);
   // A language has a textbook button only if it defines a textbook.
   const textbookEntries: NavbarEntryInfo[] = useMemo(
     () =>
-      selectedLanguage?.textbook
+      selectedLanguage?.textbook && offersTextbook(selectedLanguage.id, languageConfig)
         ? [
             {
               to: selectedLanguage.textbook.route,
@@ -104,17 +106,18 @@ function NavigationBar() {
             },
           ]
         : [],
-    [selectedLanguage],
+    [selectedLanguage, languageConfig],
   );
 
   const fullAcademyNavbarLeftCommonInfo: NavbarEntryInfo[] = useMemo(() => {
+    const playground = {
+      to: '/playground',
+      icon: IconNames.CODE,
+      text: 'Playground',
+      disabled: !isEnrolledInACourse,
+    };
     return [
-      {
-        to: '/playground',
-        icon: IconNames.CODE,
-        text: 'Playground',
-        disabled: !isEnrolledInACourse,
-      },
+      ...(offersNoLanguage(languageConfig) ? [] : [playground]),
       ...textbookEntries.map(entry => ({ ...entry, disabled: !isLoggedIn })),
       {
         to: `/courses/${courseId}/achievements`,
@@ -137,6 +140,7 @@ function NavigationBar() {
     enableContestLeaderboard,
     enableOverallLeaderboard,
     textbookEntries,
+    languageConfig,
   ]);
 
   const fullAcademyMobileNavbarLeftAdditionalInfo = useMemo(

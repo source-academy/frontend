@@ -49,15 +49,10 @@ function LanguagesPanel({ savedConfig, draft, onDraftChange: setDraft, onSave }:
 
   return (
     <div>
-      {/* To be removed by the change that makes the Playground follow the configuration. */}
-      <Callout intent={Intent.WARNING}>
-        Saving stores these settings, but they have no effect yet: everyone still sees every
-        language.
-      </Callout>
       {savedConfig === null && (
         <Callout intent={Intent.PRIMARY}>
           This course has not been configured, so it offers everything, including what is added
-          later.
+          later. After saving, it offers only what is listed here.
         </Callout>
       )}
 

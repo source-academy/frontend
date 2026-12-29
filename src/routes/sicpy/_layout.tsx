@@ -3,8 +3,10 @@ import 'katex/dist/katex.min.css';
 import { Classes, NonIdealState, Spinner } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { useEffect, useRef } from 'react';
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { readLocalStorage } from 'src/commons/hooks/useLocalStorageState';
+import { offersTextbookAt } from 'src/features/directory/courseLanguages';
 import { CodeSnippetProvider } from 'src/features/sicp/CodeSnippetProvider';
 import { ParseJsonError } from 'src/features/sicp/parser/ParseJson';
 import { scrollRefIntoView } from 'src/features/sicp/utils/SicpUtils';
@@ -13,6 +15,7 @@ import {
   SICPY_INDEX,
   useSicPySectionQuery,
 } from 'src/features/textbook/hooks/useTextbookSectionQuery';
+import { SICPY_ROUTE } from 'src/features/textbook/textbooks';
 
 import SicpErrorBoundary from '../../features/sicp/errors/SicpErrorBoundary';
 import getSicpError, { SicpErrorType } from '../../features/sicp/errors/SicpErrors';
@@ -24,6 +27,11 @@ function SicPyLayout() {
   const parentRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const isOffered = useAppSelector(
+    s =>
+      s.languageDirectory.languages.length === 0 ||
+      offersTextbookAt(SICPY_ROUTE, s.languageDirectory.languages, s.session.languageConfig),
+  );
 
   // Handle rerouting to the latest viewed section when clicking from the main
   // application navbar. Navigate replace logic is used to allow the user to
@@ -49,6 +57,10 @@ function SicPyLayout() {
     const elem = (hash ? document.getElementById(hash.slice(1)) : null) ?? refs.current[hash];
     scrollRefIntoView(elem, parentRef);
   }, [isLoading, location.hash, refs]);
+
+  if (!isOffered) {
+    return <Navigate to="/playground" replace />;
+  }
 
   return (
     <div

@@ -73,6 +73,8 @@ export const saveState = (state: OverallState) => {
         llmCourseLevelPrompt: state.session.llmCourseLevelPrompt,
         moduleHelpText: state.session.moduleHelpText,
         assetsPrefix: state.session.assetsPrefix,
+        // Kept so that a reload does not show every language until the course arrives.
+        languageConfig: state.session.languageConfig,
         assessmentConfigurations: state.session.assessmentConfigurations,
         githubAccessToken: state.session.githubAccessToken,
       },

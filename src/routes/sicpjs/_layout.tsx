@@ -3,10 +3,12 @@ import 'katex/dist/katex.min.css';
 import { Classes, NonIdealState, Spinner } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { useEffect, useRef } from 'react';
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { readLocalStorage } from 'src/commons/hooks/useLocalStorageState';
 import { useSession } from 'src/commons/hooks/useSession';
 import Constants from 'src/commons/utils/Constants';
+import { offersTextbookAt } from 'src/features/directory/courseLanguages';
 import type { SicpSection } from 'src/features/sicp/chatCompletion/chatCompletion';
 import { CodeSnippetProvider } from 'src/features/sicp/CodeSnippetProvider';
 import { ParseJsonError } from 'src/features/sicp/parser/ParseJson';
@@ -16,6 +18,7 @@ import {
   SICP_INDEX,
   useSicpJsSectionQuery,
 } from 'src/features/textbook/hooks/useTextbookSectionQuery';
+import { SICPJS_ROUTE } from 'src/features/textbook/textbooks';
 
 import SicpErrorBoundary from '../../features/sicp/errors/SicpErrorBoundary';
 import getSicpError, { SicpErrorType } from '../../features/sicp/errors/SicpErrors';
@@ -54,6 +57,11 @@ function SicpLayout() {
   const parentRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const isOffered = useAppSelector(
+    s =>
+      s.languageDirectory.languages.length === 0 ||
+      offersTextbookAt(SICPJS_ROUTE, s.languageDirectory.languages, s.session.languageConfig),
+  );
   const { isLoggedIn } = useSession();
 
   // Handle rerouting to the latest viewed section when clicking from the main
@@ -81,6 +89,10 @@ function SicpLayout() {
       (hash ? (document.querySelector(hash) as HTMLElement | null) : null) ?? refs.current[hash];
     scrollRefIntoView(elem, parentRef);
   }, [isLoading, location.hash, refs]);
+
+  if (!isOffered) {
+    return <Navigate to="/playground" replace />;
+  }
 
   return (
     <div

@@ -1,6 +1,7 @@
 import { type MiddlewareFunction, redirect, replace, type RouteObject } from 'react-router';
 import { store } from 'src/commons/application/store';
 import Constants from 'src/commons/utils/Constants';
+import { offersNoLanguage, offersTextbook } from 'src/features/directory/courseLanguages';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 
 import { createRoutes } from './route-utils';
@@ -18,9 +19,27 @@ const MissionControl = () => import('./mission-control/[assessment-id]/[question
 export const selectTextbookLanguageMiddleware =
   (languageId: string): MiddlewareFunction =>
   () => {
-    store.dispatch(LanguageDirectoryActions.setSelectedLanguage(languageId));
+    // A course may offer the textbook with another of its languages than the one named here.
+    const config = store.getState().session.languageConfig;
+    const family = languageId.replace(/\d+$/, '');
+    const offered = offersTextbook(languageId, config)
+      ? undefined
+      : config?.languages.find(({ id, textbook }) => textbook && id.startsWith(family));
+    store.dispatch(LanguageDirectoryActions.setSelectedLanguage(offered?.id ?? languageId));
     return null;
   };
+
+/**
+ * A course without languages has no Playground. A link to a program still opens: it names what it
+ * runs in.
+ */
+const playgroundMiddleware: MiddlewareFunction = ({ request, params }) => {
+  const hasProgram = !!params.playgroundCode || !!new URL(request.url).hash || !!location.hash;
+  if (!hasProgram && offersNoLanguage(store.getState().session.languageConfig)) {
+    throw redirect('/');
+  }
+  return null;
+};
 
 const commonRoutes: RouteObject = {
   lazy: RootLayout,
@@ -179,7 +198,11 @@ export const getFullAcademyRouterConfig = ({
                   lazy: () => import('./courses/[course-id]/_layout'),
                   children: academyRoutes,
                 },
-                { path: 'playground/:playgroundCode?', lazy: Playground },
+                {
+                  path: 'playground/:playgroundCode?',
+                  lazy: Playground,
+                  middleware: [playgroundMiddleware],
+                },
               ],
             },
           ],

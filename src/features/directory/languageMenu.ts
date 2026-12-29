@@ -56,12 +56,10 @@ export function resolveLanguageMenu(
       .filter(language => inDirectory.has(language.id))
       .map(({ id, name }) => [id, { id, name }]),
   );
-  return config.groups
-    .map(({ id, name, languages: ids }) => ({
-      id,
-      name,
-      languages: ids.flatMap(languageId => offered.get(languageId) ?? []),
-      isPlain: false,
-    }))
-    .filter(group => group.languages.length > 0);
+  return config.groups.flatMap(({ id, name, languages: ids }) => {
+    const entries = ids.flatMap(languageId => offered.get(languageId) ?? []);
+    // A group that would only repeat its one language is not worth a submenu.
+    const isPlain = entries.length === 1 && entries[0].name === name;
+    return entries.length > 0 ? [{ id, name, languages: entries, isPlain }] : [];
+  });
 }

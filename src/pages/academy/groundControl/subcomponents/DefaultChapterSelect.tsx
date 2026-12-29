@@ -5,6 +5,8 @@ import { useCallback, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useSession } from 'src/commons/hooks/useSession';
+import { offersNoLanguage } from 'src/features/directory/courseLanguages';
+import { resolveLanguageMenu } from 'src/features/directory/languageMenu';
 
 import ControlButton from '../../../../commons/ui/ControlButton';
 import WorkspaceActions from '../../../../commons/workspace/WorkspaceActions';
@@ -23,15 +25,27 @@ function DefaultChapterSelect() {
 
   const languages = useAppSelector(state => state.languageDirectory.languages);
 
-  // `sourceChapter` is a 1-based index into the language directory's `languages` array (see
-  // chapterLanguage.ts's `deriveLanguageFromChapter`) rather than a Source chapter.
-  const items: LanguageChoice[] = languages.map((lang, index) => ({
-    chapter: index + 1,
-    displayName: lang.name,
-  }));
+  const config = useAppSelector(state => state.session.languageConfig);
 
+  // `sourceChapter` is a 1-based index into the language directory's `languages` array (see
+  // chapterLanguage.ts's `deriveLanguageFromChapter`) rather than a Source chapter. The choices
+  // are the languages of the menu, in its order.
+  const offered = new Map(
+    resolveLanguageMenu(languages, config)
+      .flatMap(group => group.languages)
+      .map(({ id, name }) => [id, name]),
+  );
+  const items: LanguageChoice[] = (config ? [...offered.keys()] : languages.map(l => l.id)).map(
+    id => ({
+      chapter: languages.findIndex(language => language.id === id) + 1,
+      displayName: offered.get(id) ?? '',
+    }),
+  );
+
+  // A saved default that is no longer offered gives way to the first language of the menu.
   const currentLanguageName =
-    (sourceChapter ? languages[sourceChapter - 1]?.name : undefined) ?? 'Loading…';
+    (items.find(item => item.chapter === sourceChapter) ?? (config ? items[0] : undefined))
+      ?.displayName ?? 'Loading…';
 
   const dispatch = useAppDispatch();
   const handleUpdateLanguage = useCallback(
@@ -94,6 +108,10 @@ function DefaultChapterSelect() {
       />
     </Dialog>
   );
+
+  if (offersNoLanguage(config)) {
+    return null;
+  }
 
   return (
     <>
