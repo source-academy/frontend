@@ -203,7 +203,7 @@ exports[`Parse figures > FIGURE with image and scale successful 1`] = `
     >
       <img
         alt="id"
-        src="https://source-academy.github.io/sicp/sicp.png"
+        src="sicp.png"
         width="50%"
       />
       <h5
@@ -250,7 +250,7 @@ exports[`Parse figures > FIGURE with image successful 1`] = `
     >
       <img
         alt="id"
-        src="https://source-academy.github.io/sicp/sicp.png"
+        src="sicp.png"
         width="100%"
       />
       <h5
@@ -778,14 +778,6 @@ exports[`Parse styling > EM  successful 1`] = `
   <em>
     Mock Text
   </em>
-</DocumentFragment>
-`;
-
-exports[`Parse styling > JAVASCRIPTINLINE  successful 1`] = `
-<DocumentFragment>
-  <code
-    class="bp6-code"
-  />
 </DocumentFragment>
 `;
 

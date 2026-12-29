@@ -20,9 +20,8 @@ import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
 
 import { offersNoLanguage, offersTextbook } from '../../features/directory/courseLanguages';
-import SicpNavigationBar from '../../features/textbook/navigationBar/SicpNavigationBar';
-import SicPyNavigationBar from '../../features/textbook/navigationBar/SicPyNavigationBar';
-import { SICPJS_ROUTE, SICPY_ROUTE, textbookRoutes } from '../../features/textbook/textbooks';
+import TextbookNavigationBar from '../../features/textbook/navigationBar/TextbookNavigationBar';
+import { textbookAt, textbookRoutes } from '../../features/textbook/textbooks';
 import Dropdown from '../dropdown/Dropdown';
 import Constants from '../utils/Constants';
 import MobileHamburger from './MobileHamburger';
@@ -36,25 +35,21 @@ import {
 import DesktopNavLink from './subcomponents/DesktopNavLink';
 import NavigationBarLangSelectButton from './subcomponents/NavigationBarLangSelectButton';
 
+/** The textbook that is being read, whose pages have a navigation bar of their own. */
+function useCurrentTextbook() {
+  const slug = useMatch('/:textbook/:section?')?.params.textbook;
+  return useAppSelector(s => textbookAt(s.languageDirectory.languages, `/${slug}`));
+}
+
 function useSecondaryNavbarType() {
   const isPlayground = useMatch('/playground/*');
   const isContributors = useMatch('/contributors');
   const isAchievements = useMatch('/courses/:courseId/achievements/*');
   const isLeaderboard = useMatch('/courses/:courseId/leaderboard/*');
-  const isSicp = useMatch(`${SICPJS_ROUTE}/:section?`);
-  const isSicpPy = useMatch(`${SICPY_ROUTE}/:section?`);
 
   const isHidden = isPlayground || isContributors || isAchievements || isLeaderboard;
 
-  if (isSicpPy) {
-    return 'sicppy';
-  } else if (isSicp) {
-    return 'sicp';
-  } else if (isHidden) {
-    return 'hidden';
-  } else {
-    return 'academy';
-  }
+  return isHidden ? 'hidden' : 'academy';
 }
 
 function NavigationBar() {
@@ -268,6 +263,7 @@ function NavigationBar() {
     </NavbarGroup>
   );
   const navbarType = useSecondaryNavbarType();
+  const textbook = useCurrentTextbook();
   return (
     <>
       <Navbar
@@ -288,11 +284,11 @@ function NavigationBar() {
         {commonNavbarRight}
       </Navbar>
 
-      {navbarType === 'hidden' ? null : navbarType === 'sicppy' ? (
-        <SicPyNavigationBar />
-      ) : navbarType === 'sicp' ? (
-        <SicpNavigationBar />
-      ) : !Constants.playgroundOnly && isEnrolledInACourse && !isMobileBreakpoint ? (
+      {textbook ? (
+        <TextbookNavigationBar textbook={textbook} />
+      ) : navbarType === 'hidden' ? null : !Constants.playgroundOnly &&
+        isEnrolledInACourse &&
+        !isMobileBreakpoint ? (
         <AcademyNavigationBar assessmentTypes={assessmentTypes} />
       ) : null}
     </>

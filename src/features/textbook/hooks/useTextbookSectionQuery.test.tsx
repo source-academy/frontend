@@ -1,37 +1,21 @@
 import { languages } from '@sourceacademy/language-directory';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { act } from 'react';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router';
 import { createStore } from 'src/commons/application/store';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import { queries } from 'src/queryKeys';
 import { describe, expect, test, vi } from 'vitest';
 
-import { useSicpJsSectionQuery, useSicPySectionQuery } from './useTextbookSectionQuery';
+import { textbookAt, textbookContentUrl } from '../textbooks';
+import { useTextbookSectionQuery } from './useTextbookSectionQuery';
 
-// A snippet that is shown, not run: the text is highlighted as the language of its textbook.
-const section = [{ tag: 'SNIPPET', body: 'x = 1', eval: false }];
-
-type Props = { hook: typeof useSicpJsSectionQuery };
-
-function Section({ hook }: Props) {
-  return <>{hook('1.1').data}</>;
-}
-
-function renderSection(hook: typeof useSicpJsSectionQuery, queryKey: readonly unknown[]) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(queryKey, section);
-  const store = createStore();
-  store.dispatch(LanguageDirectoryActions.setLanguages(languages));
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <Provider store={store}>
-        <Section hook={hook} />
-      </Provider>
-    </QueryClientProvider>,
-  );
-}
+// A snippet that is shown, not run, and an image
+const section = [
+  { tag: 'SNIPPET', body: 'x = 1', eval: false },
+  { tag: 'FIGURE', src: 'img/a.svg', id: 'fig' },
+];
 
 // The highlighter, to see which language it is told the code is in.
 type HighlighterProps = { language?: string; children?: React.ReactNode };
@@ -42,67 +26,41 @@ vi.mock('react-syntax-highlighter', () => {
   return { PrismLight };
 });
 
-describe('the code of a section of a textbook', () => {
-  test('is highlighted as the language of the textbook that the directory gives (SICP JS)', () => {
-    const { container } = renderSection(
-      useSicpJsSectionQuery,
-      queries.sicp.sectionJs('1.1').queryKey,
-    );
-    expect(container.querySelector('pre')?.getAttribute('data-language')).toBe('javascript');
+function renderSection(route: string) {
+  const textbook = textbookAt(languages, route)!;
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient.setQueryData(
+    queries.sicp.section(textbookContentUrl(textbook), '1.1').queryKey,
+    section,
+  );
+  const store = createStore();
+  store.dispatch(LanguageDirectoryActions.setLanguages(languages));
+  function Section() {
+    return <>{useTextbookSectionQuery(textbook, '1.1').data}</>;
+  }
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <Provider store={store}>
+        <MemoryRouter>
+          <Section />
+        </MemoryRouter>
+      </Provider>
+    </QueryClientProvider>,
+  ).container;
+}
+
+describe('a section of a textbook', () => {
+  test.each([
+    ['/sicpjs', 'javascript'],
+    ['/sicpy', 'python'],
+  ])('of %s is highlighted as the language that the directory gives', (route, language) => {
+    expect(renderSection(route).querySelector('pre')?.getAttribute('data-language')).toBe(language);
   });
 
-  test('is highlighted as the language of the textbook that the directory gives (SICPy)', () => {
-    const { container } = renderSection(
-      useSicPySectionQuery,
-      queries.sicp.sectionPy('1.1').queryKey,
+  test('has its images next to the content that the directory names', () => {
+    const contentUrl = textbookContentUrl(textbookAt(languages, '/sicpy')!);
+    expect(renderSection('/sicpy').querySelector('img')?.getAttribute('src')).toBe(
+      new URL('../img/a.svg', contentUrl).href,
     );
-    expect(container.querySelector('pre')?.getAttribute('data-language')).toBe('python');
-  });
-
-  test('is shown plain while the directory is not loaded', () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(queries.sicp.sectionPy('1.1').queryKey, section);
-    const store = createStore();
-    store.dispatch(LanguageDirectoryActions.setLanguages([]));
-    const { container } = render(
-      <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
-          <Section hook={useSicPySectionQuery} />
-        </Provider>
-      </QueryClientProvider>,
-    );
-    expect(container.querySelector('pre')?.getAttribute('data-language')).toBe('');
-  });
-
-  test('gains its highlighting when the directory arrives, without fetching the section again', async () => {
-    const fetchMock = vi.fn((_url: unknown) => Promise.reject(new Error('offline')));
-    const sectionFetches = () =>
-      fetchMock.mock.calls.filter(([url]) => String(url).includes('1.1')).length;
-    vi.stubGlobal('fetch', fetchMock);
-    try {
-      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      queryClient.setQueryData(queries.sicp.sectionPy('1.1').queryKey, section);
-      const store = createStore();
-      store.dispatch(LanguageDirectoryActions.setLanguages([]));
-      const { container } = render(
-        <QueryClientProvider client={queryClient}>
-          <Provider store={store}>
-            <Section hook={useSicPySectionQuery} />
-          </Provider>
-        </QueryClientProvider>,
-      );
-      expect(container.querySelector('pre')?.getAttribute('data-language')).toBe('');
-      await act(async () => {});
-      const fetchesBefore = sectionFetches();
-
-      await act(async () => {
-        store.dispatch(LanguageDirectoryActions.setLanguages(languages));
-      });
-
-      expect(container.querySelector('pre')?.getAttribute('data-language')).toBe('python');
-      expect(sectionFetches()).toBe(fetchesBefore);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });

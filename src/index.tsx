@@ -7,8 +7,12 @@ import { Button, OverlaysProvider } from '@blueprintjs/core';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
+import c from 'react-syntax-highlighter/dist/esm/languages/prism/c';
+import java from 'react-syntax-highlighter/dist/esm/languages/prism/java';
 import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript';
+import ocaml from 'react-syntax-highlighter/dist/esm/languages/prism/ocaml';
 import python from 'react-syntax-highlighter/dist/esm/languages/prism/python';
+import scheme from 'react-syntax-highlighter/dist/esm/languages/prism/scheme';
 import { store } from 'src/commons/application/store';
 import Constants, { Links } from 'src/commons/utils/Constants';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
@@ -24,8 +28,14 @@ import { createInBrowserFileSystem } from './bootstrap/fileSystem';
 import { startApplicationSagas } from './bootstrap/sagas';
 import { initializeSentryLogging } from './bootstrap/sentry';
 
+// The languages of the language directory, by the name of their Ace mode, so that a textbook in any
+// of them is highlighted
+SyntaxHighlighter.registerLanguage('c_cpp', c);
+SyntaxHighlighter.registerLanguage('java', java);
 SyntaxHighlighter.registerLanguage('javascript', javascript);
+SyntaxHighlighter.registerLanguage('ocaml', ocaml);
 SyntaxHighlighter.registerLanguage('python', python);
+SyntaxHighlighter.registerLanguage('scheme', scheme);
 
 initializeSentryLogging();
 initializeAgGridModules();

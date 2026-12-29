@@ -2,7 +2,6 @@ import { Blockquote, Code, H1, H2, H4, OL, Pre, UL } from '@blueprintjs/core';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
-import Constants from 'src/commons/utils/Constants';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
 import SicpExercise from 'src/pages/sicp/subcomponents/SicpExercise';
 import SicpLatex from 'src/pages/sicp/subcomponents/SicpLatex';
@@ -170,7 +169,7 @@ const handleFigure = (obj: JsonType, refs: RefType, language: SnippetLanguage) =
 );
 
 const handleImage = (obj: JsonType, _refs: RefType) => {
-  return <img src={Constants.sicpBackendUrl + obj.src} alt={obj.id} width={obj.scale || '100%'} />;
+  return <img src={obj.src} alt={obj.id} width={obj.scale || '100%'} />;
 };
 
 const handleTR = (obj: JsonType, refs: RefType, index: number, language: SnippetLanguage) => {
@@ -213,6 +212,8 @@ const handleLatex = (math: string) => {
   return <SicpLatex math={math} />;
 };
 
+const handleInline = (obj: JsonType) => <Code>{obj.body}</Code>;
+
 export const processingFunctions: Record<
   string,
   (obj: JsonType, refs: RefType, language: SnippetLanguage) => React.ReactElement
@@ -242,9 +243,6 @@ export const processingFunctions: Record<
       {handleRef(obj, refs)}
     </sup>
   ),
-
-  JAVASCRIPTINLINE: obj => <Code>{obj.body}</Code>,
-  PYTHONINLINE: obj => <Code>{obj.body}</Code>,
 
   LATEX: obj => handleLatex(obj.body!),
 
@@ -313,8 +311,11 @@ export const parseObj = (
   language?: SnippetLanguage,
 ) => {
   if (obj.tag) {
-    if (processingFunctions[obj.tag]) {
-      return <Fragment key={index}>{processingFunctions[obj.tag](obj, refs, language)}</Fragment>;
+    // Every language has its own inline tag (JAVASCRIPTINLINE, PYTHONINLINE, …)
+    const process =
+      processingFunctions[obj.tag] ?? (obj.tag.endsWith('INLINE') ? handleInline : undefined);
+    if (process) {
+      return <Fragment key={index}>{process(obj, refs, language)}</Fragment>;
     } else {
       throw new ParseJsonError('Unrecognised Tag: ' + obj.tag);
     }

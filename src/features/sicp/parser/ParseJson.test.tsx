@@ -1,3 +1,4 @@
+import { render } from '@testing-library/react';
 import lzString from 'lz-string';
 import { BrowserRouter } from 'react-router';
 import { renderTreeJson } from 'src/commons/utils/TestUtils';
@@ -11,7 +12,7 @@ import { parseArr, ParseJsonError, parseObj, processingFunctions } from './Parse
 const headingTags = ['SUBHEADING', 'SUBSUBHEADING'];
 const listTags = ['OL', 'UL'];
 const symbolTags = ['BR'];
-const stylingTags = ['B', 'EM', 'JAVASCRIPTINLINE', 'TT', 'META'];
+const stylingTags = ['B', 'EM', 'TT', 'META'];
 const linkTags = ['LINK', 'REF', 'FOOTNOTE_REF'];
 
 const epigraphTag = 'EPIGRAPH';
@@ -398,3 +399,11 @@ describe('Parse array', () => {
     expect(tree).toMatchSnapshot();
   });
 });
+
+test.each(['JAVASCRIPTINLINE', 'PYTHONINLINE', 'SOMELANGUAGEINLINE'])(
+  '%s is shown as code',
+  tag => {
+    const { container } = render(parseObj({ tag, body: 'x' }, 0, mockRef));
+    expect(container.querySelector('code')?.textContent).toBe('x');
+  },
+);
