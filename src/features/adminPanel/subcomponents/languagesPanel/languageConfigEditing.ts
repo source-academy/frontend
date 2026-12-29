@@ -2,6 +2,7 @@ import type {
   ILanguageDefinition,
   IPluginDefinition,
 } from '@sourceacademy/language-directory/dist/types';
+import { isToolEvaluator } from 'src/features/conductor/toolEvaluators';
 import { type LanguageConfig, resolveLanguageMenu } from 'src/features/directory/languageMenu';
 
 export type ConfiguredLanguage = LanguageConfig['languages'][number];
@@ -10,9 +11,9 @@ export type NewGroupId = () => string;
 
 export const newGroupId: NewGroupId = () => `g_${Math.random().toString(36).slice(2, 10)}`;
 
-/** The evaluators that run programs, as opposed to those that only serve a tool. */
+/** The evaluators that a learner can select to run programs. */
 export function runEvaluatorsOf(language: ILanguageDefinition) {
-  return language.evaluators.filter(evaluator => !evaluator.plugin);
+  return language.evaluators.filter(evaluator => !isToolEvaluator(evaluator));
 }
 
 export function pluginIdsOf(language: ILanguageDefinition): string[] {

@@ -22,6 +22,7 @@ const python4 = {
     { id: 'py2js', name: 'py2js' },
     { id: 'wasm', name: 'WASM' },
     { id: 'cse', name: 'CSE', plugin: 'cse-machine' },
+    { id: 'ev3', name: 'EV3', capabilities: ['ev3'] },
   ],
 } as unknown as ILanguageDefinition;
 const scheme = {
