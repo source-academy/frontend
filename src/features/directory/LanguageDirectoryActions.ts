@@ -19,6 +19,8 @@ const LanguageDirectoryActions = createActions('directory/languages', {
     evaluatorId,
     isDefault,
   }),
+  /** Records a choice from the language menu; `setSelectedLanguage` then selects the language. */
+  chooseFromMenu: (groupId: string, languageId: string) => ({ groupId, languageId }),
   /** Set selected evaluator explicitly */
   setSelectedEvaluator: (evaluatorId: string) => ({ evaluatorId }),
   /** Clear the selected language and evaluator, leaving both unset */

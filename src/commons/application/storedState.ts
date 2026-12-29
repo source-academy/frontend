@@ -1,6 +1,8 @@
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 
 import type { AchievementItem } from '../../features/achievement/AchievementTypes';
+import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
+import type { PlaygroundState } from '../../features/playground/PlaygroundTypes';
 import type { FeatureFlagsState } from '../featureFlags';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import type { EditorTabState } from '../workspace/WorkspaceTypes';
@@ -23,6 +25,9 @@ export type SavedState = {
   playgroundIsFolderModeEnabled: boolean;
   playgroundActiveEditorTabIndex: NullableValue<number>;
   playgroundEditorTabs: EditorTabState[];
+  playgroundProgramKey?: string;
+  playgroundSavedPrograms?: PlaygroundState['savedPrograms'];
+  languageMenuChoice?: LanguageDirectoryState['menuChoice'];
 };
 
 export const loadStoredState = (): SavedState | undefined => {
@@ -78,6 +83,9 @@ export const saveState = (state: OverallState) => {
         value: state.workspaces.playground.activeEditorTabIndex,
       },
       playgroundEditorTabs: state.workspaces.playground.editorTabs,
+      playgroundProgramKey: state.playground.programKey,
+      playgroundSavedPrograms: state.playground.savedPrograms,
+      languageMenuChoice: state.languageDirectory.menuChoice,
     };
     const serialized = compressToUTF16(JSON.stringify(stateToBeSaved));
     localStorage.setItem('storedState', serialized);

@@ -13,10 +13,14 @@ import {
 import { deriveLanguageFromChapter } from '../../features/directory/chapterLanguage';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
+import { resolveLanguageMenu } from '../../features/directory/languageMenu';
 import { resolveLegacyIds } from '../../features/directory/legacyLanguageIds';
+import { programKey } from '../../features/directory/programKey';
+import PlaygroundActions from '../../features/playground/PlaygroundActions';
+import type { PlaygroundState } from '../../features/playground/PlaygroundTypes';
 import SessionActions from '../application/actions/SessionActions';
 import type { OverallState } from '../application/ApplicationTypes';
-import { defaultEditorValue } from '../application/ApplicationTypes';
+import { defaultEditorValue, getDefaultFilePath } from '../application/ApplicationTypes';
 import { combineSagaHandlers } from '../redux/utils';
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import { preloadConductorEvaluatorSaga } from './helpers/conductorEvaluatorCache';
@@ -43,6 +47,61 @@ export function* getEvaluatorDefinitionSaga() {
     return undefined;
   }
   return getEvaluatorDefinition(language, directory.selectedEvaluatorId);
+}
+
+export function* releaseProgramSaga() {
+  yield put(PlaygroundActions.detachProgram());
+  const { programKey: key }: PlaygroundState = yield select(
+    (state: OverallState) => state.playground,
+  );
+  if (key === undefined) {
+    return;
+  }
+  const { editorTabs, activeEditorTabIndex } = yield select(
+    (state: OverallState) => state.workspaces.playground,
+  );
+  yield put(PlaygroundActions.saveProgram(key, { editorTabs, activeEditorTabIndex }));
+  yield put(PlaygroundActions.setProgramKey(undefined));
+}
+
+/** Puts the program of the selection's language group into the Playground editor. */
+function* switchProgramSaga(language: ILanguageDefinition) {
+  const { languages, selectedGroupId }: LanguageDirectoryState = yield select(
+    (state: OverallState) => state.languageDirectory,
+  );
+  const key = programKey(resolveLanguageMenu(languages), selectedGroupId, language.id);
+  const playground: PlaygroundState = yield select((state: OverallState) => state.playground);
+  if (playground.programKey === key) {
+    return;
+  }
+  const { editorSessionId } = yield select((state: OverallState) => state.workspaces.playground);
+  // A program that no key holds yet, and one shared in a live session, stay in the editor.
+  if (playground.programKey === undefined || editorSessionId !== '') {
+    yield put(PlaygroundActions.setProgramKey(key));
+    return;
+  }
+
+  yield call(releaseProgramSaga);
+  const { savedPrograms }: PlaygroundState = yield select(
+    (state: OverallState) => state.playground,
+  );
+  const program = savedPrograms[key] ?? {
+    editorTabs: [
+      {
+        filePath: getDefaultFilePath('playground'),
+        value: language.defaultProgram ?? defaultEditorValue,
+        highlightedLines: [],
+        breakpoints: [],
+      },
+    ],
+    activeEditorTabIndex: 0,
+  };
+  yield put(WorkspaceActions.updateWorkspace('playground', program));
+  // Sharing reads the files, which follow edits of the editor only.
+  for (const [index, { value }] of program.editorTabs.entries()) {
+    yield put(WorkspaceActions.updateEditorValue('playground', index, value));
+  }
+  yield put(PlaygroundActions.setProgramKey(key));
 }
 
 /**
@@ -82,6 +141,7 @@ function* applyDefaultSelectionSaga(directory: Pick<LanguageDirectoryState, 'lan
 }
 
 export const languageDirectoryHandlers = combineSagaHandlers({
+  [PlaygroundActions.releaseProgram.type]: releaseProgramSaga,
   [LanguageDirectoryActions.setLanguages.type]: function* () {
     const directory: LanguageDirectoryState = yield select(
       (state: OverallState) => state.languageDirectory,
@@ -94,10 +154,17 @@ export const languageDirectoryHandlers = combineSagaHandlers({
     // the setSelectedLanguage handler below couldn't resolve it and bailed out early. Re-run
     // that same selection now that the directory is populated, instead of unconditionally
     // overwriting it with the first language.
-    if (directory.selectedLanguageId && !directory.isDefaultSelection) {
+    // A remembered selection may name a language that the directory no longer has.
+    const { selectedLanguageId } = directory;
+    const isAvailable =
+      selectedLanguageId !== null &&
+      directory.languages.some(
+        ({ id }) => id === resolveLegacyIds(directory.languages, selectedLanguageId).languageId,
+      );
+    if (isAvailable && !directory.isDefaultSelection) {
       yield put(
         LanguageDirectoryActions.setSelectedLanguage(
-          directory.selectedLanguageId,
+          selectedLanguageId,
           directory.selectedEvaluatorId ?? undefined,
         ),
       );
@@ -199,6 +266,7 @@ export const languageDirectoryHandlers = combineSagaHandlers({
     const directory: LanguageDirectoryState = yield select(
       (state: OverallState) => state.languageDirectory,
     );
+    yield call(switchProgramSaga, language);
     const { evaluatorId: requestedEvaluatorId } = resolveLegacyIds(
       directory.languages,
       action.payload.languageId,

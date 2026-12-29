@@ -3,6 +3,10 @@ import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist
 export type LanguageDirectoryState = {
   readonly selectedLanguageId: string | null;
   readonly selectedEvaluatorId: string | null;
+  /** The group of the language menu that the user last chose from. */
+  readonly selectedGroupId: string | null;
+  /** The last choice made in the language menu, which outlives the visit. */
+  readonly menuChoice?: { readonly groupId: string; readonly languageId: string };
   /**
    * Whether the current selection was applied as a *default* (the course's configured language, or
    * the first directory entry when there is no course) rather than chosen deliberately — by the

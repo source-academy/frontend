@@ -198,7 +198,10 @@ describe('setSelectedLanguage: a language that was renamed', () => {
       languageMap: Object.fromEntries(renamed.map(l => [l.id, l])),
       selectedLanguageId: 'javascript4',
     },
-    workspaces: { playground: { activeEditorTabIndex: 0, editorTabs: [{ value: '' }] } },
+    playground: { savedPrograms: {} },
+    workspaces: {
+      playground: { activeEditorTabIndex: 0, editorTabs: [{ value: '' }], editorSessionId: '' },
+    },
   };
 
   test('keeps the evaluator that the legacy id names, when it is not the first one', () => {

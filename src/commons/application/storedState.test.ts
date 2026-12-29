@@ -34,6 +34,7 @@ const mockShortDefaultState: SavedState = {
     value: defaultState.workspaces.playground.activeEditorTabIndex,
   },
   playgroundEditorTabs: defaultState.workspaces.playground.editorTabs,
+  playgroundSavedPrograms: {},
 };
 
 describe('loadStoredState() function', () => {
