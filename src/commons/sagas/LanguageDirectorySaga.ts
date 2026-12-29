@@ -316,8 +316,8 @@ export const languageDirectoryHandlers = combineSagaHandlers({
   [LanguageDirectoryActions.setSelectedLanguage.type]: function* (
     action: ReturnType<typeof LanguageDirectoryActions.setSelectedLanguage>,
   ) {
-    // Selecting a language defaults its evaluator to the first one, unless a specific evaluator
-    // was requested (e.g. restoring a share link) and it's valid for this language. The actual
+    // Selecting a language defaults its evaluator to the course's first one, else the directory's,
+    // unless a specific evaluator was requested (e.g. restoring a share link) and it's valid for this language. The actual
     // conductor preload happens in the setSelectedEvaluator handler above (this dispatch triggers
     // it), so switching evaluators afterwards re-preloads the correct one.
     const language = yield call(getLanguageDefinitionSaga);
@@ -339,7 +339,8 @@ export const languageDirectoryHandlers = combineSagaHandlers({
       (e: IEvaluatorDefinition) => e.id === requestedEvaluatorId,
     )
       ? requestedEvaluatorId
-      : language.evaluators[0]?.id;
+      : (courseEvaluatorId(language.id, directory.languages, yield select(selectLanguageConfig)) ??
+        language.evaluators[0]?.id);
     if (evaluatorId) {
       yield put(LanguageDirectoryActions.setSelectedEvaluator(evaluatorId));
     }

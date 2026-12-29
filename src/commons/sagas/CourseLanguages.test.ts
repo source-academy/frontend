@@ -91,6 +91,14 @@ describe('the languages of a course', () => {
     expect(selection()).toEqual(['python1', 'python1A']);
   });
 
+  it('starts a language named without an evaluator with that of the course', () => {
+    const { store, configure, selection } = setUp();
+    configure(configOf('python1', 'scheme'));
+    store.dispatch(LanguageDirectoryActions.setSelectedLanguage('scheme'));
+
+    expect(selection()).toEqual(['scheme', 'schemeB']);
+  });
+
   it('keeps the program in the editor when the groups of the course arrive', () => {
     const { store, configure, program, write } = setUp();
     store.dispatch(LanguageDirectoryActions.setSelectedLanguage('python1'));
