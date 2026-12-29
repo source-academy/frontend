@@ -3780,10 +3780,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/language-directory@https://github.com/source-academy/language-directory.git#0.2.6":
+"@sourceacademy/language-directory@https://github.com/source-academy/language-directory.git#0.2.7":
   version: 0.0.41
-  resolution: "@sourceacademy/language-directory@https://github.com/source-academy/language-directory.git#commit=4fe24c70a139fed93a182287822b4db81b569199"
-  checksum: 10c0/33192b6ab1f3f238e39ca1bc91fbfaed00024fe7a9e4ad3f5aba48b832a6686fa5f0a0ad009646e818d437d6bd08706f5a5d7e838bd880447a9b2e07b4297f6e
+  resolution: "@sourceacademy/language-directory@https://github.com/source-academy/language-directory.git#commit=663288f4833272b02a3398d5089cab613072d36f"
+  checksum: 10c0/766730e4c07a9b7244cd8e0b88e9fbc07131c3d7102f230078659b7f460ca76311a7938d384d1cae5fa08d96312fa73c958d0e61af0ae3305a8ecb32cd2db011
   languageName: node
   linkType: hard
 
@@ -7586,7 +7586,7 @@ __metadata:
     "@sourceacademy/common-tabs": "npm:^0.2.0"
     "@sourceacademy/common-type-warnings": "npm:^0.0.1"
     "@sourceacademy/conductor": "npm:^1.0.1"
-    "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.6"
+    "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.7"
     "@sourceacademy/sharedb-ace": "npm:2.1.1"
     "@sourceacademy/sling-client": "npm:^0.1.0"
     "@sourceacademy/web-autocomplete": "npm:^0.1.0"
