@@ -228,8 +228,6 @@ const PersistenceSaga = combineSagaHandlers({
         intent: Intent.PRIMARY,
       });
 
-      yield call(ensureInitialisedAndAuthorised);
-
       const { activeEditorTabIndex, editorTabs } = yield* selectWorkspace('playground');
       const [language, evaluator]: [string | null, string | null] = yield select(
         (state: OverallState) => [
@@ -242,6 +240,9 @@ const PersistenceSaga = combineSagaHandlers({
         throw new Error('No active editor tab found.');
       }
       const code = editorTabs[activeEditorTabIndex].value;
+
+      // Only now, with the program in hand: signing in can take long enough for it to be swapped.
+      yield call(ensureInitialisedAndAuthorised);
 
       // PATCH keeps properties that are omitted; null removes them.
       const config: IPlaygroundConfig = {

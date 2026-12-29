@@ -259,6 +259,30 @@ test('PERSISTENCE_SAVE_FILE saves', () => {
     .silentRun();
 });
 
+test('saves the program that was there when saving began, however long signing in takes', () => {
+  let uploaded: unknown;
+  const playground = { activeEditorTabIndex: 0, editorTabs: [{ value: 'mine' }] };
+  return expectSaga(PersistenceSaga)
+    .withState({
+      languageDirectory: { selectedLanguageId: LANGUAGE, selectedEvaluatorId: EVALUATOR },
+      workspaces: { playground },
+    })
+    .provide({
+      call(effect) {
+        // The user changes the language group while the sign-in window is open.
+        if (effect.fn.name === 'ensureInitialisedAndAuthorised') {
+          playground.editorTabs = [{ value: 'the other program' }];
+        }
+        if (effect.fn.name === 'updateFile') {
+          uploaded = effect.args[3];
+        }
+      },
+    })
+    .dispatch(actions.persistenceSaveFile({ id: FILE_ID, name: FILE_NAME }))
+    .silentRun()
+    .then(() => expect(uploaded).toBe('mine'));
+});
+
 test('a file saved while the program was swapped is not attached to the new one', () => {
   let revision = 0;
   return expectSaga(PersistenceSaga)
