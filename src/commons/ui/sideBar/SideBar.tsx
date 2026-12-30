@@ -1,6 +1,7 @@
 import { Card, Icon, type IconName } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { useState } from 'react';
+import classes from 'src/styles/SideBar.module.scss';
 
 /**
  * @property label The displayed name of the tab.
@@ -41,27 +42,27 @@ function SideBar({ tabs, isExpanded, expandSideBar, collapseSideBar }: Props) {
 
   // Do not render the sidebar if there are no tabs.
   if (tabs.length === 0) {
-    return <div className="sidebar-container" />;
+    return <div className={classes['container']} />;
   }
 
   return (
-    <div className="sidebar-container">
-      <div className="sidebar-tab-container">
+    <div className={classes['container']}>
+      <div className={classes['tab-container']}>
         {tabs.map((tab, index) => (
           <Card
             key={index}
-            className={classNames('sidebar-tab', {
-              selected: isExpanded && selectedTabIndex === index,
+            className={classNames(classes['tab'], {
+              [classes['selected']!]: isExpanded && selectedTabIndex === index,
             })}
             onClick={() => handleTabSelection(index)}
           >
-            <Icon className="sidebar-tab-icon" icon={tab.iconName} size={14} />
+            <Icon className={classes['tab-icon']} icon={tab.iconName} size={14} />
             {tab.label}
           </Card>
         ))}
       </div>
       {selectedTabIndex !== null && (
-        <Card className="sidebar-panel">{tabs[selectedTabIndex].body}</Card>
+        <Card className={classes['panel']}>{tabs[selectedTabIndex].body}</Card>
       )}
     </div>
   );

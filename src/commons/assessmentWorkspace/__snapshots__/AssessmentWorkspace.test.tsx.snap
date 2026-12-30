@@ -224,7 +224,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
         >
           <div
-            class="sidebar-container"
+            class="_container_922652"
           />
           <div />
         </div>
@@ -1087,7 +1087,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
         >
           <div
-            class="sidebar-container"
+            class="_container_922652"
           />
           <div />
         </div>
@@ -1948,7 +1948,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with overdue assessment 
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
         >
           <div
-            class="sidebar-container"
+            class="_container_922652"
           />
           <div />
         </div>
@@ -2854,7 +2854,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with programming questio
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
         >
           <div
-            class="sidebar-container"
+            class="_container_922652"
           />
           <div />
         </div>
@@ -3760,7 +3760,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace renders Grading tab correctly
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
         >
           <div
-            class="sidebar-container"
+            class="_container_922652"
           />
           <div />
         </div>
