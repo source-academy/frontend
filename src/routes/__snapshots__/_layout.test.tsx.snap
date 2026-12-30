@@ -6,7 +6,7 @@ exports[`Application renders correctly 1`] = `
     class="Application"
   >
     <div
-      class="bp6-navbar NavigationBar primary-navbar _primary-navbar_07fecd bp6-dark"
+      class="bp6-navbar _NavigationBar_d292d6 _primary-navbar_d292d6 bp6-dark"
     >
       <div
         class="bp6-navbar-group bp6-align-left"
@@ -16,7 +16,7 @@ exports[`Application renders correctly 1`] = `
         >
           <a
             aria-haspopup="menu"
-            class="NavigationBar__link"
+            class="_NavigationBar__link_d292d6"
             data-discover="true"
             href="/welcome"
           >
@@ -24,7 +24,7 @@ exports[`Application renders correctly 1`] = `
               class="bp6-navbar-heading"
             >
               <button
-                class="bp6-button bp6-active bp6-minimal app-title"
+                class="bp6-button bp6-active bp6-minimal _app-title_d292d6"
                 type="button"
               >
                 <span
@@ -63,7 +63,7 @@ exports[`Application renders correctly 1`] = `
           </button>
         </span>
         <a
-          class="NavigationBar__link bp6-button bp6-minimal"
+          class="_NavigationBar__link_d292d6 bp6-button bp6-minimal"
           data-discover="true"
           href="/contributors"
         >
@@ -77,7 +77,7 @@ exports[`Application renders correctly 1`] = `
           class="visible-xs"
         >
           <div
-            class="bp6-navbar-divider thin-divider"
+            class="bp6-navbar-divider _thin-divider_d292d6"
           />
         </div>
         <div

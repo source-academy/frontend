@@ -3,7 +3,7 @@
 exports[`NavigationBar > Renders "Not logged in" correctly 1`] = `
 <DocumentFragment>
   <div
-    class="bp6-navbar NavigationBar primary-navbar _primary-navbar_07fecd bp6-dark"
+    class="bp6-navbar _NavigationBar_d292d6 _primary-navbar_d292d6 bp6-dark"
   >
     <div
       class="bp6-navbar-group bp6-align-left"
@@ -13,7 +13,7 @@ exports[`NavigationBar > Renders "Not logged in" correctly 1`] = `
       >
         <a
           aria-haspopup="menu"
-          class="NavigationBar__link"
+          class="_NavigationBar__link_d292d6"
           data-discover="true"
           href="/welcome"
         >
@@ -21,7 +21,7 @@ exports[`NavigationBar > Renders "Not logged in" correctly 1`] = `
             class="bp6-navbar-heading"
           >
             <button
-              class="bp6-button bp6-active bp6-minimal app-title"
+              class="bp6-button bp6-active bp6-minimal _app-title_d292d6"
               type="button"
             >
               <span
@@ -60,7 +60,7 @@ exports[`NavigationBar > Renders "Not logged in" correctly 1`] = `
         </button>
       </span>
       <a
-        class="NavigationBar__link bp6-button bp6-minimal"
+        class="_NavigationBar__link_d292d6 bp6-button bp6-minimal"
         data-discover="true"
         href="/contributors"
       >
@@ -74,7 +74,7 @@ exports[`NavigationBar > Renders "Not logged in" correctly 1`] = `
         class="visible-xs"
       >
         <div
-          class="bp6-navbar-divider thin-divider"
+          class="bp6-navbar-divider _thin-divider_d292d6"
         />
       </div>
       <div
@@ -105,7 +105,7 @@ exports[`NavigationBar > Renders "Not logged in" correctly 1`] = `
 exports[`NavigationBar > Renders correctly for student with course 1`] = `
 <DocumentFragment>
   <div
-    class="bp6-navbar NavigationBar primary-navbar _primary-navbar_07fecd bp6-dark"
+    class="bp6-navbar _NavigationBar_d292d6 _primary-navbar_d292d6 bp6-dark"
   >
     <div
       class="bp6-navbar-group bp6-align-left"
@@ -116,7 +116,7 @@ exports[`NavigationBar > Renders correctly for student with course 1`] = `
         <a
           aria-current="page"
           aria-haspopup="menu"
-          class="NavigationBar__link active"
+          class="_NavigationBar__link_d292d6 active"
           data-discover="true"
           href="/courses/1"
         >
@@ -124,7 +124,7 @@ exports[`NavigationBar > Renders correctly for student with course 1`] = `
             class="bp6-navbar-heading"
           >
             <button
-              class="bp6-button bp6-active bp6-minimal app-title"
+              class="bp6-button bp6-active bp6-minimal _app-title_d292d6"
               type="button"
             >
               <span
@@ -209,7 +209,7 @@ exports[`NavigationBar > Renders correctly for student with course 1`] = `
         </button>
       </span>
       <a
-        class="NavigationBar__link bp6-button bp6-minimal"
+        class="_NavigationBar__link_d292d6 bp6-button bp6-minimal"
         data-discover="true"
         href="/contributors"
       >
@@ -235,7 +235,7 @@ exports[`NavigationBar > Renders correctly for student with course 1`] = `
         class="visible-xs"
       >
         <div
-          class="bp6-navbar-divider thin-divider"
+          class="bp6-navbar-divider _thin-divider_d292d6"
         />
       </div>
       <div
@@ -273,7 +273,7 @@ exports[`NavigationBar > Renders correctly for student with course 1`] = `
     </div>
   </div>
   <div
-    class="bp6-navbar NavigationBar secondary-navbar"
+    class="bp6-navbar _NavigationBar_d292d6 _secondary-navbar_d292d6"
   >
     <div
       class="bp6-navbar-group bp6-align-left"
@@ -377,7 +377,7 @@ exports[`NavigationBar > Renders correctly for student with course 1`] = `
 exports[`NavigationBar > Renders correctly for student without course 1`] = `
 <DocumentFragment>
   <div
-    class="bp6-navbar NavigationBar primary-navbar _primary-navbar_07fecd bp6-dark"
+    class="bp6-navbar _NavigationBar_d292d6 _primary-navbar_d292d6 bp6-dark"
   >
     <div
       class="bp6-navbar-group bp6-align-left"
@@ -387,7 +387,7 @@ exports[`NavigationBar > Renders correctly for student without course 1`] = `
       >
         <a
           aria-haspopup="menu"
-          class="NavigationBar__link"
+          class="_NavigationBar__link_d292d6"
           data-discover="true"
           href="/welcome"
         >
@@ -395,7 +395,7 @@ exports[`NavigationBar > Renders correctly for student without course 1`] = `
             class="bp6-navbar-heading"
           >
             <button
-              class="bp6-button bp6-active bp6-minimal app-title"
+              class="bp6-button bp6-active bp6-minimal _app-title_d292d6"
               type="button"
             >
               <span
@@ -458,7 +458,7 @@ exports[`NavigationBar > Renders correctly for student without course 1`] = `
         </button>
       </span>
       <a
-        class="NavigationBar__link bp6-button bp6-minimal"
+        class="_NavigationBar__link_d292d6 bp6-button bp6-minimal"
         data-discover="true"
         href="/contributors"
       >
@@ -484,7 +484,7 @@ exports[`NavigationBar > Renders correctly for student without course 1`] = `
         class="visible-xs"
       >
         <div
-          class="bp6-navbar-divider thin-divider"
+          class="bp6-navbar-divider _thin-divider_d292d6"
         />
       </div>
       <div

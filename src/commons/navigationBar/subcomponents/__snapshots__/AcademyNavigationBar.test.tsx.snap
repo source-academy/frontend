@@ -3,7 +3,7 @@
 exports[`MissionControl, GroundControl, GameSimulator, Dashboard, Grading, Team Formation and AdminPanel NavLinks do NOT render for Role.Student 1`] = `
 <DocumentFragment>
   <div
-    class="bp6-navbar NavigationBar secondary-navbar"
+    class="bp6-navbar _NavigationBar_d292d6 _secondary-navbar_d292d6"
   >
     <div
       class="bp6-navbar-group bp6-align-left"
@@ -129,7 +129,7 @@ exports[`MissionControl, GroundControl, GameSimulator, Dashboard, Grading, Team 
 exports[`MissionControl, GroundControl, GameSimulator, Dashboard, Grading, Team Formation and AdminPanel NavLinks render for Role.Admin 1`] = `
 <DocumentFragment>
   <div
-    class="bp6-navbar NavigationBar secondary-navbar"
+    class="bp6-navbar _NavigationBar_d292d6 _secondary-navbar_d292d6"
   >
     <div
       class="bp6-navbar-group bp6-align-left"
@@ -496,7 +496,7 @@ exports[`MissionControl, GroundControl, GameSimulator, Dashboard, Grading, Team 
 exports[`MissionControl, GroundControl, GameSimulator, Dashboard, Team Formation and Grading NavLinks render for Role.Staff 1`] = `
 <DocumentFragment>
   <div
-    class="bp6-navbar NavigationBar secondary-navbar"
+    class="bp6-navbar _NavigationBar_d292d6 _secondary-navbar_d292d6"
   >
     <div
       class="bp6-navbar-group bp6-align-left"

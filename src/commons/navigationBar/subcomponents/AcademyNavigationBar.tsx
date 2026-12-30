@@ -1,7 +1,9 @@
 import { Alignment, Navbar, NavbarGroup } from '@blueprintjs/core';
+import classNames from 'classnames';
 import { useMemo } from 'react';
 import type { AssessmentType } from 'src/commons/assessment/AssessmentTypes';
 import { useSession } from 'src/commons/hooks/useSession';
+import classes from 'src/styles/NavigationBar.module.scss';
 
 import type { NavbarEntryInfo } from '../NavigationBarTypes';
 import {
@@ -33,7 +35,7 @@ function AcademyNavigationBar({ assessmentTypes }: Props) {
   }
 
   return (
-    <Navbar className="NavigationBar secondary-navbar">
+    <Navbar className={classNames(classes['NavigationBar'], classes['secondary-navbar'])}>
       <NavbarGroup align={Alignment.START}>
         {leftEntries.map((entry, i) => (
           <DesktopNavLink key={i} {...entry} />

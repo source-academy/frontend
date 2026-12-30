@@ -1,3 +1,5 @@
+@import '@blueprintjs/core/lib/scss/variables';
+
 /*
  * Style for all navigation bars.
  */
@@ -33,7 +35,11 @@ a.NavigationBar__link {
  * Style for the navigation bar of the entire site (used in Application)
  */
 .primary-navbar {
-  .#{$ns}-button {
+  background: #141e30; /* fallback for old browsers */
+  background: -webkit-linear-gradient(to right, #141e30, #243b55); /* Chrome 10-25, Safari 5.1-6 */
+  background: linear-gradient(to right, var(--cadet-color-1), var(--cadet-color-2));
+
+  :global(.#{$ns}-button) {
     font-weight: 600;
   }
 
@@ -49,31 +55,31 @@ a.NavigationBar__link {
 .secondary-navbar {
   height: 40px;
 
-  .#{$ns}-navbar-group {
+  :global(.#{$ns}-navbar-group) {
     height: 40px;
   }
 
-  .#{$ns}-button {
+  :global(.#{$ns}-button) {
     /* Reduce emphasis on secondary navbar buttons */
     font-weight: 250;
   }
 }
 
 .desktop-navbar-popover {
-  .#{$ns}-popover-arrow-fill {
-    fill: $cadet-color-5 !important;
+  :global(.#{$ns}-popover-arrow-fill) {
+    fill: var(--cadet-color-5) !important;
   }
 
-  .#{$ns}-popover-content {
-    background: $cadet-color-5 !important;
+  :global(.#{$ns}-popover-content) {
+    background: var(--cadet-color-5) !important;
     padding: 0;
 
-    .#{$ns}-navbar {
-      background: $cadet-color-5;
+    :global(.#{$ns}-navbar) {
+      background: var(--cadet-color-5);
       box-shadow: none;
 
-      .#{$ns}-button {
-        color: $cadet-color-1;
+      :global(.#{$ns}-button) {
+        color: var(--cadet-color-1);
       }
     }
   }

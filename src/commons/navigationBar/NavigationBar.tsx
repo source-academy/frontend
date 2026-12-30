@@ -18,6 +18,7 @@ import { type Location, NavLink, useLocation, useMatch } from 'react-router';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
+import classes from 'src/styles/NavigationBar.module.scss';
 
 import { offersNoLanguage, offersTextbook } from '../../features/directory/courseLanguages';
 import TextbookNavigationBar from '../../features/textbook/navigationBar/TextbookNavigationBar';
@@ -25,7 +26,6 @@ import { textbookAt, textbookRoutes } from '../../features/textbook/textbooks';
 import Dropdown from '../dropdown/Dropdown';
 import Constants from '../utils/Constants';
 import MobileHamburger from './MobileHamburger';
-import classes from './NavigationBar.module.css';
 import type { NavbarEntryInfo } from './NavigationBarTypes';
 import AcademyNavigationBar from './subcomponents/AcademyNavigationBar';
 import {
@@ -208,16 +208,16 @@ function NavigationBar() {
           position={Position.BOTTOM_RIGHT}
           interactionKind="hover"
           content={desktopNavbarLeftPopoverContent}
-          popoverClassName="desktop-navbar-popover"
+          popoverClassName={classes['desktop-navbar-popover']}
           disabled={!enableDesktopPopover}
         >
           <NavLink
-            className="NavigationBar__link"
+            className={classes['NavigationBar__link']}
             to={courseId == null ? '/welcome' : `/courses/${courseId}`}
           >
             <NavbarHeading>
               <Button
-                className="app-title"
+                className={classes['app-title']}
                 variant="minimal"
                 icon={IconNames.SYMBOL_DIAMOND}
                 active={highlightDesktopLogo(location)}
@@ -243,7 +243,7 @@ function NavigationBar() {
       <NavigationBarLangSelectButton />
       <NavLink
         className={({ isActive }) =>
-          classNames('NavigationBar__link', Classes.BUTTON, Classes.MINIMAL, {
+          classNames(classes['NavigationBar__link'], Classes.BUTTON, Classes.MINIMAL, {
             [Classes.ACTIVE]: isActive,
           })
         }
@@ -253,7 +253,7 @@ function NavigationBar() {
       </NavLink>
 
       <div className="visible-xs">
-        <NavbarDivider className="thin-divider" />
+        <NavbarDivider className={classes['thin-divider']} />
       </div>
       <div className="hidden-xs">
         <NavbarDivider className="default-divider" />
@@ -267,12 +267,7 @@ function NavigationBar() {
   return (
     <>
       <Navbar
-        className={classNames(
-          'NavigationBar',
-          'primary-navbar',
-          classes['primary-navbar'],
-          Classes.DARK,
-        )}
+        className={classNames(classes['NavigationBar'], classes['primary-navbar'], Classes.DARK)}
       >
         {Constants.playgroundOnly
           ? isMobileBreakpoint
