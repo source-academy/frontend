@@ -2,6 +2,7 @@ import { Button, ButtonGroup, Icon } from '@blueprintjs/core';
 import { IconNames, InfoSign } from '@blueprintjs/icons';
 import { useCallback, useState } from 'react';
 import ControlButton from 'src/commons/ui/ControlButton';
+import classes from 'src/styles/GroundControl.module.scss';
 
 type Props = {
   handleAssignEntriesForVoting: (id: number) => void;
@@ -32,7 +33,7 @@ function AssignEntriesButton({
         </p>
       </div>
       {!confirmAssignEntries ? (
-        <div className={'control-button-container'}>
+        <div className={classes['control-button-container']}>
           <ControlButton
             icon={IconNames.RESET}
             onClick={onAssignClick}

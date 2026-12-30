@@ -1,6 +1,7 @@
 import { Ace, Range as AceRange, require as acequire } from 'ace-builds';
 import DOMPurify from 'dompurify';
 import { useEffect } from 'react';
+import classes from 'src/styles/HoverDocumentation.module.scss';
 
 import type { EditorHook } from './Editor';
 import { useAnalysis } from './useAnalysis';
@@ -42,7 +43,7 @@ const useHover: EditorHook = (inProps, outProps, reactAceRef) => {
         return;
       }
       const node = document.createElement('div');
-      node.className = 'ace_hover_documentation';
+      node.className = classes.documentation;
       node.innerHTML = DOMPurify.sanitize(hover.docHTML);
       tooltip.showForRange(editor as any, range as any, node);
     });

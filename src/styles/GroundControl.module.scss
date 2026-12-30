@@ -1,5 +1,7 @@
+@import '@blueprintjs/core/lib/scss/variables';
+
 .GroundControl {
-  .#{$ns}-collapse .#{$ns}-card {
+  :global(.#{$ns}-collapse) :global(.#{$ns}-card) {
     margin-top: 4px;
   }
 
@@ -49,7 +51,7 @@
       margin-right: 4px;
     }
 
-    .#{$ns}-switch {
+    :global(.#{$ns}-switch) {
       margin-bottom: 7px;
     }
   }

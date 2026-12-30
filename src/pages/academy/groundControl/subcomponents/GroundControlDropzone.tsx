@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { FileRejection } from 'react-dropzone';
 import { useDropzone } from 'react-dropzone';
 import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentTypes';
+import classes from 'src/styles/GroundControl.module.scss';
 
 import ControlButton from '../../../../commons/ui/ControlButton';
 import { showWarningMessage } from '../../../../commons/utils/notifications/NotificationsHelper';
@@ -68,10 +69,10 @@ function MaterialDropzone(props: Props) {
 
   const classList = useMemo(() => {
     return classNames(
-      'dropzone-base',
-      isFocused || isDragActive ? 'dropzone-active' : undefined,
-      isDragAccept ? 'dropzone-accept' : undefined,
-      isDragReject ? 'dropzone-reject' : undefined,
+      classes['dropzone-base'],
+      isFocused || isDragActive ? classes['dropzone-active'] : undefined,
+      isDragAccept ? classes['dropzone-accept'] : undefined,
+      isDragReject ? classes['dropzone-reject'] : undefined,
     );
   }, [isFocused, isDragActive, isDragAccept, isDragReject]);
 
@@ -102,7 +103,7 @@ function MaterialDropzone(props: Props) {
 
   const confirmationPrompt = useMemo(
     () => (
-      <div className="dropzone-controls">
+      <div className={classes['dropzone-controls']}>
         <ControlButton
           label="Yes"
           icon={IconNames.CONFIRM}
@@ -129,11 +130,11 @@ function MaterialDropzone(props: Props) {
         </div>
       </Card>
       {file && (
-        <Card className="dropzone-prompt" elevation={Elevation.TWO} interactive>
+        <Card className={classes['dropzone-prompt']} elevation={Elevation.TWO} interactive>
           <h3>{file?.name}</h3>
           {!isWarningShown && (
             <>
-              <div className="dropzone-controls">
+              <div className={classes['dropzone-controls']}>
                 <HTMLSelect
                   options={htmlSelectOptions}
                   onChange={e => setAssessmentConfigId(parseInt(e.target.value))}
@@ -152,7 +153,7 @@ function MaterialDropzone(props: Props) {
                   options={{ variant: 'default' }}
                 />
               </div>
-              <div className="dropzone-controls">
+              <div className={classes['dropzone-controls']}>
                 <p>Force update opened assessment</p>
                 {toggleButton}
               </div>

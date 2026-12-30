@@ -11,6 +11,7 @@ import {
 } from '@blueprintjs/core';
 import { IconNames, Team } from '@blueprintjs/icons';
 import { useCallback, useState } from 'react';
+import classes from 'src/styles/GroundControl.module.scss';
 
 import type { AssessmentOverview } from '../../../../commons/assessment/AssessmentTypes';
 import ControlButton from '../../../../commons/ui/ControlButton';
@@ -79,7 +80,7 @@ function ConfigureCell({ handleConfigureAssessment, handleAssignEntriesForVoting
             This <b>configuration tool</b> allows you to fine-tune this assessment. Any changes made
             here will <b>override</b> any assessment configurations in the admin panel.
           </p>
-          <div className="general-configs">
+          <div className={classes['general-configs']}>
             <p>
               <b>General Configurations</b>
             </p>
@@ -99,7 +100,7 @@ function ConfigureCell({ handleConfigureAssessment, handleAssignEntriesForVoting
               label="Enable autosave"
             />
           </div>
-          <div className="team-related-configs">
+          <div className={classes['team-related-configs']}>
             <p>
               <b>Team-Related Configurations</b>
             </p>
@@ -111,14 +112,14 @@ function ConfigureCell({ handleConfigureAssessment, handleAssignEntriesForVoting
               label="Is team assessment"
             />
             <Collapse isOpen={isTeamAssessment}>
-              <div className="numeric-input-container">
+              <div className={classes['numeric-input-container']}>
                 <Team />
-                <p className="max-team-size">Max team size</p>
+                <p className={classes['max-team-size']}>Max team size</p>
                 <NumericInput />
               </div>
             </Collapse>
           </div>
-          <div className="voting-related-configs">
+          <div className={classes['voting-related-configs']}>
             <p>
               <b>Voting-Related Configurations</b>
             </p>
@@ -131,7 +132,7 @@ function ConfigureCell({ handleConfigureAssessment, handleAssignEntriesForVoting
               label="Enable voting features"
             />
             <Collapse isOpen={hasVotingFeatures}>
-              <div className="voting-related-controls">
+              <div className={classes['voting-related-controls']}>
                 <CalculateContestScoreButton assessmentId={data.id} />
                 <DispatchContestXpButton assessmentId={data.id} />
                 <ExportScoreLeaderboardButton assessmentId={data.id} />

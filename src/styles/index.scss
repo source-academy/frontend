@@ -14,6 +14,7 @@
 
 @import '../../node_modules/@blueprintjs/core/lib/scss/variables';
 @import 'global';
+@import 'greenScreenColors';
 
 @import 'academy';
 @import 'achievementcontrol';
@@ -21,12 +22,8 @@
 @import 'application';
 @import 'commons';
 @import 'game';
-@import 'groundcontrol';
 @import 'mobileworkspace';
-@import 'playground';
 @import 'sicp';
 @import 'typeWarnings';
 @import 'variableHighlighting';
-@import 'hoverDocumentation';
-@import 'workspaceGreen';
 @import 'workspace';

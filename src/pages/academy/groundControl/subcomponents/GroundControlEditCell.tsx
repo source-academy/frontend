@@ -3,6 +3,7 @@ import { IconNames } from '@blueprintjs/icons';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
 import { DateInput } from 'src/commons/ui/dateTimePickers';
+import classes from 'src/styles/GroundControl.module.scss';
 
 import type { AssessmentOverview } from '../../../../commons/assessment/AssessmentTypes';
 import ControlButton from '../../../../commons/ui/ControlButton';
@@ -80,7 +81,7 @@ function EditCell({ data, forOpenDate, handleAssessmentChangeDate }: Props) {
 
   return (
     <>
-      <span className="date-cell-text">{currentDate.format(dateDisplayFormat)}</span>
+      <span className={classes['date-cell-text']}>{currentDate.format(dateDisplayFormat)}</span>
       <ControlButton icon={IconNames.EDIT} onClick={handleOpenDialog} />
       <Dialog
         icon={IconNames.INFO_SIGN}
