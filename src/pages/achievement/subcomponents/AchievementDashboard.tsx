@@ -5,6 +5,7 @@ import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
+import classes from 'src/styles/AchievementDashboard.module.scss';
 
 import AchievementFilter from '../../../commons/achievement/AchievementFilter';
 import AchievementManualEditor from '../../../commons/achievement/AchievementManualEditor';
@@ -122,7 +123,7 @@ function AchievementDashboard() {
 
   return (
     <AchievementContext.Provider value={inferencer}>
-      <div className="AchievementDashboard">
+      <div className={classes['AchievementDashboard']}>
         <AchievementOverview
           name={selectedUser ? selectedUser.name || selectedUser.username : name || 'User'}
           userState={userIdState}
@@ -137,8 +138,10 @@ function AchievementDashboard() {
             updateGoalProgress={handleUpdateGoalProgress}
           />
         )}
-        <div className={isMobileBreakpoint ? 'achievement-main-mobile' : 'achievement-main'}>
-          <div className="filter-container">
+        <div
+          className={classes[isMobileBreakpoint ? 'achievement-main-mobile' : 'achievement-main']}
+        >
+          <div className={classes['filter-container']}>
             <AchievementFilter
               filterState={filterState}
               icon={IconNames.GLOBE}
@@ -156,7 +159,7 @@ function AchievementDashboard() {
             />
           </div>
 
-          <ul className="task-container">
+          <ul className={classes['task-container']}>
             {generateAchievementTasks(
               role === Role.Student || !seeHidden
                 ? inferencer.listSortedReleasedTaskUuids()
@@ -166,7 +169,7 @@ function AchievementDashboard() {
             )}
           </ul>
 
-          <div className="view-container">
+          <div className={classes['view-container']}>
             <AchievementView focusUuid={focusUuid} userState={userIdState} />
           </div>
         </div>
