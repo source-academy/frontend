@@ -2,9 +2,11 @@ import { FocusStyleManager } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useMediaQuery } from '@mantine/hooks';
 import { Ace } from 'ace-builds';
+import classNames from 'classnames';
 import { useCallback, useEffect, useState } from 'react';
 import type { DraggableEvent } from 'react-draggable';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import classes from 'src/styles/MobileWorkspace.module.scss';
 
 import { tabBehaviour } from '../../features/directory/toolTabs';
 import { useHasReplInput } from '../../features/directory/useHasReplInput';
@@ -234,7 +236,7 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
   const inAssessmentWorkspace = props.mobileSideContentProps.workspaceLocation === 'assessment';
 
   return (
-    <div className="workspace mobile-workspace">
+    <div className={classNames('workspace', classes['mobile-workspace'])}>
       <NavigationPrompt
         when={!!props.hasUnsavedChanges}
         message={'You have changes that may not be saved. Are you sure you want to leave?'}
@@ -246,7 +248,7 @@ function MobileWorkspace(props: MobileWorkspaceProps) {
       )}
 
       <div>
-        <div className="mobile-editor-panel">{createWorkspaceInput()}</div>
+        <div className={classes['mobile-editor-panel']}>{createWorkspaceInput()}</div>
         <MobileSideContent {...updatedMobileSideContentProps()} />
       </div>
 

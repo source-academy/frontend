@@ -1,5 +1,7 @@
+import classNames from 'classnames';
 import { useRef } from 'react';
 import Draggable, { type DraggableEventHandler } from 'react-draggable';
+import classes from 'src/styles/MobileWorkspace.module.scss';
 
 import Repl, { type ReplProps } from '../repl/Repl';
 
@@ -23,21 +25,21 @@ function DraggableRepl(props: Props) {
       onDrag={props.onDrag}
       disabled={props.disabled}
     >
-      <div ref={nodeRef} className="mobile-draggable">
+      <div ref={nodeRef} className={classes['mobile-draggable']}>
         {!props.disabled ? (
-          <div className="handle enabled" id="dragHandle">
+          <div className={classNames(classes['handle'], classes['enabled'])} id="dragHandle">
             {['1', '2', '3'].map(i => (
-              <div className="circle" key={i} />
+              <div className={classes['circle']} key={i} />
             ))}
           </div>
         ) : (
-          <div className="handle disabled" id="draghandle">
+          <div className={classNames(classes['handle'], classes['disabled'])} id="draghandle">
             {['1', '2', '3'].map(i => (
-              <div className="circle" key={i} />
+              <div className={classes['circle']} key={i} />
             ))}
           </div>
         )}
-        <div className="REPL-content">
+        <div className={classes['REPL-content']}>
           <Repl {...props.replProps} />
         </div>
       </div>

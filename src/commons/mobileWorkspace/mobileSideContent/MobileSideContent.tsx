@@ -4,6 +4,7 @@ import { cloneElement } from 'react';
 import type { SideContentProps } from 'src/commons/sideContent/SideContent';
 import { generateIconId } from 'src/commons/sideContent/SideContentHelper';
 import SideContentProvider from 'src/commons/sideContent/SideContentProvider';
+import classes from 'src/styles/MobileWorkspace.module.scss';
 
 import type { ControlBarProps } from '../../controlBar/ControlBar';
 import {
@@ -79,7 +80,9 @@ function MobileSideContent({
       // Render the other panels only when their corresponding tab is selected
       return (
         <div
-          className={tab.id === selectedTabId ? 'mobile-selected-panel' : 'mobile-unselected-panel'}
+          className={
+            classes[tab.id === selectedTabId ? 'mobile-selected-panel' : 'mobile-unselected-panel']
+          }
           key={tab.id}
         >
           {tabBody}
@@ -95,13 +98,13 @@ function MobileSideContent({
       {({ tabs: allTabs, selectedTab }) => (
         <>
           {renderedPanels(allTabs, selectedTab)}
-          <div className="mobile-tabs-container">
+          <div className={classes['mobile-tabs-container']}>
             <Tabs
               id="mobile-side-content"
               onChange={onChange}
               renderActiveTabPanelOnly={renderActiveTabPanelOnly}
               selectedTabId={selectedTab}
-              className={classNames(Classes.DARK, 'mobile-side-content')}
+              className={classNames(Classes.DARK, classes['mobile-side-content'])}
             >
               {allTabs.map(tab => renderTab(tab, isIOS))}
 

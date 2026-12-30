@@ -1,4 +1,4 @@
-@import 'react-simple-keyboard/build/css/index.css';
+@import '@blueprintjs/core/lib/scss/variables';
 
 $shadow-dark: rgba(0, 0, 0, 0.5);
 $shadow-light: rgba(0, 0, 0, 0.2);
@@ -7,35 +7,35 @@ $shadow-light: rgba(0, 0, 0, 0.2);
   position: relative;
   overflow-y: hidden;
 
-  .ControlBar {
+  :global(.ControlBar) {
     // for assesment workspace top control bar
-    .#{$ns}-button:not(.#{$ns}-disabled) {
+    :global(.#{$ns}-button):not(:global(.#{$ns}-disabled)) {
       padding: 5px;
 
-      .#{$ns}-icon {
+      :global(.#{$ns}-icon) {
         margin: 0;
       }
 
-      .#{$ns}-button-text {
+      :global(.#{$ns}-button-text) {
         display: none;
       }
     }
 
-    .ControlBar_editor {
+    :global(.ControlBar_editor) {
       // Rounded 'Save' and 'Reset' buttons for mobile missions workspace
-      .#{$ns}-button {
+      :global(.#{$ns}-button) {
         border-radius: 5px;
       }
     }
 
-    .ControlBar_flow {
-      .#{$ns}-disabled {
+    :global(.ControlBar_flow) {
+      :global(.#{$ns}-disabled) {
         padding: 5px;
         font-size: 12px !important;
       }
 
       :last-child {
-        .#{$ns}-button-text {
+        :global(.#{$ns}-button-text) {
           display: flex;
           font-size: 12px !important;
         }
@@ -43,23 +43,23 @@ $shadow-light: rgba(0, 0, 0, 0.2);
     }
   }
 
-  .Autograder {
+  :global(.Autograder) {
     min-width: 0 !important;
     width: 100vw;
     position: relative;
     left: -15px;
 
-    .collapse-button {
+    :global(.collapse-button) {
       margin: 0 20px;
       width: calc(100% - 40px) !important;
     }
 
-    .#{$ns}-collapse-body {
+    :global(.#{$ns}-collapse-body) {
       width: 100%;
       padding: 0 15px 10px 15px;
       overflow-x: auto;
 
-      .testcaseCards {
+      :global(.testcaseCards) {
         width: 640px;
       }
     }
@@ -73,7 +73,7 @@ $shadow-light: rgba(0, 0, 0, 0.2);
     position: absolute;
     top: 30vh;
     right: 0;
-    background: $cadet-color-1;
+    background: var(--cadet-color-1);
     border-radius: 25px 0 0 25px;
     display: flex;
     overflow: hidden;
@@ -86,13 +86,13 @@ $shadow-light: rgba(0, 0, 0, 0.2);
       height: 50px;
       border: transparent;
       background: transparent;
-      color: $cadet-color-4;
+      color: var(--cadet-color-4);
       display: inline-block;
       opacity: 0.5;
     }
     button:active {
-      background: $cadet-color-2;
-      color: $cadet-color-1;
+      background: var(--cadet-color-2);
+      color: var(--cadet-color-1);
     }
 
     .mobile-floating-toggle {
@@ -111,58 +111,58 @@ $shadow-light: rgba(0, 0, 0, 0.2);
         overflow-y: hidden;
         position: relative;
 
-        .simple-keyboard-shortcut {
+        :global(.simple-keyboard-shortcut) {
           width: 100%;
           position: absolute;
           top: 0; // default value, toggled by row-toggle to -45 -90
-          color: $cadet-color-4;
-          background: $cadet-color-1;
+          color: var(--cadet-color-4);
+          background: var(--cadet-color-1);
           transition: top 0.6s;
 
-          .hg-row {
+          :global(.hg-row) {
             height: 40px;
             overflow-x: auto;
 
-            .hg-button {
-              background: $cadet-color-2;
+            :global(.hg-button) {
+              background: var(--cadet-color-2);
               min-width: 24px;
             }
 
-            .mobile-editor-action {
+            :global(.mobile-editor-action) {
               white-space: nowrap;
               flex-shrink: 0;
               padding: 0 8px;
             }
 
-            .mobile-navigation {
-              background: $cadet-color-3;
-              color: $cadet-color-1;
+            :global(.mobile-navigation) {
+              background: var(--cadet-color-3);
+              color: var(--cadet-color-1);
               padding: 2px 0 4px 0;
               font-size: 28px;
             }
 
-            .big-buttons {
+            :global(.big-buttons) {
               padding: 5px 0;
             }
 
-            .hg-activeButton {
-              background: $cadet-color-1;
-              color: $cadet-color-4;
+            :global(.hg-activeButton) {
+              background: var(--cadet-color-1);
+              color: var(--cadet-color-4);
             }
           }
         }
       }
     }
 
-    #floating-dragHandle {
+    :global(#floating-dragHandle) {
       padding: 0 0 0 8px;
       height: 50px;
       width: 22px;
       min-width: 22px;
       border-radius: 10px 0 0 10px;
-      background: $cadet-color-2;
+      background: var(--cadet-color-2);
       opacity: 0.3;
-      color: $cadet-color-4;
+      color: var(--cadet-color-4);
       font-size: 34px;
     }
   }
@@ -173,15 +173,15 @@ $shadow-light: rgba(0, 0, 0, 0.2);
     width: 100vw;
     z-index: 1;
     padding: 20px 15px 20px 15px;
-    background-color: $cadet-color-2;
+    background-color: var(--cadet-color-2);
     white-space: pre-wrap;
     overflow: auto;
 
-    .sa-substituter {
+    :global(.sa-substituter) {
       overflow-x: visible;
       padding: 0 5px;
 
-      .#{$ns}-slider-label {
+      :global(.#{$ns}-slider-label) {
         width: auto;
         display: none;
 
@@ -191,12 +191,12 @@ $shadow-light: rgba(0, 0, 0, 0.2);
         }
       }
 
-      .#{$ns}-card {
-        background-color: $cadet-color-1;
+      :global(.#{$ns}-card) {
+        background-color: var(--cadet-color-1);
         padding: 0.4rem 0.6rem 0.4rem 0.6rem;
         margin: 2rem 0 0.5rem 0;
 
-        .result-output {
+        :global(.result-output) {
           background-color: transparent;
           -webkit-box-shadow: none;
           box-shadow: none;
@@ -228,7 +228,7 @@ $shadow-light: rgba(0, 0, 0, 0.2);
     height: var(--mobile-panel-height, calc(100% - 70px));
     z-index: 1;
 
-    .MCQChooser {
+    :global(.MCQChooser) {
       margin: 0;
       height: 100%;
     }
@@ -241,7 +241,7 @@ $shadow-light: rgba(0, 0, 0, 0.2);
     justify-content: center;
     align-items: center;
     z-index: 3;
-    background-color: $cadet-color-1;
+    background-color: var(--cadet-color-1);
     position: absolute;
     bottom: 0;
     box-shadow:
@@ -266,7 +266,7 @@ $shadow-light: rgba(0, 0, 0, 0.2);
     z-index: 2;
     position: absolute;
     bottom: calc(var(--mobile-repl-height, 0px) * -1);
-    background-color: $cadet-color-3;
+    background-color: var(--cadet-color-3);
     border-radius: 5px;
     box-shadow:
       0 0px 8px $shadow-dark,
@@ -280,7 +280,7 @@ $shadow-light: rgba(0, 0, 0, 0.2);
       margin-bottom: 10px;
       height: 14px;
       width: 100%;
-      background-color: $cadet-color-1;
+      background-color: var(--cadet-color-1);
       box-shadow:
         inset 0 8px 6px -8px rgba(206, 217, 224, 0.1),
         inset 0 -8px 6px -8px rgba(206, 217, 224, 0.2);
@@ -309,21 +309,21 @@ $shadow-light: rgba(0, 0, 0, 0.2);
 
       // showing top shadow only when scroll down
       background:
-        linear-gradient($cadet-color-3 100%, rgba(44, 62, 80, 0)),
+        linear-gradient(var(--cadet-color-3) 100%, rgba(44, 62, 80, 0)),
         // cover up initial shadow
         radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 1) 10%, rgba(44, 62, 80, 0));
       background-repeat: no-repeat;
-      background-color: $cadet-color-3;
+      background-color: var(--cadet-color-3);
       background-size:
         100% 20px,
         100% 20px;
       background-attachment: local, scroll;
 
-      .#{$ns}-card {
+      :global(.#{$ns}-card) {
         opacity: 0.8; // for background shadow to pass through
       }
 
-      .Repl {
+      :global(.Repl) {
         margin: 0;
       }
 
