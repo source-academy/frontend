@@ -1,7 +1,7 @@
 // Ace must initialize before its modules can be required.
 import 'ace-builds/src-noconflict/ace';
 
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { require as acequire } from 'ace-builds';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -99,5 +99,30 @@ describe('hover documentation', () => {
     await asked;
 
     expect(ui.show).not.toHaveBeenCalled();
+  });
+});
+
+describe('in an Ace editor', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test('shows the documentation when the pointer rests on a name', async () => {
+    const container = document.body.appendChild(document.createElement('div'));
+    const editor = acequire('ace/ace').edit(container);
+    editor.setValue('head(xs);', -1);
+    const { unmount } = renderHook(() =>
+      useHover({} as any, {} as any, { current: { editor } } as any),
+    );
+
+    // jsdom has no layout, so the event says itself which character it is over.
+    editor._emit('mousemove', { ...pointerAt(1), editor, clientX: 0, clientY: 0 });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(document.body.querySelector('.ace_tooltip h4')?.textContent).toBe('head(p)');
+
+    unmount();
+    expect(document.body.querySelector('.ace_tooltip h4')).toBeNull();
+    editor.destroy();
+    container.remove();
   });
 });
