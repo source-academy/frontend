@@ -89,7 +89,6 @@ function FileSystemViewDirectoryNode({
     });
   };
   // Forcibly re-render any child components in which the value `key` is passed as the prop `key`.
-  // See https://github.com/source-academy/frontend/wiki/File-System#handling-file-system-updates.
   const forceRefreshFileSystemViewList = () =>
     setFileSystemViewListKey((fileSystemViewListKey + 1) % 2);
 
