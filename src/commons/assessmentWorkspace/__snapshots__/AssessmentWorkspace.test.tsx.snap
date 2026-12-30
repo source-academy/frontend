@@ -585,7 +585,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                           class="side-content-text"
                         >
                           <div
-                            class="ContestEntryVoting"
+                            class="_ContestEntryVoting_c4bd3d"
                           >
                             <button
                               class="bp6-button bp6-minimal collapse-button"
@@ -647,11 +647,9 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                 class="bp6-collapse-body"
                                 style="transform: translateY(0); transition: none;"
                               >
-                                <div
-                                  class="tier-list"
-                                >
+                                <div>
                                   <div
-                                    class="tier"
+                                    class="_tier_c4bd3d"
                                     data-testid="tier"
                                     id="tier-s"
                                   >
@@ -661,11 +659,11 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                       S
                                     </h2>
                                     <div
-                                      class="item-container"
+                                      class="_item-container_c4bd3d"
                                     />
                                   </div>
                                   <div
-                                    class="tier"
+                                    class="_tier_c4bd3d"
                                     data-testid="tier"
                                     id="tier-a"
                                   >
@@ -675,11 +673,11 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                       A
                                     </h2>
                                     <div
-                                      class="item-container"
+                                      class="_item-container_c4bd3d"
                                     />
                                   </div>
                                   <div
-                                    class="tier"
+                                    class="_tier_c4bd3d"
                                     data-testid="tier"
                                     id="tier-b"
                                   >
@@ -689,11 +687,11 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                       B
                                     </h2>
                                     <div
-                                      class="item-container"
+                                      class="_item-container_c4bd3d"
                                     />
                                   </div>
                                   <div
-                                    class="tier"
+                                    class="_tier_c4bd3d"
                                     data-testid="tier"
                                     id="tier-c"
                                   >
@@ -703,11 +701,11 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                       C
                                     </h2>
                                     <div
-                                      class="item-container"
+                                      class="_item-container_c4bd3d"
                                     />
                                   </div>
                                   <div
-                                    class="tier"
+                                    class="_tier_c4bd3d"
                                     data-testid="tier"
                                     id="tier-d"
                                   >
@@ -717,21 +715,21 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                       D
                                     </h2>
                                     <div
-                                      class="item-container"
+                                      class="_item-container_c4bd3d"
                                     />
                                   </div>
                                   <div
-                                    class="tier"
+                                    class="_tier_c4bd3d"
                                     data-testid="tier"
                                     id="bank"
                                   >
                                     <div
-                                      class="item-container"
+                                      class="_item-container_c4bd3d"
                                       data-testid="voting-item-container"
                                       id="items"
                                     >
                                       <div
-                                        class="item"
+                                        class="_item_c4bd3d"
                                         data-testid="voting-item"
                                         draggable="true"
                                         id="item-1"
@@ -740,14 +738,14 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                           class="bp6-interactive bp6-card bp6-elevation-1"
                                         >
                                           <pre
-                                            class="bp6-code-block contestentry-entryid"
+                                            class="bp6-code-block _contestentry-entryid_c4bd3d"
                                           >
                                             1
                                           </pre>
                                         </div>
                                       </div>
                                       <div
-                                        class="item"
+                                        class="_item_c4bd3d"
                                         data-testid="voting-item"
                                         draggable="true"
                                         id="item-2"
@@ -756,7 +754,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
                                           class="bp6-interactive bp6-card bp6-elevation-1"
                                         >
                                           <pre
-                                            class="bp6-code-block contestentry-entryid"
+                                            class="bp6-code-block _contestentry-entryid_c4bd3d"
                                           >
                                             2
                                           </pre>
@@ -1522,7 +1520,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no testcases provided for this question.
@@ -1565,7 +1563,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no results to show.
@@ -2432,7 +2430,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with overdue assessment 
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no testcases provided for this question.
@@ -2475,7 +2473,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with overdue assessment 
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no results to show.
@@ -3338,7 +3336,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with programming questio
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no testcases provided for this question.
@@ -3381,7 +3379,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with programming questio
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no results to show.
@@ -4269,7 +4267,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace renders Grading tab correctly
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no testcases provided for this question.
@@ -4312,7 +4310,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace renders Grading tab correctly
                                 style="transform: translateY(0); transition: none;"
                               >
                                 <div
-                                  class="noResults"
+                                  class="_noResults_c4bd3d"
                                   data-testid="noResults"
                                 >
                                   There are no results to show.

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import classes from 'src/styles/Autograder.module.scss';
 import { expect, test } from 'vitest';
 
 import {
@@ -38,11 +39,11 @@ const mockPublicTestcases: Testcase[] = [
 });
 
 const publicTestcaseCardClasses = [
-  'AutograderCard correct',
-  'AutograderCard',
-  'AutograderCard correct',
-  'AutograderCard wrong',
-  'AutograderCard wrong',
+  `${classes['AutograderCard']} ${classes['correct']}`,
+  classes['AutograderCard'],
+  `${classes['AutograderCard']} ${classes['correct']}`,
+  `${classes['AutograderCard']} ${classes['wrong']}`,
+  `${classes['AutograderCard']} ${classes['wrong']}`,
 ];
 
 // The four opaque testcases have statuses: (none), correct, incorrect and error
@@ -57,7 +58,7 @@ const mockOpaqueTestcases: Testcase[] = [
 
 const opaqueTestcaseCardClasses = publicTestcaseCardClasses
   .slice(1)
-  .map(classes => `${classes} secret`);
+  .map(names => `${names} ${classes['secret']}`);
 
 // The five testcases have statuses: correct, (none), correct, incorrect and error
 const mockSecretTestcases: Testcase[] = [
@@ -70,17 +71,19 @@ const mockSecretTestcases: Testcase[] = [
   return { ...proto, type: TestcaseTypes.secret };
 });
 
-const secretTestcaseCardClasses = publicTestcaseCardClasses.map(classes => `${classes} secret`);
+const secretTestcaseCardClasses = publicTestcaseCardClasses.map(
+  names => `${names} ${classes['secret']}`,
+);
 
 const mockAutogradingResults: AutogradingResult[] =
   mockGradingAnswer[0].question.autogradingResults;
 
 const resultCardClasses = [
-  'ResultCard correct',
-  'ResultCard wrong',
-  'ResultCard wrong',
-  'ResultCard wrong',
-  'ResultCard wrong',
+  `${classes['ResultCard']} ${classes['correct']}`,
+  `${classes['ResultCard']} ${classes['wrong']}`,
+  `${classes['ResultCard']} ${classes['wrong']}`,
+  `${classes['ResultCard']} ${classes['wrong']}`,
+  `${classes['ResultCard']} ${classes['wrong']}`,
 ];
 
 test('Autograder renders placeholders correctly when testcases and results are empty', async () => {

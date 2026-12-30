@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { renderTreeJson } from 'src/commons/utils/TestUtils';
+import classes from 'src/styles/Autograder.module.scss';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 beforeEach(() => vi.clearAllMocks());
@@ -58,7 +59,9 @@ test('Entries are only saved when all entries are assigned a tier', async () => 
   await act(() => render(element));
 
   const contestCards = screen.getAllByTestId('voting-item');
-  const mockSContainer = screen.getAllByTestId('tier')[0].querySelector('.item-container')!;
+  const mockSContainer = screen
+    .getAllByTestId('tier')[0]
+    .querySelector(`.${classes['item-container']}`)!;
   expect(contestCards).toHaveLength(3);
 
   // simulate incomplete assignment of tiers
@@ -88,8 +91,8 @@ test('saved tiers and subsequent entry removals are rendered through React', () 
   const { container, rerender } = render(
     <SideContentContestVotingContainer {...mockProps} contestEntries={entries} />,
   );
-  const aTier = container.querySelector('#tier-a .item-container')!;
-  const sTier = container.querySelector('#tier-s .item-container')!;
+  const aTier = container.querySelector(`#tier-a .${classes['item-container']}`)!;
+  const sTier = container.querySelector(`#tier-s .${classes['item-container']}`)!;
   expect(aTier.querySelector('#item-1')).not.toBeNull();
   expect(sTier.querySelector('#item-2')).not.toBeNull();
   fireEvent.dragStart(container.querySelector('#item-3')!, {
@@ -118,7 +121,7 @@ test('read-only voting and external drops do not change scores', () => {
   fireEvent.dragStart(container.querySelector('#item-1')!, {
     dataTransfer: { effectAllowed: 'none' },
   });
-  fireEvent.drop(container.querySelector('#tier-s .item-container')!);
+  fireEvent.drop(container.querySelector(`#tier-s .${classes['item-container']}`)!);
   expect(container.querySelector('#items #item-1')).not.toBeNull();
   expect(mockedHandleSave).not.toHaveBeenCalled();
 });

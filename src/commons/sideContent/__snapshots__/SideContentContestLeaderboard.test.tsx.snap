@@ -3,7 +3,7 @@
 exports[`SideContentContestLeaderboard matches snapshot 1`] = `
 <DocumentFragment>
   <div
-    class="ContestLeaderboard"
+    class="_ContestLeaderboard_c4bd3d"
   >
     <button
       class="bp6-button bp6-minimal collapse-button"
@@ -43,10 +43,10 @@ exports[`SideContentContestLeaderboard matches snapshot 1`] = `
       >
         <div>
           <div
-            class="leaderboard-header"
+            class="_leaderboard-header_c4bd3d"
           >
             <div
-              class="header-entryid"
+              class="_header-entryid_c4bd3d"
             >
               Student Name
               <span
@@ -56,7 +56,7 @@ exports[`SideContentContestLeaderboard matches snapshot 1`] = `
               />
             </div>
             <div
-              class="header-entryrank"
+              class="_header-entryrank_c4bd3d"
             >
               Rank
               <span
@@ -66,7 +66,7 @@ exports[`SideContentContestLeaderboard matches snapshot 1`] = `
               />
             </div>
             <div
-              class="header-score"
+              class="_header-score_c4bd3d"
             >
               Calculated Score
               <span
@@ -77,24 +77,24 @@ exports[`SideContentContestLeaderboard matches snapshot 1`] = `
             </div>
           </div>
           <div
-            class="LeaderboardCard"
+            class="_LeaderboardCard_c4bd3d"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
               data-testid="SideContentLeaderboardCard"
             >
               <pre
-                class="bp6-code-block contestentry-entryid"
+                class="bp6-code-block _contestentry-entryid_c4bd3d"
               >
                 student_1
               </pre>
               <pre
-                class="bp6-code-block contestentry-rank"
+                class="bp6-code-block _contestentry-rank_c4bd3d"
               >
                 1
               </pre>
               <pre
-                class="bp6-code-block contestentry-score"
+                class="bp6-code-block _contestentry-score_c4bd3d"
                 data-testid="contestentry-score"
               >
                 100
@@ -102,24 +102,24 @@ exports[`SideContentContestLeaderboard matches snapshot 1`] = `
             </div>
           </div>
           <div
-            class="LeaderboardCard"
+            class="_LeaderboardCard_c4bd3d"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
               data-testid="SideContentLeaderboardCard"
             >
               <pre
-                class="bp6-code-block contestentry-entryid"
+                class="bp6-code-block _contestentry-entryid_c4bd3d"
               >
                 student_2
               </pre>
               <pre
-                class="bp6-code-block contestentry-rank"
+                class="bp6-code-block _contestentry-rank_c4bd3d"
               >
                 2
               </pre>
               <pre
-                class="bp6-code-block contestentry-score"
+                class="bp6-code-block _contestentry-score_c4bd3d"
                 data-testid="contestentry-score"
               >
                 90
@@ -127,24 +127,24 @@ exports[`SideContentContestLeaderboard matches snapshot 1`] = `
             </div>
           </div>
           <div
-            class="LeaderboardCard"
+            class="_LeaderboardCard_c4bd3d"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
               data-testid="SideContentLeaderboardCard"
             >
               <pre
-                class="bp6-code-block contestentry-entryid"
+                class="bp6-code-block _contestentry-entryid_c4bd3d"
               >
                 student_3
               </pre>
               <pre
-                class="bp6-code-block contestentry-rank"
+                class="bp6-code-block _contestentry-rank_c4bd3d"
               >
                 3
               </pre>
               <pre
-                class="bp6-code-block contestentry-score"
+                class="bp6-code-block _contestentry-score_c4bd3d"
                 data-testid="contestentry-score"
               >
                 80

@@ -1,6 +1,7 @@
 import { Button, Collapse, Icon, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useMemo, useState } from 'react';
+import classes from 'src/styles/Autograder.module.scss';
 
 import type { ContestEntry } from '../../assessment/AssessmentTypes';
 import { SideContentType } from '../SideContentTypes';
@@ -45,7 +46,7 @@ function SideContentContestLeaderboard(props: Props) {
   }, [leaderboardType]);
 
   const columnHeader = (colClass: string, colTitle: string) => (
-    <div className={colClass}>
+    <div className={classes[colClass]}>
       {colTitle}
       <Icon icon={IconNames.CARET_DOWN} />
     </div>
@@ -53,7 +54,7 @@ function SideContentContestLeaderboard(props: Props) {
 
   const contestEntryHeader = useMemo(() => {
     return (
-      <div className="leaderboard-header">
+      <div className={classes['leaderboard-header']}>
         {columnHeader('header-entryid', 'Student Name')}
         {columnHeader('header-entryrank', 'Rank')}
         {columnHeader(
@@ -82,7 +83,9 @@ function SideContentContestLeaderboard(props: Props) {
             />
           ))
         ) : (
-          <div className="noResults">There are no eligible contest leaderboard entries found.</div>
+          <div className={classes['noResults']}>
+            There are no eligible contest leaderboard entries found.
+          </div>
         )}
       </div>
     ),
@@ -90,7 +93,7 @@ function SideContentContestLeaderboard(props: Props) {
   );
 
   return (
-    <div className="ContestLeaderboard">
+    <div className={classes['ContestLeaderboard']}>
       <Button
         className="collapse-button"
         icon={showLeaderboard ? IconNames.CARET_DOWN : IconNames.CARET_RIGHT}

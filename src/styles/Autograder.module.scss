@@ -1,0 +1,379 @@
+@import '@blueprintjs/core/lib/scss/variables';
+@import 'codeColors';
+
+// Inside '.workspace' so that these outrank the side content's card styles.
+:global(.workspace) {
+  // The mobile workspace styles this one too.
+  :global(.Autograder),
+  .ContestEntryVoting,
+  .ContestLeaderboard {
+    min-width: 640px;
+
+    *:focus {
+      /* Disable blue border when an Autograder sub-element is in focus */
+      outline: none;
+    }
+
+    :global(.collapse-button) {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.2);
+
+      > :global(.#{$ns}-button-text) {
+        > span:not(:last-child) {
+          margin-right: 7px;
+        }
+
+        > span:not(:first-child) {
+          margin-left: 7px;
+        }
+      }
+    }
+
+    .testcases-header,
+    .results-header,
+    .leaderboard-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      text-align: center;
+      padding: 0.4rem 0.6rem;
+
+      :global(.#{$ns}-icon) {
+        margin-left: 4px;
+      }
+    }
+
+    .testcases-header {
+      .header-fn,
+      .header-actual {
+        width: 37.5%;
+      }
+
+      .header-expected {
+        width: 24%;
+      }
+    }
+
+    .results-header {
+      .header-data {
+        width: 37.5%;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: stretch;
+
+        .header-sn {
+          width: 20%;
+        }
+
+        .header-status {
+          width: 78.5%;
+        }
+      }
+
+      .header-expected {
+        width: 24%;
+      }
+
+      .header-actual {
+        width: 37.5%;
+      }
+    }
+
+    .tier {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      background-color: var(--cadet-color-1);
+    }
+
+    .hovered-tier {
+      border: 2px solid var(--cadet-color-5);
+    }
+
+    .tier h2 {
+      margin: 0;
+      padding: 0;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #000000;
+      font-size: 1rem;
+      font-weight: normal;
+    }
+
+    .item-container {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      min-height: 60px;
+      width: calc(100% - 60px);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    :global(#bank) .item-container {
+      min-height: auto;
+      width: 100%;
+    }
+
+    .item {
+      padding: 0;
+      margin-left: 20px;
+      min-width: 55px;
+      height: 60px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #ffffff;
+      cursor: move;
+      color: #000000;
+    }
+
+    .leaderboard-header {
+      .header-entryid {
+        width: 40%;
+      }
+
+      .header-entryrank {
+        width: 20%;
+      }
+
+      .header-score {
+        width: 40%;
+      }
+    }
+
+    pre {
+      color: $code-color-code;
+    }
+
+    .noResults {
+      padding-top: 0.4rem;
+      padding-bottom: 0.4rem;
+      text-align: center;
+    }
+  }
+
+  .AutograderCard,
+  .ResultCard,
+  .LeaderboardCard {
+    /* Wrapper container (Blueprint Card) for each testcase and autograder result */
+    :global(.#{$ns}-card) {
+      border-color: rgb(26, 37, 48);
+      border-style: solid;
+      border-width: 1px;
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: stretch;
+
+      /* HTML Pre component for rendering code blocks */
+      pre {
+        padding: 8px;
+        margin: 0;
+        overflow: visible;
+        overflow-wrap: break-word;
+        word-break: normal;
+        white-space: pre-line;
+        flex-grow: 0;
+        flex-shrink: 0;
+        /* Override justify applied to side-content (intended for text blocks) */
+        text-align: initial;
+      }
+    }
+
+    &.secret > :global(.#{$ns}-card) {
+      background-color: rgba(192, 192, 192, 0.2);
+    }
+
+    &.correct > :global(.#{$ns}-card) {
+      background-color: rgba(125, 255, 125, 0.2);
+    }
+
+    &.wrong {
+      > :global(.#{$ns}-card) {
+        background-color: rgba(255, 55, 55, 0.2);
+      }
+
+      pre.testcase-actual,
+      pre.result-actual {
+        color: $code-color-error;
+      }
+    }
+
+    &:not(:first-child) {
+      border-top-style: solid;
+      border-top-width: 1px;
+      border-color: #1a2530;
+    }
+  }
+
+  .item {
+    /* Nested Blueprint Card component for Contest Entry Card */
+    margin: 0;
+    :global(.#{$ns}-card) {
+      margin: 0;
+      border-radius: 0;
+      .contestentry-entryid {
+        margin: 0;
+        text-align: center;
+      }
+    }
+  }
+
+  .LeaderboardCard {
+    /* Nested Blueprint Card component for Contest Entry Card */
+    :global(.#{$ns}-card) {
+      .contestentry-entryid {
+        width: 40%;
+        text-align: center;
+      }
+
+      .contestentry-rank {
+        width: 20%;
+        text-align: center;
+      }
+
+      .contestentry-score {
+        width: 40%;
+        text-align: center;
+      }
+    }
+  }
+
+  .AutograderCard {
+    /* Nested Blueprint Card component (with onClick attached) */
+    :global(.#{$ns}-card) {
+      .testcase-placeholder {
+        width: 100%;
+        text-align: center;
+      }
+
+      .testcase-program,
+      .testcase-actual {
+        width: 37.5%;
+      }
+
+      .testcase-expected {
+        width: 24%;
+      }
+
+      /* Following two are styles for rendered WebGL elements (runes, curves) */
+      :global(.canvas-container) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Override canvas inline height and width */
+      canvas {
+        height: 12rem !important;
+        width: 12rem !important;
+      }
+    }
+
+    /* CSS animation styling for testcases when run */
+    @keyframes correct {
+      from {
+        background: rgba(125, 255, 125, 0.5);
+      }
+
+      to {
+        background: rgba(125, 255, 125, 0.2);
+      }
+    }
+
+    @keyframes wrong {
+      from {
+        background: rgba(255, 55, 55, 0.5);
+      }
+
+      to {
+        background: rgba(255, 55, 55, 0.2);
+      }
+    }
+
+    @keyframes private-revert {
+      to {
+        background: rgba(192, 192, 192, 0.2);
+      }
+    }
+
+    &.correct > :global(.#{$ns}-card) {
+      animation: 4s correct;
+    }
+
+    &.wrong > :global(.#{$ns}-card) {
+      animation: 4s wrong;
+    }
+
+    &.correct.secret > :global(.#{$ns}-card) {
+      animation:
+        4s correct,
+        4s private-revert 4s forwards;
+    }
+
+    &.wrong.secret > :global(.#{$ns}-card) {
+      animation:
+        4s wrong,
+        4s private-revert 4s forwards;
+    }
+  }
+
+  .ResultCard {
+    :global(.#{$ns}-card) {
+      .result-data {
+        width: 37.5%;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: stretch;
+
+        div {
+          /* Maintain style consistency with other Pre elements */
+          background: rgba(16, 22, 26, 0.3);
+          border-radius: 3px;
+          box-shadow: inset 0 0 0 1px rgba(16, 22, 26, 0.4);
+          box-sizing: border-box;
+          padding: 8px;
+          font-weight: bold;
+          text-align: center;
+          vertical-align: baseline;
+        }
+
+        .result-idx {
+          width: 20%;
+        }
+
+        .result-status {
+          width: 78.5%;
+        }
+      }
+
+      .result-expected {
+        width: 24%;
+      }
+
+      .result-actual {
+        width: 37.5%;
+      }
+    }
+  }
+}
+
+/* Tooltip content is rendered in a Blueprint Portal outside the main body */
+.autograder-help-tooltip {
+  max-width: 275px;
+
+  > p {
+    margin-bottom: 6px;
+  }
+
+  > p:last-child {
+    margin-bottom: 0;
+  }
+}

@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { assertType } from 'src/commons/utils/TypeHelper';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
+import classes from 'src/styles/Autograder.module.scss';
 import { describe, expect, test, vi } from 'vitest';
 
 import { mockAssessments } from '../mocks/AssessmentMocks';
@@ -108,7 +109,8 @@ const getMCQChooser = () => screen.queryByTestId('MCQChooser');
 const getQuestionNumberText = (curr: number, end: number) =>
   screen.queryByText(`Question ${curr} of ${end}`);
 const getGradingResultTab = (tree: HTMLElement) => tree.querySelector('.GradingResult');
-const getContestVotingTab = (tree: HTMLElement) => tree.querySelector('.ContestEntryVoting');
+const getContestVotingTab = (tree: HTMLElement) =>
+  tree.querySelector(`.${classes['ContestEntryVoting']}`);
 
 describe('AssessmentWorkspace', () => {
   test('AssessmentWorkspace page "loading" content renders correctly', async () => {

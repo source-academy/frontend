@@ -3,7 +3,7 @@
 exports[`SideContentContestVotingContainer matches snapshot 1`] = `
 <DocumentFragment>
   <div
-    class="ContestEntryVoting"
+    class="_ContestEntryVoting_c4bd3d"
   >
     <button
       class="bp6-button bp6-minimal collapse-button"
@@ -65,11 +65,9 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
         class="bp6-collapse-body"
         style="transform: translateY(0); transition: none;"
       >
-        <div
-          class="tier-list"
-        >
+        <div>
           <div
-            class="tier"
+            class="_tier_c4bd3d"
             data-testid="tier"
             id="tier-s"
           >
@@ -79,11 +77,11 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
               S
             </h2>
             <div
-              class="item-container"
+              class="_item-container_c4bd3d"
             />
           </div>
           <div
-            class="tier"
+            class="_tier_c4bd3d"
             data-testid="tier"
             id="tier-a"
           >
@@ -93,11 +91,11 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
               A
             </h2>
             <div
-              class="item-container"
+              class="_item-container_c4bd3d"
             />
           </div>
           <div
-            class="tier"
+            class="_tier_c4bd3d"
             data-testid="tier"
             id="tier-b"
           >
@@ -107,11 +105,11 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
               B
             </h2>
             <div
-              class="item-container"
+              class="_item-container_c4bd3d"
             />
           </div>
           <div
-            class="tier"
+            class="_tier_c4bd3d"
             data-testid="tier"
             id="tier-c"
           >
@@ -121,11 +119,11 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
               C
             </h2>
             <div
-              class="item-container"
+              class="_item-container_c4bd3d"
             />
           </div>
           <div
-            class="tier"
+            class="_tier_c4bd3d"
             data-testid="tier"
             id="tier-d"
           >
@@ -135,21 +133,21 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
               D
             </h2>
             <div
-              class="item-container"
+              class="_item-container_c4bd3d"
             />
           </div>
           <div
-            class="tier"
+            class="_tier_c4bd3d"
             data-testid="tier"
             id="bank"
           >
             <div
-              class="item-container"
+              class="_item-container_c4bd3d"
               data-testid="voting-item-container"
               id="items"
             >
               <div
-                class="item"
+                class="_item_c4bd3d"
                 data-testid="voting-item"
                 draggable="true"
                 id="item-1"
@@ -158,14 +156,14 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
                   class="bp6-interactive bp6-card bp6-elevation-1"
                 >
                   <pre
-                    class="bp6-code-block contestentry-entryid"
+                    class="bp6-code-block _contestentry-entryid_c4bd3d"
                   >
                     1
                   </pre>
                 </div>
               </div>
               <div
-                class="item"
+                class="_item_c4bd3d"
                 data-testid="voting-item"
                 draggable="true"
                 id="item-2"
@@ -174,14 +172,14 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
                   class="bp6-interactive bp6-card bp6-elevation-1"
                 >
                   <pre
-                    class="bp6-code-block contestentry-entryid"
+                    class="bp6-code-block _contestentry-entryid_c4bd3d"
                   >
                     2
                   </pre>
                 </div>
               </div>
               <div
-                class="item"
+                class="_item_c4bd3d"
                 data-testid="voting-item"
                 draggable="true"
                 id="item-3"
@@ -190,7 +188,7 @@ exports[`SideContentContestVotingContainer matches snapshot 1`] = `
                   class="bp6-interactive bp6-card bp6-elevation-1"
                 >
                   <pre
-                    class="bp6-code-block contestentry-entryid"
+                    class="bp6-code-block _contestentry-entryid_c4bd3d"
                   >
                     3
                   </pre>
