@@ -7,6 +7,7 @@ import { getNext, getPrev } from 'src/features/sicp/TableOfContentsHelper';
 import { TEXTBOOK_INDEX } from 'src/features/textbook/hooks/useTextbookSectionQuery';
 import { type Textbook, textbookContentUrl } from 'src/features/textbook/textbooks';
 import { queries } from 'src/queryKeys';
+import classes from 'src/styles/Sicp.module.scss';
 
 import TextbookIndexPage from '../../pages/sicp/subcomponents/textbookIndexPage/TextbookIndexPage';
 
@@ -28,10 +29,10 @@ function TextbookPage() {
   }
 
   return (
-    <div className="sicp-content">
+    <div className={classes['sicp-content']}>
       <Link id="begin" to="#begin" />
       {data}
-      <div className="sicp-navigation-buttons">
+      <div className={classes['sicp-navigation-buttons']}>
         {prev && <Button onClick={() => handleNavigation(prev)}>Previous</Button>}
         {next && <Button onClick={() => handleNavigation(next)}>Next</Button>}
       </div>

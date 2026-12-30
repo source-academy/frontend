@@ -1,5 +1,6 @@
 import { Button, Card, Collapse, Elevation } from '@blueprintjs/core';
 import { useState } from 'react';
+import classes from 'src/styles/Sicp.module.scss';
 
 import NoSolutionPlaceholder from './NoSolutionPlaceholder';
 
@@ -17,10 +18,10 @@ function SicpExercise(props: Props) {
   };
 
   return (
-    <Card className="sicp-exercise" interactive={false} elevation={Elevation.ONE}>
+    <Card className={classes['sicp-exercise']} interactive={false} elevation={Elevation.ONE}>
       <b>{props.title}</b>
       <div>{props.body}</div>
-      <div className="sicp-button-container">
+      <div className={classes['sicp-button-container']}>
         <Button onClick={onClick} size="large" className="sicp-show-solution-button">
           {isOpen ? 'Hide Solution' : 'Show Solution'}
         </Button>

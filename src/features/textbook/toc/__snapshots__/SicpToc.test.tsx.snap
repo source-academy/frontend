@@ -3,10 +3,10 @@
 exports[`Sicp toc renders correctly 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-toc"
+    class="_sicp-toc_102eb8"
   >
     <div
-      class="bp6-tree sicp-toc-tree"
+      class="bp6-tree _sicp-toc-tree_102eb8"
     >
       <ul
         class="bp6-tree-node-list bp6-tree-root"

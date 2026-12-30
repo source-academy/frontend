@@ -21,7 +21,7 @@ exports[`Parse epigraph > EPIGRAPH with all successful 1`] = `
   >
     Mock Text
     <div
-      class="sicp-attribution"
+      class="_sicp-attribution_102eb8"
     >
       -Author
       <i>
@@ -40,7 +40,7 @@ exports[`Parse epigraph > EPIGRAPH with author successful 1`] = `
   >
     Mock Text
     <div
-      class="sicp-attribution"
+      class="_sicp-attribution_102eb8"
     >
       -Author
     </div>
@@ -55,7 +55,7 @@ exports[`Parse epigraph > EPIGRAPH with date successful 1`] = `
   >
     Mock Text
     <div
-      class="sicp-attribution"
+      class="_sicp-attribution_102eb8"
     >
       -2021
     </div>
@@ -80,7 +80,7 @@ exports[`Parse epigraph > EPIGRAPH with title successful 1`] = `
   >
     Mock Text
     <div
-      class="sicp-attribution"
+      class="_sicp-attribution_102eb8"
     >
       -
       <i>
@@ -94,15 +94,15 @@ exports[`Parse epigraph > EPIGRAPH with title successful 1`] = `
 exports[`Parse exercise > EXERCISE with solution successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <div
-      class="sicp-exercise bp6-card bp6-elevation-1"
+      class="_sicp-exercise_102eb8 bp6-card bp6-elevation-1"
     >
       <b />
       <div />
       <div
-        class="sicp-button-container"
+        class="_sicp-button-container_102eb8"
       >
         <button
           class="bp6-button bp6-large sicp-show-solution-button"
@@ -131,10 +131,10 @@ exports[`Parse exercise > EXERCISE with solution successful 1`] = `
 exports[`Parse exercise > EXERCISE without solution successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <div
-      class="sicp-exercise bp6-card bp6-elevation-1"
+      class="_sicp-exercise_102eb8 bp6-card bp6-elevation-1"
     >
       <b>
         Title
@@ -143,7 +143,7 @@ exports[`Parse exercise > EXERCISE without solution successful 1`] = `
         Mock Text
       </div>
       <div
-        class="sicp-button-container"
+        class="_sicp-button-container_102eb8"
       >
         <button
           class="bp6-button bp6-large sicp-show-solution-button"
@@ -172,10 +172,10 @@ exports[`Parse exercise > EXERCISE without solution successful 1`] = `
 exports[`Parse figures > FIGURE with image and scale successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <a
-      class="sicp-anchor-link"
+      class="_sicp-anchor-link_102eb8"
       data-discover="true"
       href="/id"
       style="top: 36px;"
@@ -199,7 +199,7 @@ exports[`Parse figures > FIGURE with image and scale successful 1`] = `
       </span>
     </a>
     <div
-      class="sicp-figure"
+      class="_sicp-figure_102eb8"
     >
       <img
         alt="id"
@@ -207,7 +207,7 @@ exports[`Parse figures > FIGURE with image and scale successful 1`] = `
         width="50%"
       />
       <h5
-        class="sicp-caption"
+        class="_sicp-caption_102eb8"
       >
         nameMock Text
       </h5>
@@ -219,10 +219,10 @@ exports[`Parse figures > FIGURE with image and scale successful 1`] = `
 exports[`Parse figures > FIGURE with image successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <a
-      class="sicp-anchor-link"
+      class="_sicp-anchor-link_102eb8"
       data-discover="true"
       href="/id"
       style="top: 36px;"
@@ -246,7 +246,7 @@ exports[`Parse figures > FIGURE with image successful 1`] = `
       </span>
     </a>
     <div
-      class="sicp-figure"
+      class="_sicp-figure_102eb8"
     >
       <img
         alt="id"
@@ -254,7 +254,7 @@ exports[`Parse figures > FIGURE with image successful 1`] = `
         width="100%"
       />
       <h5
-        class="sicp-caption"
+        class="_sicp-caption_102eb8"
       >
         nameMock Text
       </h5>
@@ -266,10 +266,10 @@ exports[`Parse figures > FIGURE with image successful 1`] = `
 exports[`Parse figures > FIGURE with snippet successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <a
-      class="sicp-anchor-link"
+      class="_sicp-anchor-link_102eb8"
       data-discover="true"
       href="/id"
       style="top: 36px;"
@@ -293,13 +293,13 @@ exports[`Parse figures > FIGURE with snippet successful 1`] = `
       </span>
     </a>
     <div
-      class="sicp-figure"
+      class="_sicp-figure_102eb8"
     >
       <div>
         Code Snippet
       </div>
       <h5
-        class="sicp-caption"
+        class="_sicp-caption_102eb8"
       >
         nameMock Text
       </h5>
@@ -311,10 +311,10 @@ exports[`Parse figures > FIGURE with snippet successful 1`] = `
 exports[`Parse figures > FIGURE with table successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <a
-      class="sicp-anchor-link"
+      class="_sicp-anchor-link_102eb8"
       data-discover="true"
       href="/id"
       style="top: 36px;"
@@ -338,7 +338,7 @@ exports[`Parse figures > FIGURE with table successful 1`] = `
       </span>
     </a>
     <div
-      class="sicp-figure"
+      class="_sicp-figure_102eb8"
     >
       <table>
         <tbody>
@@ -361,7 +361,7 @@ exports[`Parse figures > FIGURE with table successful 1`] = `
         </tbody>
       </table>
       <h5
-        class="sicp-caption"
+        class="_sicp-caption_102eb8"
       >
         nameMock Text
       </h5>
@@ -374,7 +374,7 @@ exports[`Parse footnote > DISPLAYFOOTNOTE count is 1 successful 1`] = `
 <DocumentFragment>
   <hr />
   <div
-    class="sicp-footnote"
+    class="_sicp-footnote_102eb8"
   >
     <div />
     <a
@@ -390,7 +390,7 @@ exports[`Parse footnote > DISPLAYFOOTNOTE count is 1 successful 1`] = `
 exports[`Parse footnote > DISPLAYFOOTNOTE count is 2 successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-footnote"
+    class="_sicp-footnote_102eb8"
   >
     <div />
     <a
@@ -406,7 +406,7 @@ exports[`Parse footnote > DISPLAYFOOTNOTE count is 2 successful 1`] = `
 exports[`Parse heading > SUBHEADING  successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <h2
       class="bp6-heading"
@@ -420,7 +420,7 @@ exports[`Parse heading > SUBHEADING  successful 1`] = `
 exports[`Parse heading > SUBSUBHEADING  successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <h4
       class="bp6-heading"
@@ -650,7 +650,7 @@ exports[`Parse object > successful 1`] = `
 exports[`Parse reference > REFERENCE  successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-reference"
+    class="_sicp-reference_102eb8"
   >
     Mock Text
   </div>
@@ -831,7 +831,7 @@ exports[`Parse table > TABLE  successful 1`] = `
 exports[`Parse title > TITLE  successful 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-anchor-link-container"
+    class="_sicp-anchor-link-container_102eb8"
   >
     <h1
       class="bp6-heading"

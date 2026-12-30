@@ -1,3 +1,5 @@
+@import '@blueprintjs/core/lib/scss/variables';
+
 $sicp-text-color: #333333;
 $sicp-background-color: #ffffff;
 
@@ -19,7 +21,7 @@ $sicp-content-lr-padding: 6em;
   font-size: 16pt;
   line-height: 2;
 
-  .#{$ns}-non-ideal-state {
+  :global(.#{$ns}-non-ideal-state) {
     font-size: 13pt;
   }
 
@@ -27,13 +29,13 @@ $sicp-content-lr-padding: 6em;
     overflow-x: scroll;
   }
 
-  .#{$ns}-code {
+  :global(.#{$ns}-code) {
     color: $sicp-text-color;
     background-color: inherit;
     box-shadow: none;
   }
 
-  .#{$ns}-code-block {
+  :global(.#{$ns}-code-block) {
     font-size: 14pt;
     padding-inline: 0;
     box-shadow: none;
@@ -41,7 +43,7 @@ $sicp-content-lr-padding: 6em;
     background-color: inherit;
   }
 
-  .katex {
+  :global(.katex) {
     font-size: 15pt;
   }
 
@@ -93,13 +95,13 @@ $sicp-content-lr-padding: 6em;
       flex-flow: row nowrap;
       justify-content: space-between;
 
-      .#{$ns}-button {
-        background-color: $cadet-color-3;
+      :global(.#{$ns}-button) {
+        background-color: var(--cadet-color-3);
         width: 80px;
         padding: 10px 15px;
 
         &:hover {
-          background-color: $cadet-color-1;
+          background-color: var(--cadet-color-1);
         }
       }
     }
@@ -113,7 +115,7 @@ $sicp-content-lr-padding: 6em;
     }
   }
 
-  .#{$ns}-heading {
+  :global(.#{$ns}-heading) {
     color: $sicp-text-color;
   }
 
@@ -205,15 +207,15 @@ $sicp-content-lr-padding: 6em;
       flex-flow: column nowrap;
       align-items: center;
 
-      > .ControlBar {
+      > :global(.ControlBar) {
         display: flex;
-        background-color: $cadet-color-1;
+        background-color: var(--cadet-color-1);
         color: white;
         padding: 5px;
         width: $sicp-code-snippet-width;
         max-width: $sicp-code-snippet-max-width;
 
-        .ControlBar_flow {
+        :global(.ControlBar_flow) {
           flex-grow: 1;
         }
 
@@ -234,7 +236,7 @@ $sicp-content-lr-padding: 6em;
         height: 100%;
 
         // editor workspace
-        .workspace {
+        :global(.workspace) {
           color: white;
           overflow-y: auto;
         }
@@ -291,7 +293,7 @@ $sicp-content-lr-padding: 6em;
       flex-direction: column;
       align-items: flex-end;
 
-      > .#{$ns}-button {
+      > :global(.#{$ns}-button) {
         margin: 5px;
       }
     }
@@ -307,16 +309,16 @@ $sicp-content-lr-padding: 6em;
   overflow-y: auto;
   text-align: left;
 
-  .#{$ns}-tree-node-content {
+  :global(.#{$ns}-tree-node-content) {
     height: fit-content;
   }
 
-  .#{$ns}-tree-node-label {
+  :global(.#{$ns}-tree-node-label) {
     white-space: normal;
     text-overflow: clip;
   }
 
-  .#{$ns}-tree-node-caret {
+  :global(.#{$ns}-tree-node-caret) {
     color: #777777 !important;
     scale: 1.25;
 
@@ -333,7 +335,7 @@ $sicp-content-lr-padding: 6em;
     color: $sicp-text-color;
     font-size: larger;
 
-    .#{$ns}-tree-node-content {
+    :global(.#{$ns}-tree-node-content) {
       padding-block: 8px;
     }
 
