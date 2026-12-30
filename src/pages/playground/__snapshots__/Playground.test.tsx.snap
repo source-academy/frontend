@@ -263,7 +263,7 @@ exports[`Playground tests > Playground renders correctly 1`] = `
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
         >
           <div
-            class="sidebar-container"
+            class="_container_922652"
           />
           <div />
         </div>
@@ -1237,7 +1237,7 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
         >
           <div
-            class="sidebar-container"
+            class="_container_922652"
           />
           <div />
         </div>
