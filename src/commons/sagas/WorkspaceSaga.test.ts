@@ -2,7 +2,7 @@ import { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
-import { call, cancel, delay, fork } from 'redux-saga/effects';
+import { call, cancel, delay, fork, put } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
 import type { Matcher } from 'redux-saga-test-plan/matchers';
 import * as matchers from 'redux-saga-test-plan/matchers';
@@ -44,7 +44,7 @@ import {
 import { getEvaluatorDefinitionSaga } from './LanguageDirectorySaga';
 import { getVersionHistory, updateVersionName } from './RequestsSaga';
 import workspaceSaga from './WorkspaceSaga';
-import { evalCodeConductorSaga } from './WorkspaceSaga/helpers/evalCode';
+import { evalCodeConductorSaga, flushReplOutput } from './WorkspaceSaga/helpers/evalCode';
 import { evalEditorSaga } from './WorkspaceSaga/helpers/evalEditor';
 import { runTestCase, runTestCaseConductor } from './WorkspaceSaga/helpers/runTestCase';
 import { watchSavingStatus } from './WorkspaceSaga/helpers/versionHistory';
@@ -375,6 +375,91 @@ function makeFakeConductor(
 }
 
 describe('EVAL_REPL session persistence under Conductor', () => {
+  test.each([
+    ['clearing the REPL drops the held lines', WorkspaceActions.clearReplOutput, []],
+    ['showing a REPL line flushes the held lines first', null, [['a']]],
+  ])('%s', async (_, clear, expected) => {
+    const location: WorkspaceLocation = 'playground';
+    const fake = makeFakeConductor({ hold: true });
+    const shown: string[][] = [];
+
+    function* run(): SagaIterator {
+      yield fork(
+        evalCodeConductorSaga,
+        { '/code.js': 'x' },
+        '/code.js',
+        location,
+        WorkspaceActions.evalEditor.type,
+      );
+      while (fake.hostPlugin.startEvaluator.mock.calls.length === 0) {
+        yield delay(1);
+      }
+      fake.hostPlugin.receiveOutput('a');
+      if (clear) {
+        yield put(clear(location));
+      } else {
+        yield* flushReplOutput(location);
+      }
+      // Longer than the time for which lines are held.
+      yield delay(100);
+      yield put(actions.beginInterruptExecution(location));
+    }
+
+    await expectSaga(run)
+      .withState(generateDefaultState(location))
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), fake],
+        [matchers.spawn.fn(preloadConductorEvaluatorSaga), undefined],
+        {
+          put(effect, next) {
+            if (InterpreterActions.handleConsoleLog.match(effect.action)) {
+              shown.push(effect.action.payload.logString);
+            }
+            return next();
+          },
+        },
+      ])
+      .silentRun(1000);
+
+    expect(shown).toEqual(expected);
+  });
+
+  test('output lines that arrive together are added in one action, before what follows them', async () => {
+    const fake = makeFakeConductor({
+      events: [{ output: 'a' }, { output: 'b' }, { result: 1 }, { output: 'c' }, { output: 'd' }],
+    });
+    const location: WorkspaceLocation = 'playground';
+
+    const { effects } = await expectSaga(
+      evalCodeConductorSaga,
+      { '/code.js': 'x' },
+      '/code.js',
+      location,
+      WorkspaceActions.evalEditor.type,
+    )
+      .withState(generateDefaultState(location))
+      .provide([
+        [matchers.call.fn(getEvaluatorDefinitionSaga), { path: 'fake-evaluator-path' }],
+        [matchers.call.fn(getPreparedConductorSaga), fake],
+        [matchers.spawn.fn(preloadConductorEvaluatorSaga), undefined],
+      ])
+      .silentRun();
+
+    const shown = (effects.put ?? [])
+      .map(effect => effect.payload.action)
+      .filter(
+        action =>
+          InterpreterActions.handleConsoleLog.match(action) ||
+          InterpreterActions.appendInterpreterResult.match(action),
+      );
+    expect(shown).toEqual([
+      InterpreterActions.handleConsoleLog(location, 'a', 'b'),
+      InterpreterActions.appendInterpreterResult(1, location),
+      InterpreterActions.handleConsoleLog(location, 'c', 'd'),
+    ]);
+  });
+
   const workspaceLocation: WorkspaceLocation = 'playground';
 
   test('a REPL chunk after a Run reuses the live session instead of requesting a new conductor', async () => {
@@ -627,7 +712,7 @@ describe('Conductor delivery under protocol 1', () => {
           put(effect, next) {
             const { type, payload } = effect.action;
             if (type === InterpreterActions.handleConsoleLog.type) {
-              seen.push(`output ${payload.logString.join(' ')}`);
+              seen.push(...payload.logString.map((line: string) => `output ${line}`));
             } else if (type === InterpreterActions.appendInterpreterResult.type) {
               seen.push(`result ${payload.value}`);
             } else if (type === InterpreterActions.appendInterpreterError.type) {

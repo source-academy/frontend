@@ -24,7 +24,7 @@ import {
 import WorkspaceActions from '../../workspace/WorkspaceActions';
 import { getPreparedConductorSaga } from '../helpers/conductorEvaluatorCache';
 import { selectWorkspace } from '../SafeEffects';
-import { evalCodeConductorSaga } from './helpers/evalCode';
+import { evalCodeConductorSaga, flushReplOutput } from './helpers/evalCode';
 import { evalEditorSaga } from './helpers/evalEditor';
 import { runTestCase } from './helpers/runTestCase';
 import {
@@ -199,6 +199,7 @@ const WorkspaceSaga = combineSagaHandlers({
     const { replValue: code } = yield* selectWorkspace(workspaceLocation);
 
     yield put(actions.clearReplInput(workspaceLocation));
+    yield* flushReplOutput(workspaceLocation);
     yield put(actions.sendReplInputToOutput(code, workspaceLocation));
 
     const remoteExecutionSession: DeviceSession | undefined = yield select(
