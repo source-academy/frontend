@@ -65,6 +65,7 @@ import { QuestionTypes } from '../assessment/AssessmentTypes';
 import type { Notification } from '../notifications/NotificationTypes';
 import { castLibrary } from '../utils/CastBackend';
 import Constants from '../utils/Constants';
+import { HTTP_STATUS } from '../utils/httpStatus';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import { request, type RequestMethod } from '../utils/RequestHelper';
 
@@ -1071,6 +1072,7 @@ export const getGrading = async (
           [],
         selectedIndices: aiComments?.selectedIndices || [],
         selectedEdits,
+        responseRevision: aiComments?.responseRevision ?? undefined,
       },
       prompts: gradingQuestion.prompts,
     } as GradingQuestion;
@@ -1601,11 +1603,17 @@ export const removeAssessmentConfig = async (
 export const postGenerateComments = async (
   tokens: Tokens,
   answer_id: number,
-): Promise<{ comments: string[] } | null> => {
+): Promise<{ comments: string[]; responseRevision?: string } | null> => {
   const resp = await request(`${courseId()}/admin/generate-comments/${answer_id}`, 'POST', {
     ...tokens,
     body: {},
   });
+  // `request` leaves reporting a conflict to its caller
+  if (resp?.status === HTTP_STATUS.CONFLICT) {
+    const message = (await resp.text()).trim();
+    showWarningMessage(message || 'Could not generate comments due to a conflict.');
+    return null;
+  }
   if (!resp || !resp.ok) {
     return null;
   }

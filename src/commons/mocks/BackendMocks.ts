@@ -282,6 +282,7 @@ export function* mockBackendSaga(): SagaIterator {
                     comments: gradingQuestion.ai_comments?.comments ?? [],
                     selectedIndices: aiComments.selectedIndices,
                     selectedEdits: aiComments.edits,
+                    responseRevision: gradingQuestion.ai_comments?.responseRevision,
                   },
                 }
               : {}),

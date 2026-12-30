@@ -159,6 +159,7 @@ export type GradingQuestion = {
     comments: string[];
     selectedIndices: number[];
     selectedEdits: Record<number, string>;
+    responseRevision?: string;
   };
   prompts: LLMPrompt[];
 };

@@ -82,6 +82,8 @@ export type SessionState = {
 export type GradingAiCommentsPayload = {
   selectedIndices: number[];
   edits: Record<number, string>;
+  /** The generated response the selection was made on; the backend rejects a stale one */
+  responseRevision?: string;
 };
 
 export type Tokens = {

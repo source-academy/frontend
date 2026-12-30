@@ -180,4 +180,22 @@ describe('LLMStatsDialog', () => {
     expect(screen.getByText('1,200')).toBeInTheDocument();
     expect(screen.getByText('Failed to load feedback for this assessment.')).toBeInTheDocument();
   });
+
+  test('displays a fallback author label when feedback comes from a deleted user', async () => {
+    mocks.getLLMFeedback.mockResolvedValue([
+      {
+        id: 7,
+        rating: 4,
+        body: 'Helpful suggestions',
+        user_name: null,
+        question_id: null,
+        inserted_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+
+    renderDialog();
+
+    expect(await screen.findByText('Helpful suggestions')).toBeInTheDocument();
+    expect(screen.getByText('Deleted user')).toBeInTheDocument();
+  });
 });

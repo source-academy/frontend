@@ -522,6 +522,10 @@ function* sendGrade(
         : yield call(postGrading, submissionId, questionId, xpAdjustment, tokens, comments);
     if (!resp || !resp.ok) {
       yield handleResponseError(resp);
+      if (resp?.status === HTTP_STATUS.CONFLICT) {
+        // The comments were regenerated elsewhere, so load the current ones for review
+        yield put(actions.fetchGrading(submissionId));
+      }
       return false;
     }
 
@@ -549,6 +553,7 @@ function* sendGrade(
                     comments: gradingQuestion.ai_comments?.comments ?? [],
                     selectedIndices: aiComments.selectedIndices,
                     selectedEdits: aiComments.edits,
+                    responseRevision: gradingQuestion.ai_comments?.responseRevision,
                   },
                 }
               : {}),

@@ -7,7 +7,7 @@ export type FeedbackEntry = {
   id: number;
   rating: number | null;
   body: string;
-  user_name: string;
+  user_name: string | null;
   question_id: number | null;
   inserted_at: string;
 };
@@ -39,7 +39,7 @@ function FeedbackList({ feedback, loading, emptyMessage, getTaskLabel }: Props) 
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontWeight: 'bold' }}>{f.user_name}</span>
+              <span style={{ fontWeight: 'bold' }}>{f.user_name ?? 'Deleted user'}</span>
               {f.question_id !== null && (
                 <Tag minimal intent={Intent.PRIMARY} style={{ fontSize: '10px' }}>
                   {getTaskLabel ? getTaskLabel(f.question_id) : `Task ${f.question_id}`}

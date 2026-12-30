@@ -69,6 +69,7 @@ type Props = {
     comments: string[];
     selectedIndices: number[];
     selectedEdits: Record<number, string>;
+    responseRevision?: string;
   };
 };
 
@@ -137,6 +138,7 @@ const getInitialAiState = (aiComments: Props['ai_comments']) => {
     suggestions,
     selectedComments,
     selectionKey: buildSelectionKey(selectedComments, suggestions),
+    responseRevision: aiComments?.responseRevision,
   };
 };
 
@@ -186,6 +188,7 @@ function GradingEditor(props: Props) {
   const [selectedComments, setSelectedComments] = useState<SelectedComment[]>(
     initialAiState.selectedComments,
   );
+  const [responseRevision, setResponseRevision] = useState(initialAiState.responseRevision);
   const persistedSelectionKey = useMemo(
     () => getInitialAiState(props.ai_comments).selectionKey,
     [props.ai_comments],
@@ -195,6 +198,25 @@ function GradingEditor(props: Props) {
   //If generate comments button has been pressed
   const [hasGenerated, setHasGenerated] = useState<boolean>(suggestions.length > 0);
 
+  const applyAiState = (aiState: ReturnType<typeof getInitialAiState>) => {
+    setSuggestions(aiState.suggestions);
+    // Lock the button if we already have comments for this submission
+    setHasGenerated(aiState.suggestions.length > 0);
+    setSelectedComments(aiState.selectedComments);
+    setResponseRevision(aiState.responseRevision);
+  };
+
+  // A selection only applies to the response it was made on, so when the stored response is
+  // replaced, show the new one. The XP and comments being edited are kept.
+  const storedRevision = props.ai_comments?.responseRevision;
+  const [lastStoredRevision, setLastStoredRevision] = useState(storedRevision);
+  if (storedRevision !== lastStoredRevision) {
+    setLastStoredRevision(storedRevision);
+    if (storedRevision !== responseRevision) {
+      applyAiState(getInitialAiState(props.ai_comments));
+    }
+  }
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
@@ -203,14 +225,10 @@ function GradingEditor(props: Props) {
   }, []);
 
   const resetEditorState = () => {
-    const aiState = getInitialAiState(props.ai_comments);
     setXpAdjustmentInput(props.xpAdjustment.toString());
     setSelectedTab('write');
     setUserText(props.comments);
-    setSuggestions(aiState.suggestions);
-    // Lock the button if we already have comments for this submission
-    setHasGenerated(aiState.suggestions.length > 0);
-    setSelectedComments(aiState.selectedComments);
+    applyAiState(getInitialAiState(props.ai_comments));
   };
 
   useEffect(() => {
@@ -233,7 +251,11 @@ function GradingEditor(props: Props) {
     return tokens;
   };
 
-  const syncAiCommentsToStore = (selected: SelectedComment[], sourceSuggestions: string[]) => {
+  const syncAiCommentsToStore = (
+    selected: SelectedComment[],
+    sourceSuggestions: string[],
+    newResponseRevision: string | undefined,
+  ) => {
     const latestGrading = store.getState().session.gradings[props.submissionId];
     if (!latestGrading) {
       return;
@@ -251,6 +273,7 @@ function GradingEditor(props: Props) {
           comments: sourceSuggestions,
           selectedIndices,
           selectedEdits: changedEdits,
+          responseRevision: newResponseRevision,
         },
       };
     });
@@ -334,6 +357,11 @@ function GradingEditor(props: Props) {
     const currentSelectionKey = buildSelectionKey(selectedComments, suggestions);
     let aiCommentsPayload: GradingAiCommentsPayload | undefined;
     if (props.is_llm && suggestions.length > 0 && currentSelectionKey !== persistedSelectionKey) {
+      if (selectedComments.some(comment => comment.text.trim() === '')) {
+        showWarningMessage('Selected AI comments cannot be empty.');
+        return;
+      }
+
       const { selectedIndices, changedEdits } = buildSelectionPayload(
         selectedComments,
         suggestions,
@@ -341,6 +369,7 @@ function GradingEditor(props: Props) {
       aiCommentsPayload = {
         selectedIndices,
         edits: changedEdits,
+        responseRevision,
       };
     }
 
@@ -481,11 +510,12 @@ function GradingEditor(props: Props) {
       const resp = await postGenerateComments(getLatestTokens(), props.answer_id);
 
       if (resp && resp.comments) {
-        syncAiCommentsToStore([], resp.comments);
+        syncAiCommentsToStore([], resp.comments, resp.responseRevision);
         if (isMountedRef.current) {
           setSuggestions(resp.comments);
           setHasGenerated(true);
           setSelectedComments([]);
+          setResponseRevision(resp.responseRevision);
         }
 
         showSuccessMessage(force ? 'Comments re-generated!' : 'Comments generated!');

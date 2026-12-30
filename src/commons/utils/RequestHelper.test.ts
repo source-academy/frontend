@@ -64,6 +64,11 @@ const NON_UNAUTHORIZED_401_ERROR_RESP: MockResponse = {
   status: 400,
   statusText: 'Bad Request',
 };
+const CONFLICT_409_RESP: MockResponse = {
+  ok: false,
+  status: 409,
+  statusText: 'Conflict',
+};
 
 const apiPath = 'api_path';
 const fullApiUrl = `${Constants.backendUrl}/v2/${apiPath}`;
@@ -205,6 +210,20 @@ describe('request', () => {
     expect(showWarningMessageSpy).not.toBeCalled();
     expectStoreToDispatchLogout(false);
     expect(resp).toEqual(OK_RESP);
+  });
+
+  test('401 unauthorized -> refresh token flow succeeds -> 409 conflict response -> returns response without warning', async () => {
+    mock401ErrorResponseOnce();
+    mockRefreshTokens(true);
+    fetchMock.mockImplementationOnce(() => Promise.resolve(CONFLICT_409_RESP));
+    const resp = await makeRequest();
+
+    expectRefreshTokensToBeCalled(true);
+    expectStoreToDispatchRefreshedTokens(true);
+    expectRefreshFlowFetchesToBeCalledWithCorrectParams();
+    expect(showWarningMessageSpy).not.toBeCalled();
+    expectStoreToDispatchLogout(false);
+    expect(resp).toEqual(CONFLICT_409_RESP);
   });
 
   test('401 unauthorized -> refresh token flow succeeds -> non-401 unauthorized error response -> shows warning and returns null', async () => {

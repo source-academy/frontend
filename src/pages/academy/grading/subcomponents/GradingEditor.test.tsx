@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import GradingEditor from './GradingEditor';
 
 const mocks = vi.hoisted(() => ({
+  getGrading: vi.fn(),
   postGenerateComments: vi.fn(),
   postGrading: vi.fn(),
   showSimpleConfirmDialog: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('src/commons/navigation/NavigationPrompt', () => ({
 }));
 vi.mock('src/commons/sagas/RequestsSaga', async importOriginal => ({
   ...(await importOriginal<typeof import('src/commons/sagas/RequestsSaga')>()),
+  getGrading: mocks.getGrading,
   postGenerateComments: mocks.postGenerateComments,
   postGrading: mocks.postGrading,
 }));
@@ -223,6 +225,7 @@ function renderWorkspaceHarness(grading: GradingQuery = makeGradingQuery()) {
 
 describe('GradingEditor atomic single-request save and question switching', () => {
   beforeEach(() => {
+    mocks.getGrading.mockReset();
     mocks.postGenerateComments.mockReset();
     mocks.postGrading.mockReset().mockResolvedValue({ ok: true });
     mocks.showSimpleConfirmDialog.mockReset().mockResolvedValue(true);
@@ -436,6 +439,88 @@ describe('GradingEditor atomic single-request save and question switching', () =
     }
   });
 
+  test('sends the revision of the response that the selection was made on', async () => {
+    const grading = makeGradingQuery();
+    grading.answers[0].ai_comments!.responseRevision = 'rev-1';
+    mocks.postGenerateComments.mockResolvedValueOnce({
+      comments: ['Regen 1', 'Regen 2'],
+      responseRevision: 'rev-2',
+    });
+
+    const harness = renderWorkspaceHarness(grading);
+    try {
+      for (const expected of [
+        { selectedIndices: [0, 1], edits: {}, responseRevision: 'rev-1' },
+        { selectedIndices: [0], edits: {}, responseRevision: 'rev-1' },
+      ]) {
+        mocks.postGrading.mockClear();
+        fireEvent.click(screen.getAllByRole('checkbox')[1]);
+        fireEvent.click(screen.getByText('Save Changes'));
+        await vi.waitFor(() => {
+          expect(screen.getByTestId('navigation-prompt')).toHaveAttribute('data-when', 'false');
+        });
+        expect(mocks.postGrading.mock.lastCall?.[5]).toEqual(expected);
+      }
+
+      fireEvent.click(screen.getByText('Re-generate Comments'));
+      await screen.findByText('Regen 1');
+      fireEvent.click(screen.getAllByRole('checkbox')[1]);
+      fireEvent.click(screen.getByText('Save Changes'));
+      await vi.waitFor(() => expect(mocks.postGrading).toHaveBeenCalledTimes(2));
+      expect(mocks.postGrading.mock.lastCall?.[5]).toEqual({
+        selectedIndices: [1],
+        edits: {},
+        responseRevision: 'rev-2',
+      });
+    } finally {
+      harness.cleanup();
+    }
+  });
+
+  test('shows the current comments and keeps the draft when the save is rejected as stale', async () => {
+    const grading = makeGradingQuery();
+    grading.answers[0].ai_comments!.responseRevision = 'rev-1';
+    const current = makeGradingQuery();
+    current.answers[0].ai_comments = {
+      comments: ['Newer A', 'Newer B'],
+      selectedIndices: [],
+      selectedEdits: {},
+      responseRevision: 'rev-2',
+    };
+    mocks.getGrading.mockResolvedValue(current);
+    mocks.postGrading.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      text: async () => 'AI comments have been regenerated.',
+    });
+
+    const harness = renderWorkspaceHarness(grading);
+    try {
+      const xpInput = screen.getByRole('spinbutton');
+      fireEvent.change(xpInput, { target: { value: '25' } });
+      fireEvent.click(screen.getAllByRole('checkbox')[1]);
+      fireEvent.click(screen.getByText('Save Changes'));
+
+      await screen.findByText('Newer A');
+      expect(mocks.showWarningMessage).toHaveBeenCalledWith('AI comments have been regenerated.');
+      expect(screen.queryByText('Comment A')).toBeNull();
+      screen.getAllByRole('checkbox').forEach(box => expect(box).not.toBeChecked());
+      expect(xpInput).toHaveValue('25');
+
+      fireEvent.click(screen.getAllByRole('checkbox')[1]);
+      fireEvent.click(screen.getByText('Save Changes'));
+      await vi.waitFor(() => expect(mocks.postGrading).toHaveBeenCalledTimes(2));
+      expect(mocks.postGrading.mock.lastCall?.[2]).toBe(25);
+      expect(mocks.postGrading.mock.lastCall?.[5]).toEqual({
+        selectedIndices: [1],
+        edits: {},
+        responseRevision: 'rev-2',
+      });
+    } finally {
+      harness.cleanup();
+    }
+  });
+
   test('disables save and discard controls while comments are re-generating', async () => {
     const generateDeferred = createDeferred<{ comments: string[] }>();
     mocks.postGenerateComments.mockReturnValueOnce(generateDeferred.promise);
@@ -508,6 +593,22 @@ describe('GradingEditor atomic single-request save and question switching', () =
       const secondTextarea = screen.getByLabelText('AI comment 2');
       expect(firstTextarea.style.outline).not.toBe('none');
       expect(secondTextarea.style.outline).not.toBe('none');
+    } finally {
+      harness.cleanup();
+    }
+  });
+
+  test('warns and blocks saving when a selected AI comment is edited to blank text', () => {
+    const harness = renderWorkspaceHarness();
+    try {
+      const firstTextarea = screen.getByLabelText('AI comment 1');
+      fireEvent.change(firstTextarea, { target: { value: '   ' } });
+      fireEvent.click(screen.getByText('Save Changes'));
+
+      expect(mocks.showWarningMessage).toHaveBeenCalledWith(
+        'Selected AI comments cannot be empty.',
+      );
+      expect(mocks.postGrading).not.toHaveBeenCalled();
     } finally {
       harness.cleanup();
     }
