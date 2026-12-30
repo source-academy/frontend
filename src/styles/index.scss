@@ -11,6 +11,7 @@
 @import '~react-mde/lib/styles/css/react-mde-toolbar.css';
 @import '~react-mde/lib/styles/css/react-mde-editor.css';
 @import '~react-mde/lib/styles/css/react-mde.css';
+@import '~react-simple-keyboard/build/css/index.css';
 
 @import '../../node_modules/@blueprintjs/core/lib/scss/variables';
 @import 'global';
@@ -21,7 +22,6 @@
 @import 'achievementdashboard';
 @import 'application';
 @import 'commons';
-@import 'mobileworkspace';
 @import 'sicp';
 @import 'typeWarnings';
 @import 'variableHighlighting';

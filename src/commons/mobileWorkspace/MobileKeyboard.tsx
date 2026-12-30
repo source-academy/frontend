@@ -2,6 +2,7 @@ import { Ace } from 'ace-builds';
 import { useRef, useState } from 'react';
 import Draggable, { type DraggableEvent, type DraggableEventHandler } from 'react-draggable';
 import Keyboard from 'react-simple-keyboard';
+import classes from 'src/styles/MobileWorkspace.module.scss';
 
 import {
   executeMobileKeyboardAction,
@@ -147,18 +148,22 @@ function MobileKeyboard(props: Props) {
       bounds={{ top: -200, left: 0, right: 0, bottom: +200 }}
       onDrag={onDrag}
     >
-      <div ref={nodeRef} className="mobile-floating-keyboard" id="mobile-floating-toggle">
+      <div
+        ref={nodeRef}
+        className={classes['mobile-floating-keyboard']}
+        id="mobile-floating-toggle"
+      >
         <button
-          className="mobile-floating-toggle"
+          className={classes['mobile-floating-toggle']}
           onClick={handleHiding}
           onMouseDown={handlePreventDefault}
         >
           {buttonContent}
         </button>
 
-        <div className="mobile-keyboard-toggle-container" id="mobile-keyboard-toggle">
+        <div className={classes['mobile-keyboard-toggle-container']} id="mobile-keyboard-toggle">
           <div
-            className="mobile-keyboard-container"
+            className={classes['mobile-keyboard-container']}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onTouchCancel={clearPendingKeyPress}

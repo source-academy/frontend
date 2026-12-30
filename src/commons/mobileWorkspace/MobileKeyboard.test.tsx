@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import type { Ace } from 'ace-builds';
+import classes from 'src/styles/MobileWorkspace.module.scss';
 import { describe, expect, test, vi } from 'vitest';
 
 import MobileKeyboard from './MobileKeyboard';
@@ -60,7 +61,9 @@ describe('MobileKeyboard', () => {
     const { container } = render(
       <MobileKeyboard targetKeyboardInput={editor as unknown as Ace.Editor} />,
     );
-    const keyboardContainer = container.querySelector('.mobile-keyboard-container') as HTMLElement;
+    const keyboardContainer = container.querySelector(
+      `.${classes['mobile-keyboard-container']}`,
+    ) as HTMLElement;
     const undoButton = container.querySelector('[data-skbtn="{undo}"]') as HTMLElement;
 
     dispatchTap(keyboardContainer, undoButton, 100, 150);
@@ -82,7 +85,9 @@ describe('MobileKeyboard', () => {
     const { container } = render(
       <MobileKeyboard targetKeyboardInput={editor as unknown as Ace.Editor} />,
     );
-    const keyboardContainer = container.querySelector('.mobile-keyboard-container') as HTMLElement;
+    const keyboardContainer = container.querySelector(
+      `.${classes['mobile-keyboard-container']}`,
+    ) as HTMLElement;
     const undoButton = container.querySelector('[data-skbtn="{undo}"]') as HTMLElement;
 
     fireEvent.touchStart(keyboardContainer, {
