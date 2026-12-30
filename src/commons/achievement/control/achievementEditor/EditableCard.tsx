@@ -3,6 +3,7 @@ import { IconNames } from '@blueprintjs/icons';
 import { cloneDeep } from 'lodash-es';
 import { useContext, useMemo, useReducer, useState } from 'react';
 import { useAchievementDraftActions } from 'src/features/achievement/AchievementDraftContext';
+import classes from 'src/styles/AchievementControl.module.scss';
 
 import { AchievementContext } from '../../../../features/achievement/AchievementConstants';
 import type {
@@ -196,12 +197,12 @@ function EditableCard({ uuid, isNewAchievement, releaseUuid, removeCard }: Props
 
   return (
     <li
-      className="editable-card"
+      className={classes['editable-card']}
       style={{
         background: `url(${cardBackground}) center/cover`,
       }}
     >
-      <div className="action-button">
+      <div className={classes['action-button']}>
         {isDirty ? (
           <ItemSaver discardChanges={discardChanges} saveChanges={saveChanges} />
         ) : (
@@ -209,8 +210,8 @@ function EditableCard({ uuid, isNewAchievement, releaseUuid, removeCard }: Props
         )}
       </div>
 
-      <div className="content">
-        <h3 className="title">
+      <div className={classes['content']}>
+        <h3 className={classes['title']}>
           <EditableText onChange={changeTitle} placeholder="Enter your title here" value={title} />
         </h3>
         <div className="xp">
@@ -225,14 +226,14 @@ function EditableCard({ uuid, isNewAchievement, releaseUuid, removeCard }: Props
             />
           </Tooltip>
         </div>
-        <div className="details">
+        <div className={classes['details']}>
           <EditableDate changeDate={changeRelease} date={release} type="Release" />
           <EditableDate changeDate={changeDeadline} date={deadline} type="Deadline" />
           <AchievementUuidCopier uuid={uuid} />
         </div>
       </div>
 
-      <div className="content-button">
+      <div className={classes['content-button']}>
         <EditableView changeView={changeView} view={view} />
         <AchievementSettings
           changeCardBackground={changeCardBackground}

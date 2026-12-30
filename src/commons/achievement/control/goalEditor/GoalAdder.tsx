@@ -1,6 +1,7 @@
 import { Button } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useAchievementDraftActions } from 'src/features/achievement/AchievementDraftContext';
+import classes from 'src/styles/AchievementControl.module.scss';
 
 import { goalDefinitionTemplate } from './GoalTemplate';
 
@@ -16,7 +17,7 @@ function GoalAdder({ allowNewUuid, setNewUuid }: Props) {
 
   return (
     <Button
-      className="command-button"
+      className={classes['command-button']}
       disabled={!allowNewUuid}
       icon={IconNames.NEW_OBJECT}
       onClick={addGoal}

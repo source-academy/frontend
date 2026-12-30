@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import { AchievementContext } from 'src/features/achievement/AchievementConstants';
+import classes from 'src/styles/AchievementControl.module.scss';
 
 import AchievementAdder from './achievementEditor/AchievementAdder';
 import EditableCard from './achievementEditor/EditableCard';
@@ -52,11 +53,11 @@ function AchievementEditor() {
   };
 
   return (
-    <div className="achievement-editor">
-      <div className="command">
+    <div className={classes['achievement-editor']}>
+      <div className={classes['command']}>
         <AchievementAdder allowNewUuid={allowNewUuid} setNewUuid={addNewAchievement} />
       </div>
-      <ul className="achievement-container">
+      <ul className={classes['achievement-container']}>
         {cards.map(uuid => generateEditableCard(uuid, addedUuids.includes(uuid)))}
       </ul>
     </div>

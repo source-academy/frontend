@@ -4,6 +4,7 @@ import { useContext, useReducer, useState } from 'react';
 import { AchievementContext } from 'src/features/achievement/AchievementConstants';
 import { FilterStatus } from 'src/features/achievement/AchievementTypes';
 import { generateAchievementTasks } from 'src/pages/achievement/subcomponents/generateAchievementTasks';
+import classes from 'src/styles/AchievementControl.module.scss';
 
 import AchievementView from '../AchievementView';
 
@@ -26,10 +27,10 @@ function AchievementPreview({ awaitPublish, publishChanges }: Props) {
   const [focusUuid] = focusState;
 
   return (
-    <div className="achievement-preview">
-      <div className="command">
+    <div className={classes['achievement-preview']}>
+      <div className={classes['command']}>
         <Button
-          className="command-button"
+          className={classes['command-button']}
           icon={viewMode && IconNames.ARROW_LEFT}
           endIcon={!viewMode && IconNames.ARROW_RIGHT}
           text={viewMode ? 'Task' : 'View'}
@@ -37,7 +38,7 @@ function AchievementPreview({ awaitPublish, publishChanges }: Props) {
         />
         {awaitPublish && (
           <Button
-            className="command-button"
+            className={classes['command-button']}
             icon={IconNames.CLOUD_UPLOAD}
             intent="primary"
             text="Publish Changes"
@@ -46,11 +47,11 @@ function AchievementPreview({ awaitPublish, publishChanges }: Props) {
         )}
       </div>
       {viewMode ? (
-        <div className="preview-container">
+        <div className={classes['preview-container']}>
           <AchievementView focusUuid={focusUuid} />
         </div>
       ) : (
-        <ul className="preview-container">
+        <ul className={classes['preview-container']}>
           {generateAchievementTasks(inferencer.listSortedTaskUuids(), FilterStatus.ALL, focusState)}
         </ul>
       )}
