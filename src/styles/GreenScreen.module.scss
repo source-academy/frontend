@@ -1,5 +1,6 @@
-$pure-green: #00ff00;
-$dark-green: #00e000;
+@import '@blueprintjs/core/lib/scss/variables';
+@import 'greenScreenColors';
+
 .GreenScreen {
   // The background that a plugin's drawing (on a canvas, which this stylesheet cannot colour) takes
   // from the page's style: it reads this property from its element, which inherits it from here.
@@ -13,68 +14,69 @@ $dark-green: #00e000;
   z-index: 15;
   background: $pure-green !important;
 
-  .workspace {
+  :global(.workspace) {
     background: $pure-green !important;
   }
 
-  #ace-editor {
+  :global(#ace-editor) {
     background: $pure-green !important;
   }
 
-  .side-content-tooltip {
+  :global(.side-content-tooltip) {
     background: $pure-green !important;
   }
 
-  #brace-editor {
+  :global(#brace-editor) {
     background: $pure-green !important;
   }
 
-  .ace_print-margin {
+  :global(.ace_print-margin) {
     background: $dark-green !important;
   }
 
   /* individual components */
-  .#{$ns}-button {
+  :global(.#{$ns}-button) {
     background: $pure-green !important;
     box-shadow: none !important;
   }
 
-  .#{$ns}-input {
+  :global(.#{$ns}-input) {
     background: $pure-green !important;
     box-shadow: none !important;
   }
 
-  .#{$ns}-control-indicator {
+  :global(.#{$ns}-control-indicator) {
     background: $pure-green !important;
     border: 0.1rem solid $dark-green !important;
   }
 
-  .#{$ns}-control-indicator::before {
+  :global(.#{$ns}-control-indicator::before) {
     background: $pure-green !important;
     border: 0.1rem solid $dark-green !important;
     box-shadow: none !important;
   }
 
-  .ace_gutter-active-line {
+  :global(.ace_gutter-active-line) {
     background: $pure-green !important;
   }
 
   /* editor specific */
-  .editor-react-ace {
+  :global(.editor-react-ace) {
     color: #222222;
     border: 0.1rem solid $dark-green !important;
   }
 
-  .ace_gutter {
+  :global(.ace_gutter) {
     background: $pure-green !important;
   }
 
-  .ace_gutter-layer {
+  :global(.ace_gutter-layer) {
     background: $pure-green !important;
   }
 
   /* repl specific */
-  .#{$ns}-card {
+  // The class is repeated so that this also beats the background of a selected or hovered tab.
+  :global(.#{$ns}-card.#{$ns}-card) {
     background: $pure-green !important;
     box-shadow: none !important;
     border: 0.1rem solid $dark-green !important;
