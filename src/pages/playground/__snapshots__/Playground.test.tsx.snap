@@ -674,15 +674,27 @@ exports[`Playground tests > Playground renders correctly 1`] = `
                             
 
                             <p>
-                              In the editor, three 
+                              In the editor, put the cursor on a name: 
+                              <strong>
+                                Ctrl-B
+                              </strong>
+                               brings you to its declaration, 
+                              <strong>
+                                Ctrl-M
+                              </strong>
+                               selects all its occurrences so that you can rename it, and 
+                              <strong>
+                                Ctrl-Shift-H
+                              </strong>
+                               highlights its scope (on a Mac, use Command instead of Ctrl). 
                               <a
                                 href="https://docs.sourceacademy.org/python/python_editor_shortcuts.pdf"
                                 rel="noopener noreferrer"
                                 target="_blank"
                               >
-                                shortcuts for names
+                                More about these shortcuts
                               </a>
-                               bring you to a declaration, modify all occurrences of a name, and highlight a scope.
+                              .
                             </p>
                             
 
@@ -1620,15 +1632,27 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
                             
 
                             <p>
-                              In the editor, three 
+                              In the editor, put the cursor on a name: 
+                              <strong>
+                                Ctrl-B
+                              </strong>
+                               brings you to its declaration, 
+                              <strong>
+                                Ctrl-M
+                              </strong>
+                               selects all its occurrences so that you can rename it, and 
+                              <strong>
+                                Ctrl-Shift-H
+                              </strong>
+                               highlights its scope (on a Mac, use Command instead of Ctrl). 
                               <a
                                 href="https://docs.sourceacademy.org/javascript/javascript_editor_shortcuts.pdf"
                                 rel="noopener noreferrer"
                                 target="_blank"
                               >
-                                shortcuts for names
+                                More about these shortcuts
                               </a>
-                               bring you to a declaration, modify all occurrences of a name, and highlight a scope.
+                              .
                             </p>
                             
 
