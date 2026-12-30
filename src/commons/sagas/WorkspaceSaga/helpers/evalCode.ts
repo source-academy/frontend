@@ -131,10 +131,16 @@ function* handleStdout(
         output: take(outputChan),
         interrupted: take(actions.beginInterruptExecution.type),
       });
+      let cleared;
       if (!interrupted) {
-        ({ interrupted } = yield race({
+        ({ interrupted, cleared } = yield race({
           elapsed: delay(OUTPUT_BATCH_INTERVAL_MS),
           interrupted: take(actions.beginInterruptExecution.type),
+          cleared: take(
+            (action: any) =>
+              action.type === actions.clearReplOutput.type &&
+              action.payload.workspaceLocation === workspaceLocation,
+          ),
         }));
       }
       if (interrupted) {
@@ -146,7 +152,13 @@ function* handleStdout(
         outputChan.close();
         break;
       }
-      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
+      if (cleared) {
+        // Held lines were received before the user cleared the REPL. They still count as delivered.
+        receivedCount.count += pendingOutput.lines.length;
+        pendingOutput.lines = [];
+      } else {
+        yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
+      }
     }
   } finally {
     if (yield cancelled()) {
@@ -425,6 +437,8 @@ type ReplSession = {
   /** See LineOffsetRef's own doc comment - shared with handleErrors so this session's error
    * offset can be updated in place per chunk without restarting that task. */
   lineOffsetRef: LineOffsetRef;
+  receivedCount: ReceivedCount;
+  pendingOutput: PendingOutput;
 };
 
 const replSessions = new Map<WorkspaceLocation, ReplSession>();
@@ -459,6 +473,14 @@ function* resetRunStateIfCurrent(
   }
   yield put(actions.endInterruptExecution(workspaceLocation));
   yield put(actions.setIsRunning(false, workspaceLocation));
+}
+
+/** Shows the output that the workspace's session is holding. Call before adding anything else to its REPL. */
+export function* flushReplOutput(workspaceLocation: WorkspaceLocation): SagaIterator {
+  const session = replSessions.get(workspaceLocation);
+  if (session) {
+    yield* flushOutput(session.pendingOutput, workspaceLocation, session.receivedCount);
+  }
 }
 
 /**
@@ -669,6 +691,8 @@ export function* evalCodeConductorSaga(
       chunkSettledChan,
       tasks: [],
       lineOffsetRef,
+      receivedCount,
+      pendingOutput,
     };
     replSessions.set(workspaceLocation, session);
     const outputArgs = [hostPlugin, workspaceLocation, receivedCount, pendingOutput] as const;
