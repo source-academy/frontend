@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import classes from 'src/styles/EditorTabs.module.scss';
 
 import { WorkspaceSettingsContext } from '../WorkspaceSettingsContext';
 import Editor, { type EditorProps, type EditorTabStateProps } from './Editor';
@@ -44,7 +45,7 @@ function EditorContainer(props: EditorContainerProps) {
 
   if (activeEditorTabIndex === null) {
     return (
-      <div className="editor-container">
+      <div className={classes['editor-container']}>
         <h1>Double click on a file in the sidebar to start editing!</h1>
       </div>
     );
@@ -54,7 +55,7 @@ function EditorContainer(props: EditorContainerProps) {
   const filePaths = editorTabs.map(editorTabState => editorTabState.filePath ?? 'UNKNOWN');
 
   return (
-    <div className="editor-container">
+    <div className={classes['editor-container']}>
       {isFolderModeEnabled && (
         <EditorTabContainer
           baseFilePath={baseFilePath ?? ''}

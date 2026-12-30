@@ -1,3 +1,5 @@
+import classes from 'src/styles/EditorTabs.module.scss';
+
 import EditorTab from './EditorTab';
 import { getShortestUniqueFilePaths } from './utils';
 
@@ -26,7 +28,7 @@ function EditorTabContainer({
   const shortenedFilePaths = getShortestUniqueFilePaths(relativeFilePaths);
 
   return (
-    <div className="editor-tab-container" onWheel={handleHorizontalScroll}>
+    <div className={classes['editor-tab-container']} onWheel={handleHorizontalScroll}>
       {shortenedFilePaths.map((filePath, index) => (
         <EditorTab
           key={index}

@@ -6,7 +6,7 @@
   width: 100%;
   height: 100%;
   // Only add right padding for desktop view & not mobile view.
-  .left-parent & {
+  :global(.left-parent) & {
     padding-right: 8px;
   }
 }
@@ -29,7 +29,7 @@
 .editor-tab {
   padding: 5px 5px 5px 10px;
   // !important is necessary to override the default Card background-color property.
-  background-color: $cadet-color-1 !important;
+  background-color: var(--cadet-color-1) !important;
   display: flex;
   flex-direction: row;
   column-gap: 4px;
@@ -38,12 +38,12 @@
 
   &:hover {
     // !important is necessary to override the default Card background-color property.
-    background-color: $cadet-color-3 !important;
+    background-color: var(--cadet-color-3) !important;
   }
 
   &.selected {
     // !important is necessary to override the default Card background-color property.
-    background-color: $cadet-color-2 !important;
+    background-color: var(--cadet-color-2) !important;
   }
 
   .remove-button {

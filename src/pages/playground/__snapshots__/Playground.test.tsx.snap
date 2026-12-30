@@ -278,7 +278,7 @@ exports[`Playground tests > Playground renders correctly 1`] = `
             style="position: relative; user-select: auto; width: 50%; height: 100%; min-width: 0px; box-sizing: border-box; flex-shrink: 0;"
           >
             <div
-              class="editor-container"
+              class="_editor-container_0503f0"
             >
               <div
                 class="Editor bp6-card bp6-elevation-0"
@@ -1252,7 +1252,7 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
             style="position: relative; user-select: auto; width: 50%; height: 100%; min-width: 0px; box-sizing: border-box; flex-shrink: 0;"
           >
             <div
-              class="editor-container"
+              class="_editor-container_0503f0"
             >
               <div
                 class="Editor bp6-card bp6-elevation-0"
