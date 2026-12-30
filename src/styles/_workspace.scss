@@ -1,5 +1,6 @@
 @import 'codeColors';
 @import 'outputMixins';
+@import 'stepperMixins';
 
 .workspace {
   height: 100%;
@@ -17,15 +18,6 @@
   .row {
     margin-right: 0px;
     margin-left: 0px;
-  }
-
-  .Switch {
-    position: relative;
-    width: 3rem;
-    height: 1rem;
-    left: 1rem;
-    right: 1rem;
-    top: 0.5rem;
   }
 
   .ControlBar {
@@ -190,36 +182,6 @@
     flex-direction: column;
   }
 
-  .side-content-header {
-    align-items: center;
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-bottom: 0.2rem;
-    .side-content-header-button:focus {
-      outline: 0;
-    }
-
-    .side-content-header-button-alert {
-      -webkit-animation: alert 1s infinite;
-      -moz-animation: alert 1s infinite;
-      -o-animation: alert 1s infinite;
-      animation: alert 1s infinite;
-    }
-
-    @keyframes alert {
-      0%,
-      50% {
-        background-color: rgba(200, 100, 50, 0.5);
-      }
-      51%,
-      100% {
-        background-image: rgba(138, 155, 168, 0.3);
-      }
-    }
-  }
-
   .side-content-divider {
     height: 0.6rem;
     flex: initial;
@@ -309,23 +271,7 @@
           margin: 15px;
           height: unset;
 
-          .#{$ns}-slider-label {
-            width: -webkit-max-content;
-            width: -moz-max-content;
-            width: max-content;
-            display: none;
-
-            &:first-child,
-            &:last-child {
-              display: inline;
-            }
-          }
-
-          .#{$ns}-card {
-            background-color: $cadet-color-1;
-            padding: 0.4rem 0.6rem 0.4rem 0.6rem;
-            margin: 2rem 0 0.5rem 0;
-
+          @include stepper-layout(max-content) {
             pre {
               @include output-text;
               color: $code-color-result;
@@ -370,46 +316,6 @@
         animation: none;
       }
     }
-
-    .sa-remote-execution {
-      margin: 6px;
-
-      .devices-menu-container {
-        max-height: 60vh;
-        overflow-y: auto;
-        .#{$ns}-menu {
-          margin: 1px;
-          box-sizing: border-box;
-
-          .edit-buttons {
-            display: inline-block;
-            margin-left: 4px;
-
-            .#{$ns}-button.#{$ns}-small {
-              margin-top: -7px;
-              margin-bottom: -3px;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  .sidecontent-overview {
-    // fix overflow for assessment sidecontent
-
-    pre {
-      // for code block in pre
-      overflow-x: auto;
-    }
-
-    p {
-      // for image in p
-      img {
-        max-width: 100%;
-        object-fit: contain;
-      }
-    }
   }
 
   .side-content-tooltip {
@@ -439,57 +345,6 @@
       51%,
       100% {
         background-image: rgba(138, 155, 168, 0.3);
-      }
-    }
-
-    &.side-content-tab-alert-error {
-      -webkit-animation: error 1s infinite;
-      -moz-animation: error 1s infinite;
-      -o-animation: error 1s infinite;
-      animation: error 1s infinite;
-    }
-
-    @keyframes error {
-      0%,
-      50% {
-        background-color: rgb(255, 68, 68);
-      }
-      51%,
-      100% {
-        background-image: rgba(102, 42, 50, 0.3);
-      }
-    }
-    .side-content-text .slider {
-      $a: 100%;
-      $b: 140px;
-      width: calc(#{$a} - #{$b});
-    }
-  }
-
-  .session-management-table {
-    table {
-      width: 100%;
-      padding-inline: 0.5em;
-      border-spacing: 0 0.5em;
-
-      th:last-child,
-      td:last-child {
-        width: auto;
-      }
-
-      td:first-child {
-        display: flex;
-        flex-direction: row;
-        gap: 5px;
-        width: 100%;
-      }
-
-      td {
-        div:first-child {
-          width: 15px;
-          height: 15px;
-          border-radius: 50%;
-        }
       }
     }
   }

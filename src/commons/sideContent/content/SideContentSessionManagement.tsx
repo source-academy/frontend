@@ -173,7 +173,7 @@ function SideContentSessionManagement({
       <span className={classes['span']}>
         Number of users in the session: {Object.entries(users).length}
       </span>
-      <div className="session-management-table">
+      <div className={classes['session-management-table']}>
         {myself.role === CollabEditingAccess.OWNER ? (
           <AdminView users={users} defaultReadOnly={readOnly} playgroundCode={playgroundCode} />
         ) : (

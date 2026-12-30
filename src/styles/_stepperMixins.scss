@@ -1,0 +1,22 @@
+// Mixins only: CSS modules import this, so it must not emit any CSS. The class names
+// are the stepper plugin's own, so a CSS module must include this in a ':global' block.
+
+@mixin stepper-layout($slider-label-width) {
+  .#{$ns}-slider-label {
+    width: $slider-label-width;
+    display: none;
+
+    // One selector, not a list: see _achievementMixins.
+    &:is(:first-child, :last-child) {
+      display: inline;
+    }
+  }
+
+  .#{$ns}-card {
+    background-color: var(--cadet-color-1);
+    padding: 0.4rem 0.6rem 0.4rem 0.6rem;
+    margin: 2rem 0 0.5rem 0;
+
+    @content;
+  }
+}
