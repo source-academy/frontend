@@ -1,0 +1,94 @@
+@import '@blueprintjs/core/lib/scss/variables';
+@import 'codeColors';
+
+$code-background-color-notification: #f1b80f;
+$code-color-notification: #f9f0d7;
+
+:global(.workspace) {
+  // The mobile workspace styles these two as well.
+  :global(.Repl) {
+    display: flex;
+    flex: 1 1;
+    flex-direction: column;
+    overflow-x: visible;
+    overflow-y: auto;
+    margin: 0 0.5rem 0 0;
+
+    :global(.#{$ns}-card) {
+      background-color: var(--cadet-color-2);
+      padding: 0.4rem 0.6rem 0.4rem 0.6rem;
+      margin: 0 0 0.5rem 0;
+
+      pre {
+        background-color: transparent;
+        box-shadow: none;
+        color: inherit;
+        padding: 0px;
+        margin: 0px;
+        /**
+          * white-space, word-wrap and word-break
+          * are specified to allow all output to wrap.
+          */
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        word-break: break-word;
+        /**
+          * Use same fonts as ace-editor for
+          * output. Taken from react-ace
+          * sourcecode, font size modified.
+          */
+        font:
+          16px / normal 'Inconsolata',
+          'Consolas',
+          monospace;
+      }
+
+      .code-output {
+        color: $code-color-code;
+      }
+
+      .log-output {
+        color: $code-color-log;
+      }
+
+      :global(.result-output) {
+        color: $code-color-result;
+
+        :global(.canvas-container) {
+          display: flex;
+          padding: 0.5rem 0 0.5rem 0;
+          align-items: center;
+          justify-content: center;
+        }
+
+        canvas {
+          height: 20rem;
+          width: 20rem;
+        }
+      }
+
+      .error-output {
+        color: $code-color-error;
+      }
+
+      .notification-output {
+        color: $code-color-notification;
+      }
+    }
+
+    .notification-output-container {
+      background-color: $code-background-color-notification;
+    }
+
+    /* flush to align with editor bottom */
+    .repl-input-parent {
+      padding: 0;
+      margin-bottom: 0rem;
+      flex-wrap: nowrap;
+    }
+
+    .repl-react-ace {
+      margin: 0.4rem 0.6rem 0.4rem 0.6rem;
+    }
+  }
+}

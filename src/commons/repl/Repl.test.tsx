@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
+import classes from 'src/styles/Repl.module.scss';
 import { expect, test, vi } from 'vitest';
 
 import type {
@@ -129,7 +130,7 @@ test('Repl without input keeps its buttons and scrolls to new output', () => {
   );
 
   expect(screen.getByRole('button', { name: 'Clear' })).toBeDefined();
-  expect(container.querySelector('.repl-react-ace')).toBeNull();
+  expect(container.querySelector(`.${classes['repl-react-ace']}`)).toBeNull();
   expect(scrollIntoView).toHaveBeenCalled();
   scrollIntoView.mockRestore();
 });

@@ -1,6 +1,7 @@
 import { Card, Pre } from '@blueprintjs/core';
 import { Ace } from 'ace-builds';
 import classNames from 'classnames';
+import classes from 'src/styles/Repl.module.scss';
 
 import type { InterpreterOutput, ResultOutput } from '../application/ApplicationTypes';
 import { formatErrors } from '../errors/InterpreterError';
@@ -29,7 +30,7 @@ function Repl(props: ReplProps) {
     <div className="Repl" style={{ display: props.hidden ? 'none' : undefined }}>
       <div className="repl-output-parent">
         {cards}
-        <Card className={classNames('repl-input-parent', 'row')}>
+        <Card className={classNames(classes['repl-input-parent'], 'row')}>
           <ReplInput {...props} />
         </Card>
       </div>
@@ -47,7 +48,7 @@ function ResultOutputDisplay({ output: { value, consoleLogs } }: { output: Resul
   } else {
     return (
       <Card>
-        <Pre className="log-output">{consoleLogs.join('\n')}</Pre>
+        <Pre className={classes['log-output']}>{consoleLogs.join('\n')}</Pre>
         <Pre className="result-output">{value}</Pre>
       </Card>
     );
@@ -59,13 +60,13 @@ export function Output(props: OutputProps) {
     case 'code':
       return (
         <Card>
-          <Pre className="code-output">{props.output.value}</Pre>
+          <Pre className={classes['code-output']}>{props.output.value}</Pre>
         </Card>
       );
     case 'running':
       return (
         <Card>
-          <Pre className="log-output">{props.output.consoleLogs.join('\n')}</Pre>
+          <Pre className={classes['log-output']}>{props.output.consoleLogs.join('\n')}</Pre>
         </Card>
       );
     case 'result':
@@ -74,22 +75,22 @@ export function Output(props: OutputProps) {
       if (props.output.consoleLogs.length === 0) {
         return (
           <Card>
-            <Pre className="error-output">{formatErrors(props.output.errors)}</Pre>
+            <Pre className={classes['error-output']}>{formatErrors(props.output.errors)}</Pre>
           </Card>
         );
       } else {
         return (
           <Card>
-            <Pre className="log-output">{props.output.consoleLogs.join('\n')}</Pre>
+            <Pre className={classes['log-output']}>{props.output.consoleLogs.join('\n')}</Pre>
             <br />
-            <Pre className="error-output">{formatErrors(props.output.errors)}</Pre>
+            <Pre className={classes['error-output']}>{formatErrors(props.output.errors)}</Pre>
           </Card>
         );
       }
     case 'notification':
       return (
-        <Card className="notification-output-container">
-          <Pre className="notification-output">{'💡 ' + props.output.consoleLog}</Pre>
+        <Card className={classes['notification-output-container']}>
+          <Pre className={classes['notification-output']}>{'💡 ' + props.output.consoleLog}</Pre>
         </Card>
       );
     default:
