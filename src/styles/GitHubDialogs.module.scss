@@ -1,0 +1,17 @@
+.dialog {
+  background-color: var(--cadet-color-3);
+}
+
+.dialogHeader {
+  background-color: var(--cadet-color-2);
+  color: var(--cadet-color-4);
+}
+
+.list {
+  color: var(--cadet-color-4);
+  min-height: 100px;
+  max-height: 320px;
+  height: auto;
+  width: auto;
+  overflow-y: scroll;
+}
