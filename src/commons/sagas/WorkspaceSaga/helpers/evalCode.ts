@@ -3,7 +3,7 @@ import type { IConduit } from '@sourceacademy/conductor/conduit';
 import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { IEvaluatorDefinition } from '@sourceacademy/language-directory/dist/types';
 import { channel, eventChannel, type SagaIterator, type Task } from 'redux-saga';
-import { call, cancel, cancelled, put, race, select, spawn, take } from 'redux-saga/effects';
+import { call, cancel, cancelled, delay, put, race, select, spawn, take } from 'redux-saga/effects';
 import { withoutAddedLines } from 'src/features/conductor/errorPosition';
 
 import type { BrowserHostPlugin } from '../../../../features/conductor/BrowserHostPlugin';
@@ -31,6 +31,9 @@ import { selectWorkspace } from '../../SafeEffects';
 const OUTPUT_DRAIN_TIMEOUT_MS = 5_000;
 const OUTPUT_DRAIN_POLL_INTERVAL_MS = 5;
 const SESSION_OUTPUT_FLUSH_DELAY_MS = 50;
+// Shorter than SESSION_OUTPUT_FLUSH_DELAY_MS, so that held lines are shown before a session's tasks are cancelled.
+const OUTPUT_BATCH_INTERVAL_MS = 30;
+const OUTPUT_BATCH_MAX_LINES = 10_000;
 const EVALUATOR_INITIALIZATION_TIMEOUT_MS = 5_000;
 
 /**
@@ -79,35 +82,71 @@ type LineOffsetRef = { current: number };
  * (STOPPED/ERROR, or the caller was interrupted while waiting - see waitForChunkSettled). */
 type ChunkSettled = { terminal: boolean };
 
+/**
+ * Output received but not yet in the store. Adding a line costs time in proportion to the lines already shown, so lines
+ * that arrive close together are added in one action. Anything else shown in the REPL must call flushOutput first, or
+ * it would appear before output that preceded it.
+ */
+type PendingOutput = { lines: string[] };
+
+function* flushOutput(
+  pendingOutput: PendingOutput,
+  workspaceLocation: WorkspaceLocation,
+  receivedCount: ReceivedCount,
+): SagaIterator {
+  const { lines } = pendingOutput;
+  pendingOutput.lines = [];
+  // Counted here, not on arrival, so that handleStatuses waits until the lines are in the store.
+  receivedCount.count += lines.length;
+  // In slices, because the lines are passed as arguments and too many of them overflow the stack.
+  for (let i = 0; i < lines.length; i += OUTPUT_BATCH_MAX_LINES) {
+    yield put(
+      actions.handleConsoleLog(workspaceLocation, ...lines.slice(i, i + OUTPUT_BATCH_MAX_LINES)),
+    );
+  }
+}
+
 function* handleStdout(
   hostPlugin: BrowserHostPlugin,
   workspaceLocation: WorkspaceLocation,
   receivedCount: ReceivedCount,
+  pendingOutput: PendingOutput,
 ): SagaIterator {
-  const outputChan = eventChannel(emitter => {
-    hostPlugin.receiveOutput = emitter;
+  const outputChan = eventChannel<true>(emitter => {
+    const onReceiveOutput = (line: string) => {
+      if (pendingOutput.lines.push(line) === 1) {
+        emitter(true);
+      }
+    };
+    hostPlugin.receiveOutput = onReceiveOutput;
     return () => {
-      if (hostPlugin.receiveOutput === emitter) {
+      if (hostPlugin.receiveOutput === onReceiveOutput) {
         delete hostPlugin.receiveOutput;
       }
     };
   });
   try {
     while (true) {
-      const { output, interrupted } = yield race({
+      let { interrupted } = yield race({
         output: take(outputChan),
         interrupted: take(actions.beginInterruptExecution.type),
       });
+      if (!interrupted) {
+        ({ interrupted } = yield race({
+          elapsed: delay(OUTPUT_BATCH_INTERVAL_MS),
+          interrupted: take(actions.beginInterruptExecution.type),
+        }));
+      }
       if (interrupted) {
         // Stop is a hard Worker.terminate(), not a cooperative signal, so a large output burst (a module's per-sample
         // loop calling print() tens of thousands of times) can already be buffered and about to flood this channel.
         // Once interrupted, stop rendering: draining the queue would make the REPL look as if the program kept running
         // after Stop.
+        pendingOutput.lines = [];
         outputChan.close();
         break;
       }
-      receivedCount.count++;
-      yield put(actions.handleConsoleLog(workspaceLocation, output));
+      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
     }
   } finally {
     if (yield cancelled()) {
@@ -124,6 +163,8 @@ function* handleStdout(
 function* handleInputRequest(
   hostPlugin: BrowserHostPlugin,
   workspaceLocation: WorkspaceLocation,
+  receivedCount: ReceivedCount,
+  pendingOutput: PendingOutput,
 ): SagaIterator {
   const inputRequestChan = eventChannel<string>(emitter => {
     hostPlugin.receiveInputRequest = emitter;
@@ -136,6 +177,7 @@ function* handleInputRequest(
   try {
     while (true) {
       const prompt: string = yield take(inputRequestChan);
+      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
       yield put(actions.setIsWaitingForInput(true, workspaceLocation));
       try {
         const response: { buttonResponse: boolean; value: string } = yield call(
@@ -168,6 +210,7 @@ function* handleResults(
   hostPlugin: BrowserHostPlugin,
   workspaceLocation: WorkspaceLocation,
   receivedCount: ReceivedCount,
+  pendingOutput: PendingOutput,
 ): SagaIterator {
   const resultChan = eventChannel(emitter => {
     const onReceiveResult = (result: any) => emitter({ value: result });
@@ -181,6 +224,7 @@ function* handleResults(
   try {
     while (true) {
       const { value: result } = yield take(resultChan);
+      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
       receivedCount.count++;
       if (result !== undefined) {
         yield put(actions.appendInterpreterResult(result, workspaceLocation));
@@ -242,6 +286,7 @@ function* handleErrors(
   workspaceLocation: WorkspaceLocation,
   receivedCount: ReceivedCount,
   lineOffsetRef: LineOffsetRef,
+  pendingOutput: PendingOutput,
 ): SagaIterator {
   const errorChan = eventChannel(emitter => {
     // Wrapped in an object: eventChannel forbids undefined, and BasicHostPlugin calls receiveError with
@@ -259,10 +304,12 @@ function* handleErrors(
   try {
     while (true) {
       const { error } = yield take(errorChan);
+      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
       receivedCount.count++;
       yield* surfaceConductorError(error, workspaceLocation, false, lineOffsetRef.current);
     }
   } catch (e) {
+    yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
     // A conductor evaluator may report a preprocessing or syntax error by rejecting its run instead of using the
     // error channel (the Python stepper does; redux-saga throws the rejection into this forked task). Handle it the
     // same way and do NOT re-throw, or it aborts the run saga as an invisible uncaught error. Task cancellations are
@@ -608,6 +655,7 @@ export function* evalCodeConductorSaga(
     // so a cancellation at any point in this setup (a second Run's takeLatest) finds a registered session for the
     // `finally` guard to hand to endReplSessionSaga, and no spawned task is orphaned.
     const receivedCount: ReceivedCount = { count: 0 };
+    const pendingOutput: PendingOutput = { lines: [] };
     const chunkSettledChan = channel<ChunkSettled>();
     // preludeLineOffset only ever applies to this session's initial entrypoint chunk (the one
     // about to be sent via startEvaluator, below) - see LineOffsetRef's own doc comment for why a
@@ -623,11 +671,19 @@ export function* evalCodeConductorSaga(
       lineOffsetRef,
     };
     replSessions.set(workspaceLocation, session);
-    session.tasks.push(yield spawn(handleStdout, hostPlugin, workspaceLocation, receivedCount));
-    session.tasks.push(yield spawn(handleInputRequest, hostPlugin, workspaceLocation));
-    session.tasks.push(yield spawn(handleResults, hostPlugin, workspaceLocation, receivedCount));
+    const outputArgs = [hostPlugin, workspaceLocation, receivedCount, pendingOutput] as const;
+    session.tasks.push(yield spawn(handleStdout, ...outputArgs));
+    session.tasks.push(yield spawn(handleInputRequest, ...outputArgs));
+    session.tasks.push(yield spawn(handleResults, ...outputArgs));
     session.tasks.push(
-      yield spawn(handleErrors, hostPlugin, workspaceLocation, receivedCount, lineOffsetRef),
+      yield spawn(
+        handleErrors,
+        hostPlugin,
+        workspaceLocation,
+        receivedCount,
+        lineOffsetRef,
+        pendingOutput,
+      ),
     );
     session.tasks.push(
       yield spawn(
