@@ -1,5 +1,6 @@
 import { H4, Icon, Intent, Position, Text, Tooltip } from '@blueprintjs/core';
 import { type IconName, IconNames } from '@blueprintjs/icons';
+import classes from 'src/styles/Assessment.module.scss';
 
 import type { AssessmentOverview } from '../AssessmentTypes';
 
@@ -15,13 +16,13 @@ function AssessmentOverviewCardTitle({
   makeSubmissionButton,
 }: Props) {
   return (
-    <div className="listing-header">
+    <div className={classes['listing-header']}>
       <Text ellipsize>
-        <H4 className="listing-title">
+        <H4 className={classes['listing-title']}>
           {overview.title}
           {overview.private ? (
             <Tooltip
-              className="listing-title-tooltip"
+              className={classes['listing-title-tooltip']}
               content="This assessment is password-protected."
             >
               <Icon icon="lock" />
@@ -30,7 +31,7 @@ function AssessmentOverviewCardTitle({
           {renderProgressStatus ? showGradingTooltip(overview.isGradingPublished) : null}
         </H4>
       </Text>
-      <div className="listing-button">{makeSubmissionButton(overview)}</div>
+      <div className={classes['listing-button']}>{makeSubmissionButton(overview)}</div>
     </div>
   );
 }
@@ -52,7 +53,11 @@ const showGradingTooltip = (isGradingPublished: boolean) => {
   }
 
   return (
-    <Tooltip className="listing-title-tooltip" content={tooltip} placement={Position.RIGHT}>
+    <Tooltip
+      className={classes['listing-title-tooltip']}
+      content={tooltip}
+      placement={Position.RIGHT}
+    >
       <Icon icon={iconName} intent={intent} />
     </Tooltip>
   );

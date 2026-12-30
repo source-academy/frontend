@@ -2,6 +2,7 @@ import { Card, Elevation, H6, Icon, Text, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import classes from 'src/styles/Assessment.module.scss';
 
 import defaultCoverImage from '../../../assets/default_cover_image.jpg';
 import { filterNotificationsByAssessment } from '../../notifications/NotificationBadgeHelper';
@@ -31,8 +32,8 @@ function AssessmentOverviewCard({
   const { isMobileBreakpoint } = useResponsive();
   return (
     <div>
-      <Card className="row listing" elevation={Elevation.ONE}>
-        <div className={classNames('listing-picture', !isMobileBreakpoint && 'col-xs-3')}>
+      <Card className={classNames('row', classes['listing'])} elevation={Elevation.ONE}>
+        <div className={classNames(classes['listing-picture'], !isMobileBreakpoint && 'col-xs-3')}>
           <NotificationBadge
             className="badge"
             notificationFilter={filterNotificationsByAssessment(overview.id)}
@@ -44,7 +45,7 @@ function AssessmentOverviewCard({
             src={overview.coverImage ? overview.coverImage : defaultCoverImage}
           />
         </div>
-        <div className={classNames('listing-text', !isMobileBreakpoint && 'col-xs-9')}>
+        <div className={classNames(classes['listing-text'], !isMobileBreakpoint && 'col-xs-9')}>
           <AssessmentOverviewCardTitle
             overview={overview}
             renderProgressStatus={renderGradingTooltip}
@@ -64,7 +65,7 @@ function AssessmentOverviewCard({
               </Tooltip>
             )}
           </div>
-          <div className="listing-description">
+          <div className={classes['listing-description']}>
             <Markdown content={overview.shortSummary} />
           </div>
           {overview.maxTeamSize > 1 ? (
@@ -76,22 +77,22 @@ function AssessmentOverviewCard({
               <H6> This is an individual assessment. </H6>
             </div>
           )}
-          <div className="listing-footer">
+          <div className={classes['listing-footer']}>
             <div>
-              <Text className="listing-due-date">
-                <Icon className="listing-due-icon" size={12} icon={IconNames.CALENDAR} />
+              <Text className={classes['listing-due-date']}>
+                <Icon className={classes['listing-due-icon']} size={12} icon={IconNames.CALENDAR} />
                 {`${beforeNow(overview.openAt) ? 'Opened' : 'Opens'}: ${getPrettyDate(
                   overview.openAt,
                 )}`}
               </Text>
               {beforeNow(overview.openAt) && (
-                <Text className="listing-due-date">
-                  <Icon className="listing-due-icon" size={12} icon={IconNames.TIME} />
+                <Text className={classes['listing-due-date']}>
+                  <Icon className={classes['listing-due-icon']} size={12} icon={IconNames.TIME} />
                   {`Due: ${getPrettyDate(overview.closeAt)}`}
                 </Text>
               )}
             </div>
-            <div className="listing-button">
+            <div className={classes['listing-button']}>
               {renderAttemptButton ? <AssessmentInteractButton overview={overview} /> : null}
             </div>
           </div>

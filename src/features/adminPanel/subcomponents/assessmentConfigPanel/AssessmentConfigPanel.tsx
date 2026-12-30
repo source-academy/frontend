@@ -12,6 +12,7 @@ import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentT
 import { themeSource } from 'src/commons/ui/agGrid/theme';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import type { KeysOfType } from 'src/commons/utils/TypeHelper';
+import classes from 'src/styles/AssessmentConfigPanel.module.scss';
 
 import BooleanCell from './BooleanCell';
 import DeleteRowCell from './DeleteRowCell';
@@ -302,10 +303,10 @@ function AssessmentConfigPanel({ configs, onChange, onHasChangesChange, initialC
   );
 
   return (
-    <div className="assessment-configuration">
-      <div className="assessment-configuration-header-container">
+    <div className={classes['assessment-configuration']}>
+      <div className={classes['assessment-configuration-header-container']}>
         <H2>Assessment Configuration</H2>
-        <Button text="Add Row" onClick={handleAddRow} className="add-row-button" />
+        <Button text="Add Row" onClick={handleAddRow} className={classes['add-row-button']} />
       </div>
       <AgGridReact
         theme={themeSource}
@@ -321,7 +322,7 @@ function AssessmentConfigPanel({ configs, onChange, onHasChangesChange, initialC
         onRowDragMove={onRowDragMove}
         onCellValueChanged={onCellValueChanged}
       />
-      <div className="footer-text">
+      <div className={classes['footer-text']}>
         *If you create an assessment with these toggles enabled, they will be activated within the
         assessment <b>by default</b>. However, you can also visit ground control to manually
         override these settings if needed.

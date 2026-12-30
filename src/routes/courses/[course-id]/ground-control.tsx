@@ -10,6 +10,7 @@ import {
 import { IconNames } from '@blueprintjs/icons';
 import { type ColDef, type GridApi, type GridReadyEvent } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
+import classNames from 'classnames';
 import { useMemo, useRef, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
@@ -179,7 +180,7 @@ function GroundControl() {
   );
 
   const controls = (
-    <div className="GridControls ground-control-controls">
+    <div className={classNames(classes['GridControls'], 'ground-control-controls')}>
       <Button
         active={showDropzone}
         icon={IconNames.CLOUD_UPLOAD}

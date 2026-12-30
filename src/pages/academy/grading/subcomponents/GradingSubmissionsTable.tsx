@@ -21,9 +21,9 @@ import type {
   IGradingTableRow,
 } from 'src/features/grading/GradingTypes';
 import { ColumnFields, ColumnName } from 'src/features/grading/GradingTypes';
+import classes from 'src/styles/Grading.module.scss';
 
 import Flex from '../../../../commons/ui/Flex';
-import classes from '../Grading.module.css';
 import { useGradingTableParams } from '../useGradingTableParams';
 import { getBadgeColorFromLabel } from './gradingBadges/gradingBadgeColors';
 import GradingSortIcon from './GradingSortIcon';
@@ -127,7 +127,7 @@ function GradingSubmissionTable({
     },
     defaultColDefs: defaultColumnDefs,
     headerHeight: HEADER_HEIGHT,
-    overlayLoadingTemplate: '<div class="grading-loading-icon"></div>',
+    overlayLoadingTemplate: `<div class="${classes['grading-loading-icon']}"></div>`,
     overlayNoRowsTemplate:
       "Hmm... we didn't find any submissions, you might want to debug your filter() function.",
     pageSize: pageSize,
@@ -309,7 +309,10 @@ function GradingSubmissionTable({
         />
       </div>
 
-      <Flex justifyContent="center" className="grading-table-footer w-full gap-x-1.25">
+      <Flex
+        justifyContent="center"
+        className={`${classes['grading-table-footer']} w-full gap-x-1.25`}
+      >
         <Button
           size="small"
           variant="minimal"

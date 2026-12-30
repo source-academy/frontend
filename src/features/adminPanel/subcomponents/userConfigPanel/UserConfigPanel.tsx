@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import type { AdminPanelCourseRegistration } from 'src/commons/application/types/SessionTypes';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
+import classes from 'src/styles/UserConfigPanel.module.scss';
 
 import RolesCell from './RolesCell';
 import UserActionsCell from './UserActionsCell';
@@ -67,12 +68,12 @@ function UserConfigPanel(props: Props) {
   };
 
   return (
-    <div className="users-configuration">
-      <div className="users-header-container">
+    <div className={classes['users-configuration']}>
+      <div className={classes['users-header-container']}>
         <H2>Users</H2>
         <Button
           text="Export as CSV"
-          className="export-csv-button"
+          className={classes['export-csv-button']}
           onClick={() => {
             gridApi.current?.exportDataAsCsv({
               fileName: `SA Users (${new Date().toISOString()}).csv`,

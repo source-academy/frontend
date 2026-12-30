@@ -14,6 +14,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
+import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
 import SessionActions from '../application/actions/SessionActions';
 import type {
@@ -271,7 +273,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
   if (assessment === null || assessment!.questions.length === 0) {
     return (
       <NonIdealState
-        className={classNames('WorkspaceParent', Classes.DARK)}
+        className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}
         description="Getting mission ready..."
         icon={<Spinner size={SpinnerSize.LARGE} />}
       />
@@ -283,7 +285,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
    */
   const resetTemplateOverlay = () => (
     <Dialog
-      className="assessment-reset"
+      className={dialogClasses['assessment-reset']}
       icon={IconNames.ERROR}
       isCloseButtonShown
       isOpen={showResetTemplateOverlay}
@@ -697,7 +699,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     },
   };
   return (
-    <div className={classNames('WorkspaceParent', Classes.DARK)}>
+    <div className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}>
       {resetTemplateOverlay()}
       <Workspace {...workspaceProps} />
     </div>

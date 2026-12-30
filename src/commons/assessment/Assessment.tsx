@@ -21,6 +21,8 @@ import { useSession } from 'src/commons/hooks/useSession';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import { canSaveAssessment } from 'src/features/assessments/AssessmentUtils';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
+import classes from 'src/styles/Assessment.module.scss';
+import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 
 import SessionActions from '../application/actions/SessionActions';
 import { Role } from '../application/ApplicationTypes';
@@ -259,7 +261,7 @@ function Assessment() {
   );
   const betchaDialog = (
     <Dialog
-      className="betcha-dialog"
+      className={dialogClasses['betcha-dialog']}
       icon={IconNames.ERROR}
       isCloseButtonShown
       isOpen={betchaAssessment !== null}
@@ -290,7 +292,7 @@ function Assessment() {
 
   // Finally, render the ContentDisplay.
   return (
-    <div className="Assessment">
+    <div className={classes['Assessment']}>
       <ContentDisplay
         display={display}
         onLoad={() => dispatch(SessionActions.fetchAssessmentOverviews())}
