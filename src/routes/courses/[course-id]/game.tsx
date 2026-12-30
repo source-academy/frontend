@@ -149,7 +149,7 @@ function Game() {
         )}
       </GameDisplay>
       {isTestStudent && (
-        <div className="Horizontal">
+        <div className={classes['Horizontal']}>
           <button
             onClick={async () => {
               await saveData({} as FullSaveState);

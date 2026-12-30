@@ -6,7 +6,7 @@ exports[`Assessment page "loading" content renders correctly 1`] = `
     class="Assessment"
   >
     <div
-      class="ContentDisplay row center-xs"
+      class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
     >
       <div
         class="col-md-10 col-xs-11 contentdisplay-content-parent"
@@ -73,7 +73,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
     class="Assessment"
   >
     <div
-      class="ContentDisplay row center-xs"
+      class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
     >
       <div
         class="col-md-10 col-xs-11 contentdisplay-content-parent"
@@ -768,7 +768,7 @@ exports[`Assessment page with 0 missions renders correctly 1`] = `
     class="Assessment"
   >
     <div
-      class="ContentDisplay row center-xs"
+      class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
     >
       <div
         class="col-md-10 col-xs-11 contentdisplay-content-parent"
@@ -825,7 +825,7 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
     class="Assessment"
   >
     <div
-      class="ContentDisplay row center-xs"
+      class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
     >
       <div
         class="col-md-10 col-xs-11 contentdisplay-content-parent"

@@ -9,3 +9,9 @@
   position: absolute;
   z-index: 10;
 }
+
+.Horizontal {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-evenly;
+}

@@ -1,5 +1,7 @@
 import { Card, Elevation } from '@blueprintjs/core';
+import classNames from 'classnames';
 import { useEffect } from 'react';
+import classes from 'src/styles/ContentDisplay.module.scss';
 
 export type ContentDisplayProps = {
   fullWidth?: boolean;
@@ -14,7 +16,8 @@ function ContentDisplay({ fullWidth, display, onLoad }: ContentDisplayProps) {
   }, []);
 
   return (
-    <div className="ContentDisplay row center-xs">
+    // The plain class name is there for the overrides in _academy.scss.
+    <div className={classNames('ContentDisplay', classes['ContentDisplay'], 'row center-xs')}>
       <div
         className={`${
           fullWidth ? 'col-md-12' : 'col-md-10 col-xs-11'

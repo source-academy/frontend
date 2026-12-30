@@ -1,5 +1,6 @@
 import { IconNames } from '@blueprintjs/icons';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import classes from 'src/styles/ControlBarAutorunButtons.module.scss';
 
 import ControlButton from '../ui/ControlButton';
 import ControlBarRunButton from './ControlBarRunButton';
@@ -19,7 +20,7 @@ function ControlBarAutorunButtons(props: Props) {
       isEntrypointFileDefined={props.isEntrypointFileDefined}
       // Neon Green: #39FF14
       color={props.isRunning ? '#39FF14' : undefined}
-      className={props.isRunning ? 'WaitingCursor' : undefined}
+      className={props.isRunning ? classes['WaitingCursor'] : undefined}
       key="run"
     />
   );
