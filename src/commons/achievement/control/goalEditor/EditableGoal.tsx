@@ -4,6 +4,7 @@ import { useContext, useMemo, useReducer, useState } from 'react';
 import { AchievementContext } from 'src/features/achievement/AchievementConstants';
 import { useAchievementDraftActions } from 'src/features/achievement/AchievementDraftContext';
 import type { GoalDefinition, GoalMeta } from 'src/features/achievement/AchievementTypes';
+import classes from 'src/styles/AchievementControl.module.scss';
 
 import ItemDeleter from '../common/ItemDeleter';
 import ItemSaver from '../common/ItemSaver';
@@ -97,8 +98,8 @@ function EditableGoal({ uuid, isNewGoal, releaseUuid, removeCard }: Props) {
   const changeText = (text: string) => dispatch({ type: ActionType.CHANGE_TEXT, payload: text });
 
   return (
-    <li className="editable-goal" id={uuid}>
-      <div className="action-button">
+    <li className={classes['editable-goal']} id={uuid}>
+      <div className={classes['action-button']}>
         {isDirty ? (
           <ItemSaver discardChanges={discardChanges} saveChanges={saveChanges} />
         ) : (

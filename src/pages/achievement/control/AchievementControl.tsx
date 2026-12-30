@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import classes from 'src/styles/AchievementControl.module.scss';
 
 import AchievementEditor from '../../../commons/achievement/control/AchievementEditor';
 import AchievementPreview from '../../../commons/achievement/control/AchievementPreview';
@@ -40,7 +41,7 @@ function AchievementControl() {
           message="You have unpublished changes. Are you sure you want to leave?"
           when={isDirty}
         />
-        <div className="AchievementControl">
+        <div className={classes['AchievementControl']}>
           <AchievementPreview
             key={courseId}
             awaitPublish={isDirty}

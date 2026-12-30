@@ -1,0 +1,193 @@
+@use 'sass:math';
+
+@import 'achievementMixins';
+
+.AchievementControl {
+  // Cover aspect ratio 2:1
+  $cover-height: 18em;
+  $cover-width: 36em;
+  // Card aspect ratio 2:1
+  $card-height: 7em;
+  $card-width: 30em;
+  // View aspect ratio 18:25
+  $view-height: 50em;
+  $view-width: $cover-width;
+
+  $cover-spacing: 0.3em;
+  $content-spacing: 0.5em;
+  $default-spacing: 1em;
+
+  background: black url(#{$achievement-assets}/background.png) center/cover no-repeat fixed;
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  overflow: auto;
+  width: 100%;
+
+  // Interfaces e.g. Control Panel, Achievement Editor and Goal Editor
+  %platform {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0 auto;
+    min-width: max-content;
+    overflow: hidden;
+    padding: $default-spacing math.div($default-spacing, 2);
+  }
+
+  // Command buttons on top of the interfaces, e.g. Add A Task, Publish Changes, etc.
+  .command {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+
+    .command-button {
+      display: flex;
+      height: 1em;
+      margin: $default-spacing;
+    }
+  }
+
+  // Unordered list container, has a vertical scrollbar
+  %container {
+    align-items: center;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    height: 90%;
+    list-style-type: none;
+    margin: 0;
+    overflow-y: auto;
+    padding: 0;
+    scrollbar-color: white #444;
+    scrollbar-width: thin;
+
+    li {
+      margin: $default-spacing;
+    }
+
+    li:not(:first-child) {
+      margin: 0 $default-spacing $default-spacing;
+    }
+  }
+
+  .achievement-preview {
+    @extend %platform;
+
+    .preview-container {
+      @extend %container;
+      width: $view-width + $default-spacing * 2;
+
+      // The achievement components keep their own class names.
+      :global {
+        @include achievement-tasks($card-height, $card-width);
+
+        .no-view {
+          align-items: center;
+          text-shadow: black 1px 1px;
+          color: white;
+          display: flex;
+          flex-direction: column;
+          margin: auto;
+        }
+
+        .view {
+          border-radius: 1rem;
+          text-shadow: black 1px 1px;
+          color: white;
+          display: flex;
+          flex-direction: column;
+          margin: $default-spacing;
+          width: $view-width;
+          padding-bottom: 1rem;
+
+          @include achievement-view-content(
+            $cover-height,
+            $cover-width,
+            $cover-spacing,
+            $content-spacing
+          );
+        }
+      }
+    }
+  }
+
+  .achievement-editor {
+    @extend %platform;
+
+    .achievement-container {
+      @extend %container;
+      width: $card-width + $default-spacing * 2;
+
+      .editable-card {
+        display: flex;
+        flex-direction: row;
+        height: $card-height;
+        width: $card-width;
+
+        .action-button {
+          align-items: center;
+          display: flex;
+          flex-direction: row;
+          height: $card-height;
+          justify-content: center;
+          width: $card-height;
+        }
+
+        .content {
+          display: flex;
+          flex-direction: column;
+          height: $card-height;
+          justify-content: space-evenly;
+          width: $card-width * 0.64;
+
+          .title {
+            align-items: center;
+            display: flex;
+            margin: 0;
+          }
+
+          .details {
+            display: flex;
+          }
+        }
+
+        .content-button {
+          align-items: center;
+          display: flex;
+          margin: $default-spacing;
+          margin-left: auto;
+        }
+      }
+    }
+  }
+
+  .goal-editor {
+    @extend %platform;
+
+    .goal-container {
+      @extend %container;
+      width: $card-width + $default-spacing * 2;
+
+      .editable-goal {
+        background: white;
+        display: flex;
+        flex-direction: column;
+        padding: $content-spacing;
+        width: $card-width;
+
+        .action-button {
+          align-items: center;
+          display: flex;
+          justify-content: center;
+        }
+
+        h3 {
+          margin: $default-spacing;
+        }
+      }
+    }
+  }
+
+  @include achievement-scrollbar;
+}

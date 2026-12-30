@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import { AchievementContext } from 'src/features/achievement/AchievementConstants';
+import classes from 'src/styles/AchievementControl.module.scss';
 
 import EditableGoal from './goalEditor/EditableGoal';
 import GoalAdder from './goalEditor/GoalAdder';
@@ -52,11 +53,11 @@ function GoalEditor() {
   };
 
   return (
-    <div className="goal-editor">
-      <div className="command">
+    <div className={classes['goal-editor']}>
+      <div className={classes['command']}>
         <GoalAdder allowNewUuid={allowNewUuid} setNewUuid={addNewGoal} />
       </div>
-      <ul className="goal-container">
+      <ul className={classes['goal-container']}>
         {goals.map(uuid => generateEditableGoal(uuid, addedUuids.includes(uuid)))}
       </ul>
     </div>
