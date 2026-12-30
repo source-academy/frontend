@@ -1,6 +1,7 @@
 import { Card, Icon } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
+import classes from 'src/styles/EditorTabs.module.scss';
 
 type Props = {
   filePath: string;
@@ -18,13 +19,13 @@ function EditorTab({ filePath, isActive, setActive, remove }: Props) {
 
   return (
     <Card
-      className={classNames('editor-tab', {
-        selected: isActive,
+      className={classNames(classes['editor-tab'], {
+        [classes['selected']!]: isActive,
       })}
       onClick={setActive}
     >
       {filePath}
-      <Icon className="remove-button" icon={IconNames.SMALL_CROSS} onClick={onClick} />
+      <Icon className={classes['remove-button']} icon={IconNames.SMALL_CROSS} onClick={onClick} />
     </Card>
   );
 }
