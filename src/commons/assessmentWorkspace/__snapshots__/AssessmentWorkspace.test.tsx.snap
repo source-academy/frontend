@@ -4334,7 +4334,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace renders Grading tab correctly
                             class="GradingResult"
                           >
                             <div
-                              class="grading-result-table"
+                              class="_grading-result-table_576747"
                             >
                               <table
                                 class="bp6-html-table"

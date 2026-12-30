@@ -1,3 +1,4 @@
+@import '@blueprintjs/core/lib/scss/variables';
 .llm-prompt-dialog {
   white-space: pre-wrap; // To allow for "\n" newlines
   padding: 1rem;
@@ -18,5 +19,157 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+  }
+}
+
+:global(.workspace) {
+  :global(.side-content-text) {
+    .GradingEditor {
+      min-width: 192px;
+
+      .grading-editor-header {
+        text-align: center;
+      }
+
+      .grading-editor-marking-scheme {
+        pre {
+          white-space: pre-wrap;
+          word-wrap: break-word;
+          word-break: break-word;
+        }
+      }
+
+      .grading-editor-container {
+        display: flex;
+        flex-wrap: wrap;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+
+        & > div {
+          padding: 8px 8px 0 8px;
+          flex: 1 1;
+
+          & > div {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: space-evenly;
+            align-content: center;
+            align-items: baseline;
+
+            & > div {
+              text-align: center;
+              width: 150px;
+              padding: 0 0 16px 0;
+            }
+
+            & > div:first-of-type {
+              padding: 0 0 8px 0;
+              flex-grow: 0;
+              flex-shrink: 0;
+              font-weight: 600;
+            }
+          }
+
+          .adjustment-input {
+            padding: 0 8px 0 8px;
+            width: 150px;
+          }
+
+          .adjustment-input :global(.#{$ns}-intent-danger) {
+            background-color: rgba(219, 55, 55, 0.25);
+          }
+        }
+      }
+
+      .react-mde-parent {
+        margin-bottom: 12px;
+      }
+
+      .grading-editor-draft-buttons {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-evenly;
+
+        & > div {
+          width: 50%;
+        }
+      }
+
+      .grading-editor-save-button,
+      .grading-editor-discard-button,
+      .grading-editor-save-continue-button {
+        min-width: 192px;
+        padding: 0 2px;
+        margin-bottom: 6px;
+
+        .grading-editor-button {
+          width: 100%;
+        }
+      }
+
+      .grading-editor-save-continue-button {
+        width: 100%;
+      }
+
+      .grading-editor-last-graded-details {
+        padding: 0 2px;
+      }
+    }
+  }
+
+  // The react-mde editor, whose class names are the library's own.
+  :global {
+    .react-mde {
+      /* Colour the borders */
+      border-color: #1b2530;
+      border-radius: 3px;
+      /* Override side-content's default text justify*/
+      text-align: initial;
+
+      .mde-header {
+        /* Colour the toolbar */
+        background-color: rgba(16, 22, 26, 0.3);
+
+        /* Colour the editor button text */
+        .mde-tabs button {
+          color: var(--cadet-color-5);
+        }
+
+        /* Colour the selected button */
+        .mde-tabs button.selected {
+          background: rgba(138, 155, 168, 0.3);
+        }
+
+        /* Colour the editor icons */
+        .#{$ns}-icon {
+          color: #a7b6c2;
+        }
+      }
+
+      /* Add padding to editor preview */
+      .mde-preview {
+        padding: 11px;
+      }
+
+      /* Set colour of editor text box */
+      textarea.mde-text {
+        background-color: rgba(16, 22, 26, 0.3);
+        color: var(--cadet-color-5);
+      }
+
+      /* Set colour of editor resize drag bar */
+      .grip {
+        background: rgba(138, 155, 168, 0.3);
+        color: #a7b6c2;
+
+        /* Fix ellipsis icon not aligned with drag bar */
+        .icon {
+          vertical-align: top;
+        }
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { Divider, HTMLTable, Text } from '@blueprintjs/core';
+import classes from 'src/styles/GradingResult.module.scss';
 
 import Markdown from '../ui/Markdown';
 import { getPrettyDate } from '../utils/DateHelper';
@@ -14,7 +15,7 @@ type Props = {
 function AssessmentWorkspaceGradingResult(props: Props) {
   return (
     <div className="GradingResult">
-      <div className="grading-result-table">
+      <div className={classes['grading-result-table']}>
         <HTMLTable>
           <tbody>
             <tr>
