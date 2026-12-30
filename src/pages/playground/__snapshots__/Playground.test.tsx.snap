@@ -3,7 +3,7 @@
 exports[`Playground tests > Playground renders correctly 1`] = `
 <div>
   <div
-    class="Playground bp6-dark"
+    class="_Playground_db1cc6 bp6-dark"
   >
     <div
       class="workspace"
@@ -1018,7 +1018,7 @@ exports[`Playground tests > Playground renders correctly 1`] = `
 exports[`Playground tests > Playground with a legacy share link (chap=2) still loads its program 1`] = `
 <div>
   <div
-    class="Playground bp6-dark"
+    class="_Playground_db1cc6 bp6-dark"
   >
     <div
       class="workspace"

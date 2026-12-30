@@ -41,7 +41,7 @@ import {
   shortenURL,
 } from 'src/features/playground/PlaygroundActions';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
-import classes from 'src/styles/GreenScreen.module.scss';
+import classes from 'src/styles/Playground.module.scss';
 
 import { type OverallState } from '../../commons/application/ApplicationTypes';
 import ControlBarAutorunButtons from '../../commons/controlBar/ControlBarAutorunButtons';
@@ -922,11 +922,15 @@ function Playground(props: PlaygroundProps) {
   };
 
   return !isVscode && isMobileBreakpoint ? (
-    <div className={classNames('Playground', Classes.DARK, isGreen && classes['GreenScreen'])}>
+    <div
+      className={classNames(classes['Playground'], Classes.DARK, isGreen && classes['GreenScreen'])}
+    >
       <MobileWorkspace {...mobileWorkspaceProps} />
     </div>
   ) : (
-    <div className={classNames('Playground', Classes.DARK, isGreen && classes['GreenScreen'])}>
+    <div
+      className={classNames(classes['Playground'], Classes.DARK, isGreen && classes['GreenScreen'])}
+    >
       <Workspace {...workspaceProps} />
     </div>
   );
