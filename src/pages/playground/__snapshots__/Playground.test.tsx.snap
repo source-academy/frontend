@@ -865,10 +865,10 @@ exports[`Playground tests > Playground renders correctly 1`] = `
                 class="repl-output-parent"
               >
                 <div
-                  class="repl-input-parent row bp6-card bp6-elevation-0"
+                  class="_repl-input-parent_9c080b row bp6-card bp6-elevation-0"
                 >
                   <div
-                    class=" ace_editor ace_hidpi ace-source ace_dark repl-react-ace react-ace"
+                    class=" ace_editor ace_hidpi ace-source ace_dark _repl-react-ace_9c080b react-ace"
                     id="ace-editor"
                     style="width: 100%; height: 1px; font-size: 17px; font-family: "Inconsolata", "Consolas", monospace;"
                   >
@@ -1810,10 +1810,10 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
                 class="repl-output-parent"
               >
                 <div
-                  class="repl-input-parent row bp6-card bp6-elevation-0"
+                  class="_repl-input-parent_9c080b row bp6-card bp6-elevation-0"
                 >
                   <div
-                    class=" ace_editor ace_hidpi ace-source ace_dark repl-react-ace react-ace"
+                    class=" ace_editor ace_hidpi ace-source ace_dark _repl-react-ace_9c080b react-ace"
                     id="ace-editor"
                     style="width: 100%; height: 1px; font-size: 17px; font-family: "Inconsolata", "Consolas", monospace;"
                   >

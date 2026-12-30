@@ -6,7 +6,7 @@ exports[`Code output renders correctly 1`] = `
     class="bp6-card bp6-elevation-0"
   >
     <pre
-      class="bp6-code-block code-output"
+      class="bp6-code-block _code-output_9c080b"
     >
       display('');
     </pre>
@@ -30,7 +30,7 @@ exports[`Error output (no consoleLogs) renders correctly 1`] = `
     class="bp6-card bp6-elevation-0"
   >
     <pre
-      class="bp6-code-block error-output"
+      class="bp6-code-block _error-output_9c080b"
     >
       Expected , got .
     </pre>
@@ -44,7 +44,7 @@ exports[`Error output (with consoleLogs) renders correctly 1`] = `
     class="bp6-card bp6-elevation-0"
   >
     <pre
-      class="bp6-code-block log-output"
+      class="bp6-code-block _log-output_9c080b"
     >
       a
 bb
@@ -53,7 +53,7 @@ d
     </pre>
     <br />
     <pre
-      class="bp6-code-block error-output"
+      class="bp6-code-block _error-output_9c080b"
     >
       Expected , got .
     </pre>
@@ -82,7 +82,7 @@ exports[`Repl renders correctly 1`] = `
         class="bp6-card bp6-elevation-0"
       >
         <pre
-          class="bp6-code-block code-output"
+          class="bp6-code-block _code-output_9c080b"
         >
           display('');
         </pre>
@@ -91,7 +91,7 @@ exports[`Repl renders correctly 1`] = `
         class="bp6-card bp6-elevation-0"
       >
         <pre
-          class="bp6-code-block error-output"
+          class="bp6-code-block _error-output_9c080b"
         >
           Expected , got .
         </pre>
@@ -100,7 +100,7 @@ exports[`Repl renders correctly 1`] = `
         class="bp6-card bp6-elevation-0"
       >
         <pre
-          class="bp6-code-block log-output"
+          class="bp6-code-block _log-output_9c080b"
         >
           a
 bb
@@ -109,10 +109,10 @@ d
         </pre>
       </div>
       <div
-        class="repl-input-parent row bp6-card bp6-elevation-0"
+        class="_repl-input-parent_9c080b row bp6-card bp6-elevation-0"
       >
         <div
-          class=" ace_editor ace_hidpi ace-source ace_dark repl-react-ace react-ace"
+          class=" ace_editor ace_hidpi ace-source ace_dark _repl-react-ace_9c080b react-ace"
           id="ace-editor"
           style="width: 100%; height: 1px; font-size: 17px; font-family: "Inconsolata", "Consolas", monospace;"
         >
@@ -247,7 +247,7 @@ exports[`Result output (with consoleLogs) renders correctly 1`] = `
     class="bp6-card bp6-elevation-0"
   >
     <pre
-      class="bp6-code-block log-output"
+      class="bp6-code-block _log-output_9c080b"
     >
       a
 bb
@@ -269,7 +269,7 @@ exports[`Running output renders correctly 1`] = `
     class="bp6-card bp6-elevation-0"
   >
     <pre
-      class="bp6-code-block log-output"
+      class="bp6-code-block _log-output_9c080b"
     >
       a
 bb
