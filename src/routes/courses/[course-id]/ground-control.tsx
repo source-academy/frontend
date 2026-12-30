@@ -14,6 +14,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
+import classes from 'src/styles/GroundControl.module.scss';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import type { AssessmentOverview } from '../../../commons/assessment/AssessmentTypes';
@@ -218,7 +219,7 @@ function GroundControl() {
   }
 
   const content = (
-    <div className="GroundControl">
+    <div className={classes['GroundControl']}>
       {controls}
       {dropzone}
       <Divider />

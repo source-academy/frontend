@@ -1,6 +1,7 @@
 import { Dialog, DialogBody, DialogFooter, Intent, Switch } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useCallback, useState } from 'react';
+import classes from 'src/styles/GroundControl.module.scss';
 
 import type { AssessmentOverview } from '../../../../commons/assessment/AssessmentTypes';
 import ControlButton from '../../../../commons/ui/ControlButton';
@@ -25,7 +26,11 @@ function PublishCell({ data, handlePublishAssessment }: Props) {
 
   return (
     <>
-      <Switch className="publish-cell" checked={isPublished} onChange={handleOpenDialog} />
+      <Switch
+        className={classes['publish-cell']}
+        checked={isPublished}
+        onChange={handleOpenDialog}
+      />
       <Dialog
         icon={IconNames.WARNING_SIGN}
         isOpen={isDialogOpen}
