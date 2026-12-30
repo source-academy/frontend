@@ -9,7 +9,7 @@ The data is stored by the [backend](https://github.com/source-academy/backend). 
 
 ## Achievements and goals
 
-An achievement (`AchievementItem`) is what a student sees: a card with a title, XP, an ability, release and deadline dates, prerequisites and a list of goals. A goal (`AchievementGoal`) is what is measured, and several achievements can share one. Both types are in `src/features/achievement/AchievementTypes.ts`.
+An achievement (`AchievementItem`) is what a student sees: a card with a title, XP, release and deadline dates, prerequisites and a list of goals. A goal (`AchievementGoal`) is what is measured, and several achievements can share one. Both types are in `src/features/achievement/AchievementTypes.ts`.
 
 ## Events
 

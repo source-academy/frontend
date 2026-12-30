@@ -9,7 +9,7 @@ At the root of the app `src/index.tsx`, we call `createInBrowserFileSystem` (`sr
 The file system can then be accessed in other parts of the application via:
 
 ```typescript
-const fileSystem = useTypedSelector(state => state.fileSystem.inBrowserFileSystem);
+const fileSystem = useAppSelector(state => state.fileSystem.inBrowserFileSystem);
 ```
 
 ## Handling File System Updates

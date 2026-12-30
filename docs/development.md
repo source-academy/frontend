@@ -105,7 +105,7 @@ There are a few additional environment variables that are used when building and
 
 ## Mobile layout
 
-Below a width of 768px (a constant in `src/commons/utils/Constants.ts`) the workspaces switch to the mobile layout in `src/commons/mobileWorkspace/`; search for `isMobileBreakpoint` for the other places that depend on it. The custom keyboard row types only into the editor that has focus.
+At a width of 768px or less (a constant in `src/commons/utils/Constants.ts`) the workspaces switch to the mobile layout in `src/commons/mobileWorkspace/`; search for `isMobileBreakpoint` for the other places that depend on it. The custom keyboard row types only into the editor that has focus.
 
 In a large change to the UI, resize the browser across the breakpoint while different side content tabs are selected. To try your local server on a phone, connect both to the same network and open the "On your network" address that `yarn start` prints. Android's keyboard shrinks the viewport, which iOS's does not, so check both.
 
