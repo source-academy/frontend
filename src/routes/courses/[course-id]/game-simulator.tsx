@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { createGame } from 'src/features/game/createSourceAcademyGame';
+import GameDisplay from 'src/features/game/GameDisplay';
 import type { AccountInfo } from 'src/features/game/SourceAcademyGame';
 import SourceAcademyGame, { GameType } from 'src/features/game/SourceAcademyGame';
 import { gameSimulatorConfig } from 'src/features/gameSimulator/gameSimulatorConfig';
@@ -51,7 +52,7 @@ function GameSimulator() {
 
   return (
     <div className="flex flex-row m-7.5 rounded-[10px] overflow-hidden">
-      <div id="game-display" />
+      <GameDisplay />
       <div className="flex flex-col items-start bg-white w-200 h-full overflow-scroll p-5">
         {gameSimulatorState === GameSimulatorState.DEFAULT && <h3>Welcome to Game simulator!</h3>}
         {gameSimulatorState === GameSimulatorState.CHAPTERSIMULATOR && <ChapterSimulator />}
