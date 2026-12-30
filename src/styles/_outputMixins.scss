@@ -1,0 +1,37 @@
+// Mixins only: CSS modules import this, so it must not emit any CSS.
+
+// Keeps line breaks, and breaks long words rather than overflow.
+@mixin wrap-text {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  word-break: break-word;
+}
+
+// Program output in a '<pre>' that should not look like a box of its own.
+@mixin output-text {
+  background-color: transparent;
+  box-shadow: none;
+  padding: 0px;
+  margin: 0px;
+  @include wrap-text;
+  // The code editor's font, a size larger
+  font:
+    16px / normal 'Inconsolata',
+    'Consolas',
+    monospace;
+}
+
+// The canvas of a rune or curve. A CSS module must pass ':global(.canvas-container)'.
+@mixin output-canvas($container) {
+  #{$container} {
+    display: flex;
+    padding: 0.5rem 0 0.5rem 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  canvas {
+    height: 20rem;
+    width: 20rem;
+  }
+}

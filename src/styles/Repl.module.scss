@@ -1,5 +1,6 @@
 @import '@blueprintjs/core/lib/scss/variables';
 @import 'codeColors';
+@import 'outputMixins';
 
 $code-background-color-notification: #f1b80f;
 $code-color-notification: #f9f0d7;
@@ -20,27 +21,8 @@ $code-color-notification: #f9f0d7;
       margin: 0 0 0.5rem 0;
 
       pre {
-        background-color: transparent;
-        box-shadow: none;
+        @include output-text;
         color: inherit;
-        padding: 0px;
-        margin: 0px;
-        /**
-          * white-space, word-wrap and word-break
-          * are specified to allow all output to wrap.
-          */
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        word-break: break-word;
-        /**
-          * Use same fonts as ace-editor for
-          * output. Taken from react-ace
-          * sourcecode, font size modified.
-          */
-        font:
-          16px / normal 'Inconsolata',
-          'Consolas',
-          monospace;
       }
 
       .code-output {
@@ -54,17 +36,7 @@ $code-color-notification: #f9f0d7;
       :global(.result-output) {
         color: $code-color-result;
 
-        :global(.canvas-container) {
-          display: flex;
-          padding: 0.5rem 0 0.5rem 0;
-          align-items: center;
-          justify-content: center;
-        }
-
-        canvas {
-          height: 20rem;
-          width: 20rem;
-        }
+        @include output-canvas(':global(.canvas-container)');
       }
 
       .error-output {

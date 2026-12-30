@@ -1,4 +1,5 @@
 @import '@blueprintjs/core/lib/scss/variables';
+@import 'outputMixins';
 
 $shadow-dark: rgba(0, 0, 0, 0.5);
 $shadow-light: rgba(0, 0, 0, 0.2);
@@ -197,22 +198,9 @@ $shadow-light: rgba(0, 0, 0, 0.2);
         margin: 2rem 0 0.5rem 0;
 
         :global(.result-output) {
-          background-color: transparent;
-          -webkit-box-shadow: none;
-          box-shadow: none;
+          @include output-text;
           color: white;
-          padding: 0px;
-          margin: 0px;
           text-align: left;
-
-          white-space: pre-wrap;
-          word-wrap: break-word;
-          word-break: break-word;
-
-          font:
-            16px / normal 'Inconsolata',
-            'Consolas',
-            monospace;
         }
       }
     }
