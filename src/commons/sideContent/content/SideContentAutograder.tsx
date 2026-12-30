@@ -1,6 +1,7 @@
 import { Button, Collapse, Icon, PopoverPosition, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useCallback, useMemo, useState } from 'react';
+import classes from 'src/styles/Autograder.module.scss';
 
 import type { AutogradingResult, Testcase } from '../../assessment/AssessmentTypes';
 import ControlButton from '../../ui/ControlButton';
@@ -27,7 +28,7 @@ function SideContentAutograder(props: SideContentAutograderProps) {
 
   const autograderTooltip = useMemo(
     () => (
-      <div className="autograder-help-tooltip">
+      <div className={classes['autograder-help-tooltip']}>
         <p>Click on each testcase below to execute it with the program in the editor.</p>
         <p>
           {
@@ -43,7 +44,7 @@ function SideContentAutograder(props: SideContentAutograderProps) {
 
   const testcasesHeader = useMemo(
     () => (
-      <div className="testcases-header" data-testid="testcases-header">
+      <div className={classes['testcases-header']} data-testid="testcases-header">
         {columnHeader('header-fn', 'Testcase')}
         {columnHeader('header-expected', 'Expected result')}
         {columnHeader('header-actual', 'Actual result')}
@@ -54,8 +55,8 @@ function SideContentAutograder(props: SideContentAutograderProps) {
 
   const resultsHeader = useMemo(
     () => (
-      <div className="results-header" data-testid="results-header">
-        <div className="header-data">
+      <div className={classes['results-header']} data-testid="results-header">
+        <div className={classes['header-data']}>
           {columnHeader('header-sn', 'S/N')}
           {columnHeader('header-status', 'Testcase status')}
         </div>
@@ -82,7 +83,7 @@ function SideContentAutograder(props: SideContentAutograderProps) {
           ))}
         </div>
       ) : (
-        <div className="noResults" data-testid="noResults">
+        <div className={classes['noResults']} data-testid="noResults">
           There are no testcases provided for this question.
         </div>
       ),
@@ -99,7 +100,7 @@ function SideContentAutograder(props: SideContentAutograderProps) {
           ))}
         </div>
       ) : (
-        <div className="noResults" data-testid="noResults">
+        <div className={classes['noResults']} data-testid="noResults">
           There are no results to show.
         </div>
       ),
@@ -137,7 +138,7 @@ function SideContentAutograder(props: SideContentAutograderProps) {
 }
 
 const columnHeader = (colClass: string, colTitle: string) => (
-  <div className={colClass}>
+  <div className={classes[colClass]}>
     {colTitle}
     <Icon icon={IconNames.CARET_DOWN} />
   </div>

@@ -2,6 +2,7 @@ import { Button, Card, Classes, Collapse, Elevation, Icon, Pre, Tooltip } from '
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { useMemo, useState } from 'react';
+import classes from 'src/styles/Autograder.module.scss';
 
 import type { ContestEntry } from '../../assessment/AssessmentTypes';
 
@@ -91,7 +92,7 @@ function SideContentContestVoting({
       entryTier(entry.score)?.name === tierName
         ? [
             <div
-              className={classNames('item', { wrong: !isValid })}
+              className={classNames(classes['item'], { wrong: !isValid })}
               draggable={canSave}
               key={entry.submission_id}
               id={`item-${entry.submission_id}`}
@@ -114,7 +115,7 @@ function SideContentContestVoting({
                   handleContestEntryClick(entry.submission_id, entry.answer.code ?? '')
                 }
               >
-                <Pre className="contestentry-entryid">{index + 1}</Pre>
+                <Pre className={classes['contestentry-entryid']}>{index + 1}</Pre>
               </Card>
             </div>,
           ]
@@ -123,7 +124,7 @@ function SideContentContestVoting({
   }
 
   return (
-    <div className="ContestEntryVoting">
+    <div className={classes['ContestEntryVoting']}>
       <Button
         className="collapse-button"
         icon={showContestEntries ? IconNames.CARET_DOWN : IconNames.CARET_RIGHT}
@@ -140,27 +141,29 @@ function SideContentContestVoting({
         </Tooltip>
       </Button>
       <Collapse isOpen={showContestEntries} keepChildrenMounted>
-        <div className="tier-list">
+        <div>
           {TIERS.map(tier => {
             const id = `tier-${tier.name.toLowerCase()}`;
             return (
               <div
-                className={classNames('tier', { 'hovered-tier': hoveredTier === id })}
+                className={classNames(classes['tier'], {
+                  [classes['hovered-tier']]: hoveredTier === id,
+                })}
                 key={id}
                 id={id}
                 data-testid="tier"
               >
                 <h2 style={{ backgroundColor: tier.color }}>{tier.name}</h2>
-                <div className="item-container" {...dropZoneProps(id, tier.score)}>
+                <div className={classes['item-container']} {...dropZoneProps(id, tier.score)}>
                   {renderEntries(tier.name)}
                 </div>
               </div>
             );
           })}
           {sortedContestEntries.length > 0 ? (
-            <div className="tier" id="bank" data-testid="tier">
+            <div className={classes['tier']} id="bank" data-testid="tier">
               <div
-                className="item-container"
+                className={classes['item-container']}
                 id="items"
                 {...dropZoneProps('bank', UNRANKED_SCORE)}
                 data-testid="voting-item-container"
@@ -169,7 +172,9 @@ function SideContentContestVoting({
               </div>
             </div>
           ) : (
-            <div className="noResults">There are no eligible entries for voting found.</div>
+            <div className={classes['noResults']}>
+              There are no eligible entries for voting found.
+            </div>
           )}
         </div>
       </Collapse>

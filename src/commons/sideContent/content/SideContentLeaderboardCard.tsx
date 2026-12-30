@@ -1,5 +1,5 @@
 import { Card, Classes, Elevation, Pre } from '@blueprintjs/core';
-import classNames from 'classnames';
+import classes from 'src/styles/Autograder.module.scss';
 
 import type { ContestEntry } from '../../assessment/AssessmentTypes';
 
@@ -11,7 +11,7 @@ type Props = {
 
 function SideContentLeaderboardCard({ handleContestEntryClick, contestEntry, rank }: Props) {
   return (
-    <div className={classNames('LeaderboardCard')}>
+    <div className={classes['LeaderboardCard']}>
       <Card
         className={Classes.INTERACTIVE}
         elevation={Elevation.ONE}
@@ -20,9 +20,9 @@ function SideContentLeaderboardCard({ handleContestEntryClick, contestEntry, ran
         }
         data-testid="SideContentLeaderboardCard"
       >
-        <Pre className="contestentry-entryid">{contestEntry.student_name}</Pre>
-        <Pre className="contestentry-rank">{rank}</Pre>
-        <Pre className="contestentry-score" data-testid="contestentry-score">
+        <Pre className={classes['contestentry-entryid']}>{contestEntry.student_name}</Pre>
+        <Pre className={classes['contestentry-rank']}>{rank}</Pre>
+        <Pre className={classes['contestentry-score']} data-testid="contestentry-score">
           {contestEntry.final_score}
         </Pre>
       </Card>

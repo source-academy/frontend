@@ -1,5 +1,6 @@
 import { Card, Elevation, Pre } from '@blueprintjs/core';
 import classNames from 'classnames';
+import classes from 'src/styles/Autograder.module.scss';
 
 import type { AutogradingError, AutogradingResult } from '../../assessment/AssessmentTypes';
 
@@ -30,22 +31,25 @@ type Props = {
 function SideContentResultCard({ index, result }: Props) {
   return (
     <div
-      className={classNames('ResultCard', result.resultType === 'pass' ? 'correct' : 'wrong')}
+      className={classNames(
+        classes['ResultCard'],
+        classes[result.resultType === 'pass' ? 'correct' : 'wrong'],
+      )}
       data-testid="ResultCard"
     >
       <Card elevation={Elevation.ONE}>
-        <div className="result-data">
-          <div className="result-idx" data-testid="result-idx">
+        <div className={classes['result-data']}>
+          <div className={classes['result-idx']} data-testid="result-idx">
             {index + 1}
           </div>
-          <div className="result-status" data-testid="result-status">
+          <div className={classes['result-status']} data-testid="result-status">
             {result.resultType.toUpperCase()}
           </div>
         </div>
-        <Pre className="result-expected" data-testid="result-expected">
+        <Pre className={classes['result-expected']} data-testid="result-expected">
           {result.expected!}
         </Pre>
-        <Pre className="result-actual" data-testid="result-actual">
+        <Pre className={classes['result-actual']} data-testid="result-actual">
           {result.resultType === 'error' ? buildErrorString(result.errors!) : result.actual!}
         </Pre>
       </Card>

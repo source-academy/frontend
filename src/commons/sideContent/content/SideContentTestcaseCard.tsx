@@ -1,6 +1,7 @@
 import { Card, Classes, Elevation, Pre } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { useCallback, useMemo } from 'react';
+import classes from 'src/styles/Autograder.module.scss';
 
 import { type Testcase, TestcaseTypes } from '../../assessment/AssessmentTypes';
 import { formatErrors } from '../../errors/InterpreterError';
@@ -21,10 +22,11 @@ function SideContentTestcaseCard(props: Props) {
     const isEqual = testcase.result === testcase.answer;
 
     return {
-      correct: isEvaluated && isEqual,
-      wrong: isEvaluated && !isEqual,
+      [classes['correct']]: isEvaluated && isEqual,
+      [classes['wrong']]: isEvaluated && !isEqual,
       // opaque and secret testcases will be greyed in the GradingWorkspace
-      secret: testcase.type === TestcaseTypes.secret || testcase.type === TestcaseTypes.opaque,
+      [classes['secret']]:
+        testcase.type === TestcaseTypes.secret || testcase.type === TestcaseTypes.opaque,
     };
   }, [testcase]);
 
@@ -52,18 +54,21 @@ function SideContentTestcaseCard(props: Props) {
    * be rendered in the GitHubAssessmentWorkspace for students.
    */
   return (
-    <div className={classNames('AutograderCard', extraClasses)} data-testid="AutograderCard">
+    <div
+      className={classNames(classes['AutograderCard'], extraClasses)}
+      data-testid="AutograderCard"
+    >
       <Card className={Classes.INTERACTIVE} elevation={Elevation.ONE} onClick={handleRunTestcase}>
         {testcase.type === TestcaseTypes.opaque && props.workspaceLocation === 'assessment' ? (
           // Render a placeholder cell in place of the actual testcase data for opaque testcases
-          <Pre className="testcase-placeholder" data-testid="testcase-placeholder">
+          <Pre className={classes['testcase-placeholder']} data-testid="testcase-placeholder">
             Hidden testcase
           </Pre>
         ) : (
           <>
-            <Pre className="testcase-program">{testcase.program}</Pre>
-            <Pre className="testcase-expected">{testcase.answer}</Pre>
-            <Pre className="testcase-actual" data-testid="testcase-actual">
+            <Pre className={classes['testcase-program']}>{testcase.program}</Pre>
+            <Pre className={classes['testcase-expected']}>{testcase.answer}</Pre>
+            <Pre className={classes['testcase-actual']} data-testid="testcase-actual">
               {testcase.errors
                 ? formatErrors(testcase.errors)
                 : testcase.result !== undefined

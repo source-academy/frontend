@@ -66,7 +66,7 @@ exports[`Autograder renders autograder results with different statuses correctly
         style="transform: translateY(0); transition: none;"
       >
         <div
-          class="noResults"
+          class="_noResults_c4bd3d"
           data-testid="noResults"
         >
           There are no testcases provided for this question.
@@ -110,14 +110,14 @@ exports[`Autograder renders autograder results with different statuses correctly
       >
         <div>
           <div
-            class="results-header"
+            class="_results-header_c4bd3d"
             data-testid="results-header"
           >
             <div
-              class="header-data"
+              class="_header-data_c4bd3d"
             >
               <div
-                class="header-sn"
+                class="_header-sn_c4bd3d"
               >
                 S/N
                 <span
@@ -139,7 +139,7 @@ exports[`Autograder renders autograder results with different statuses correctly
                 </span>
               </div>
               <div
-                class="header-status"
+                class="_header-status_c4bd3d"
               >
                 Testcase status
                 <span
@@ -162,7 +162,7 @@ exports[`Autograder renders autograder results with different statuses correctly
               </div>
             </div>
             <div
-              class="header-expected"
+              class="_header-expected_c4bd3d"
             >
               Expected result
               <span
@@ -184,7 +184,7 @@ exports[`Autograder renders autograder results with different statuses correctly
               </span>
             </div>
             <div
-              class="header-actual"
+              class="_header-actual_c4bd3d"
             >
               Actual result
               <span
@@ -207,69 +207,69 @@ exports[`Autograder renders autograder results with different statuses correctly
             </div>
           </div>
           <div
-            class="ResultCard correct"
+            class="_ResultCard_c4bd3d _correct_c4bd3d"
             data-testid="ResultCard"
           >
             <div
               class="bp6-card bp6-elevation-1"
             >
               <div
-                class="result-data"
+                class="_result-data_c4bd3d"
               >
                 <div
-                  class="result-idx"
+                  class="_result-idx_c4bd3d"
                   data-testid="result-idx"
                 >
                   1
                 </div>
                 <div
-                  class="result-status"
+                  class="_result-status_c4bd3d"
                   data-testid="result-status"
                 >
                   PASS
                 </div>
               </div>
               <pre
-                class="bp6-code-block result-expected"
+                class="bp6-code-block _result-expected_c4bd3d"
                 data-testid="result-expected"
               />
               <pre
-                class="bp6-code-block result-actual"
+                class="bp6-code-block _result-actual_c4bd3d"
                 data-testid="result-actual"
               />
             </div>
           </div>
           <div
-            class="ResultCard wrong"
+            class="_ResultCard_c4bd3d _wrong_c4bd3d"
             data-testid="ResultCard"
           >
             <div
               class="bp6-card bp6-elevation-1"
             >
               <div
-                class="result-data"
+                class="_result-data_c4bd3d"
               >
                 <div
-                  class="result-idx"
+                  class="_result-idx_c4bd3d"
                   data-testid="result-idx"
                 >
                   2
                 </div>
                 <div
-                  class="result-status"
+                  class="_result-status_c4bd3d"
                   data-testid="result-status"
                 >
                   FAIL
                 </div>
               </div>
               <pre
-                class="bp6-code-block result-expected"
+                class="bp6-code-block _result-expected_c4bd3d"
                 data-testid="result-expected"
               >
                 8
               </pre>
               <pre
-                class="bp6-code-block result-actual"
+                class="bp6-code-block _result-actual_c4bd3d"
                 data-testid="result-actual"
               >
                 5
@@ -277,34 +277,34 @@ exports[`Autograder renders autograder results with different statuses correctly
             </div>
           </div>
           <div
-            class="ResultCard wrong"
+            class="_ResultCard_c4bd3d _wrong_c4bd3d"
             data-testid="ResultCard"
           >
             <div
               class="bp6-card bp6-elevation-1"
             >
               <div
-                class="result-data"
+                class="_result-data_c4bd3d"
               >
                 <div
-                  class="result-idx"
+                  class="_result-idx_c4bd3d"
                   data-testid="result-idx"
                 >
                   3
                 </div>
                 <div
-                  class="result-status"
+                  class="_result-status_c4bd3d"
                   data-testid="result-status"
                 >
                   ERROR
                 </div>
               </div>
               <pre
-                class="bp6-code-block result-expected"
+                class="bp6-code-block _result-expected_c4bd3d"
                 data-testid="result-expected"
               />
               <pre
-                class="bp6-code-block result-actual"
+                class="bp6-code-block _result-actual_c4bd3d"
                 data-testid="result-actual"
               >
                 [UNKNOWN] Autograder error: type dummyErrorType
@@ -312,34 +312,34 @@ exports[`Autograder renders autograder results with different statuses correctly
             </div>
           </div>
           <div
-            class="ResultCard wrong"
+            class="_ResultCard_c4bd3d _wrong_c4bd3d"
             data-testid="ResultCard"
           >
             <div
               class="bp6-card bp6-elevation-1"
             >
               <div
-                class="result-data"
+                class="_result-data_c4bd3d"
               >
                 <div
-                  class="result-idx"
+                  class="_result-idx_c4bd3d"
                   data-testid="result-idx"
                 >
                   4
                 </div>
                 <div
-                  class="result-status"
+                  class="_result-status_c4bd3d"
                   data-testid="result-status"
                 >
                   ERROR
                 </div>
               </div>
               <pre
-                class="bp6-code-block result-expected"
+                class="bp6-code-block _result-expected_c4bd3d"
                 data-testid="result-expected"
               />
               <pre
-                class="bp6-code-block result-actual"
+                class="bp6-code-block _result-actual_c4bd3d"
                 data-testid="result-actual"
               >
                 [SYSTEM] Cannot read property 'getUniformLocation' of null
@@ -347,34 +347,34 @@ exports[`Autograder renders autograder results with different statuses correctly
             </div>
           </div>
           <div
-            class="ResultCard wrong"
+            class="_ResultCard_c4bd3d _wrong_c4bd3d"
             data-testid="ResultCard"
           >
             <div
               class="bp6-card bp6-elevation-1"
             >
               <div
-                class="result-data"
+                class="_result-data_c4bd3d"
               >
                 <div
-                  class="result-idx"
+                  class="_result-idx_c4bd3d"
                   data-testid="result-idx"
                 >
                   5
                 </div>
                 <div
-                  class="result-status"
+                  class="_result-status_c4bd3d"
                   data-testid="result-status"
                 >
                   ERROR
                 </div>
               </div>
               <pre
-                class="bp6-code-block result-expected"
+                class="bp6-code-block _result-expected_c4bd3d"
                 data-testid="result-expected"
               />
               <pre
-                class="bp6-code-block result-actual"
+                class="bp6-code-block _result-actual_c4bd3d"
                 data-testid="result-actual"
               >
                 [TIMEOUT] Submission exceeded time limit for this test case.
@@ -459,11 +459,11 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
           class="testcaseCards"
         >
           <div
-            class="testcases-header"
+            class="_testcases-header_c4bd3d"
             data-testid="testcases-header"
           >
             <div
-              class="header-fn"
+              class="_header-fn_c4bd3d"
             >
               Testcase
               <span
@@ -485,7 +485,7 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
               </span>
             </div>
             <div
-              class="header-expected"
+              class="_header-expected_c4bd3d"
             >
               Expected result
               <span
@@ -507,7 +507,7 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
               </span>
             </div>
             <div
-              class="header-actual"
+              class="_header-actual_c4bd3d"
             >
               Actual result
               <span
@@ -530,14 +530,14 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard secret"
+            class="_AutograderCard_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-placeholder"
+                class="bp6-code-block _testcase-placeholder_c4bd3d"
                 data-testid="testcase-placeholder"
               >
                 Hidden testcase
@@ -545,14 +545,14 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard correct secret"
+            class="_AutograderCard_c4bd3d _correct_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-placeholder"
+                class="bp6-code-block _testcase-placeholder_c4bd3d"
                 data-testid="testcase-placeholder"
               >
                 Hidden testcase
@@ -560,14 +560,14 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard wrong secret"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-placeholder"
+                class="bp6-code-block _testcase-placeholder_c4bd3d"
                 data-testid="testcase-placeholder"
               >
                 Hidden testcase
@@ -575,14 +575,14 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard wrong secret"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-placeholder"
+                class="bp6-code-block _testcase-placeholder_c4bd3d"
                 data-testid="testcase-placeholder"
               >
                 Hidden testcase
@@ -628,7 +628,7 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
         style="transform: translateY(0); transition: none;"
       >
         <div
-          class="noResults"
+          class="_noResults_c4bd3d"
           data-testid="noResults"
         >
           There are no results to show.
@@ -708,11 +708,11 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
           class="testcaseCards"
         >
           <div
-            class="testcases-header"
+            class="_testcases-header_c4bd3d"
             data-testid="testcases-header"
           >
             <div
-              class="header-fn"
+              class="_header-fn_c4bd3d"
             >
               Testcase
               <span
@@ -734,7 +734,7 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
               </span>
             </div>
             <div
-              class="header-expected"
+              class="_header-expected_c4bd3d"
             >
               Expected result
               <span
@@ -756,7 +756,7 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
               </span>
             </div>
             <div
-              class="header-actual"
+              class="_header-actual_c4bd3d"
             >
               Actual result
               <span
@@ -779,24 +779,24 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard secret"
+            class="_AutograderCard_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 add(3, 0);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 3
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 No Answer
@@ -804,24 +804,24 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard correct secret"
+            class="_AutograderCard_c4bd3d _correct_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 add(5, 2);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 7
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 7
@@ -829,24 +829,24 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard wrong secret"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 add(-6, 6);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 0
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 12
@@ -854,24 +854,24 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
             </div>
           </div>
           <div
-            class="AutograderCard wrong secret"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 add(-4, -7);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 -11
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 Line 3: Name a not declared.
@@ -917,7 +917,7 @@ exports[`Autograder renders opaque testcases with different statuses correctly i
         style="transform: translateY(0); transition: none;"
       >
         <div
-          class="noResults"
+          class="_noResults_c4bd3d"
           data-testid="noResults"
         >
           There are no results to show.
@@ -970,7 +970,7 @@ exports[`Autograder renders placeholders correctly when testcases and results ar
         style="transform: translateY(0); transition: none;"
       >
         <div
-          class="noResults"
+          class="_noResults_c4bd3d"
           data-testid="noResults"
         >
           There are no testcases provided for this question.
@@ -1001,7 +1001,7 @@ exports[`Autograder renders placeholders correctly when testcases and results ar
         style="transform: translateY(0); transition: none;"
       >
         <div
-          class="noResults"
+          class="_noResults_c4bd3d"
           data-testid="noResults"
         >
           There are no results to show.
@@ -1081,11 +1081,11 @@ exports[`Autograder renders public testcases with different statuses correctly 1
           class="testcaseCards"
         >
           <div
-            class="testcases-header"
+            class="_testcases-header_c4bd3d"
             data-testid="testcases-header"
           >
             <div
-              class="header-fn"
+              class="_header-fn_c4bd3d"
             >
               Testcase
               <span
@@ -1107,7 +1107,7 @@ exports[`Autograder renders public testcases with different statuses correctly 1
               </span>
             </div>
             <div
-              class="header-expected"
+              class="_header-expected_c4bd3d"
             >
               Expected result
               <span
@@ -1129,7 +1129,7 @@ exports[`Autograder renders public testcases with different statuses correctly 1
               </span>
             </div>
             <div
-              class="header-actual"
+              class="_header-actual_c4bd3d"
             >
               Actual result
               <span
@@ -1152,24 +1152,24 @@ exports[`Autograder renders public testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard correct"
+            class="_AutograderCard_c4bd3d _correct_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 "string";
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 "string"
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 "string"
@@ -1177,24 +1177,24 @@ exports[`Autograder renders public testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard"
+            class="_AutograderCard_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 fibonacci(2);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 2
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 No Answer
@@ -1202,24 +1202,24 @@ exports[`Autograder renders public testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard correct"
+            class="_AutograderCard_c4bd3d _correct_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 fibonacci(3);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 2
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 2
@@ -1227,24 +1227,24 @@ exports[`Autograder renders public testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard wrong"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 fibonacci(4);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 3
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 4
@@ -1252,24 +1252,24 @@ exports[`Autograder renders public testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard wrong"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 fibonacci(5);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 5
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 Line 3: Name a not declared.
@@ -1315,7 +1315,7 @@ exports[`Autograder renders public testcases with different statuses correctly 1
         style="transform: translateY(0); transition: none;"
       >
         <div
-          class="noResults"
+          class="_noResults_c4bd3d"
           data-testid="noResults"
         >
           There are no results to show.
@@ -1395,11 +1395,11 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
           class="testcaseCards"
         >
           <div
-            class="testcases-header"
+            class="_testcases-header_c4bd3d"
             data-testid="testcases-header"
           >
             <div
-              class="header-fn"
+              class="_header-fn_c4bd3d"
             >
               Testcase
               <span
@@ -1421,7 +1421,7 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
               </span>
             </div>
             <div
-              class="header-expected"
+              class="_header-expected_c4bd3d"
             >
               Expected result
               <span
@@ -1443,7 +1443,7 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
               </span>
             </div>
             <div
-              class="header-actual"
+              class="_header-actual_c4bd3d"
             >
               Actual result
               <span
@@ -1466,24 +1466,24 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard correct secret"
+            class="_AutograderCard_c4bd3d _correct_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 "lorem";
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 "lorem"
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 "lorem"
@@ -1491,24 +1491,24 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard secret"
+            class="_AutograderCard_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 is_prime(2);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 true
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 No Answer
@@ -1516,24 +1516,24 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard correct secret"
+            class="_AutograderCard_c4bd3d _correct_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 is_prime(3);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 true
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 true
@@ -1541,24 +1541,24 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard wrong secret"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 is_prime(4);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 false
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 true
@@ -1566,24 +1566,24 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
             </div>
           </div>
           <div
-            class="AutograderCard wrong secret"
+            class="_AutograderCard_c4bd3d _wrong_c4bd3d _secret_c4bd3d"
             data-testid="AutograderCard"
           >
             <div
               class="bp6-interactive bp6-card bp6-elevation-1"
             >
               <pre
-                class="bp6-code-block testcase-program"
+                class="bp6-code-block _testcase-program_c4bd3d"
               >
                 is_prime(5);
               </pre>
               <pre
-                class="bp6-code-block testcase-expected"
+                class="bp6-code-block _testcase-expected_c4bd3d"
               >
                 true
               </pre>
               <pre
-                class="bp6-code-block testcase-actual"
+                class="bp6-code-block _testcase-actual_c4bd3d"
                 data-testid="testcase-actual"
               >
                 Line 3: Name a not declared.
@@ -1629,7 +1629,7 @@ exports[`Autograder renders secret testcases with different statuses correctly 1
         style="transform: translateY(0); transition: none;"
       >
         <div
-          class="noResults"
+          class="_noResults_c4bd3d"
           data-testid="noResults"
         >
           There are no results to show.
