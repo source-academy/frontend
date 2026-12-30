@@ -4,6 +4,7 @@ import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useTokens } from 'src/commons/hooks/useTokens';
 import { getScoreLeaderboard } from 'src/commons/sagas/RequestsSaga';
 import ControlButton from 'src/commons/ui/ControlButton';
+import classes from 'src/styles/GroundControl.module.scss';
 
 type Props = {
   assessmentId: number;
@@ -27,7 +28,7 @@ function ExportScoreLeaderboardButton({ assessmentId }: Props) {
   };
 
   return (
-    <div className="control-button-container">
+    <div className={classes['control-button-container']}>
       <ControlButton
         icon={IconNames.PEOPLE}
         onClick={exportScoreLeaderboardToCsv}
