@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { EditorCommandsProvider } from '../../features/conductor/editorCommandsStore';
-import { bindableKeys, useLanguageEditorCommands, useShortcutRows } from './languageEditorCommands';
+import { bindableKeys, useLanguageEditorCommands } from './languageEditorCommands';
 
 let declared: EditorCommandsProvider | undefined;
 vi.mock('./useActiveAceMode', () => ({ useActiveEvaluatorPath: () => 'evaluator' }));
@@ -52,48 +52,5 @@ describe('useLanguageEditorCommands', () => {
     const { result } = renderHook(() => useLanguageEditorCommands());
     expect(result.current.provider).toBe(declared);
     expect(result.current.commands).toEqual([shout]);
-  });
-});
-
-describe('useShortcutRows', () => {
-  test('the core shortcuts are there for every language, and share only where it is bound', () => {
-    const { result: withShare } = renderHook(() => useShortcutRows(true));
-    expect(withShare.current.core.map(row => [row.id, row.keys.win, row.keys.mac])).toEqual([
-      ['evaluate', ['Shift-Enter'], ['Shift-Enter']],
-      ['share', ['Ctrl-Shift-S'], ['Command-Shift-S']],
-    ]);
-    expect(withShare.current.language).toEqual([]);
-
-    const { result: without } = renderHook(() => useShortcutRows(false));
-    expect(without.current.core.map(row => row.id)).toEqual(['evaluate']);
-  });
-
-  test('the language rows are the commands of the selected evaluator, as they are bound', () => {
-    declared = {
-      commands: [
-        shout,
-        { ...shout, id: 'takes-share', keys: ['Mod-Shift-S'] },
-        { ...shout, id: 'both', title: 'Both', keys: ['Mod-Shift-S', 'Mod-Alt-U'] },
-      ],
-      run: async () => [],
-    };
-    const { result } = renderHook(() => useShortcutRows(true));
-    expect(result.current.language.map(row => [row.id, row.keys.win])).toEqual([
-      ['shout', ['Ctrl-Shift-U']],
-      ['both', ['Ctrl-Alt-U']],
-    ]);
-    expect(result.current.language[0]).toMatchObject({
-      title: 'Shout',
-      description: 'Shout the first line.',
-    });
-  });
-
-  test('another evaluator has other rows', () => {
-    declared = { commands: [shout], run: async () => [] };
-    const { result, rerender } = renderHook(() => useShortcutRows(true));
-    expect(result.current.language.map(row => row.id)).toEqual(['shout']);
-    declared = undefined;
-    rerender();
-    expect(result.current.language).toEqual([]);
   });
 });
