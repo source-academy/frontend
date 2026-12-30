@@ -75,7 +75,8 @@
   }
 
   /* repl specific */
-  :global(.#{$ns}-card) {
+  // The class is repeated so that this also beats the background of a selected or hovered tab.
+  :global(.#{$ns}-card.#{$ns}-card) {
     background: $pure-green !important;
     box-shadow: none !important;
     border: 0.1rem solid $dark-green !important;
