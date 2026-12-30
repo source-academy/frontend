@@ -12,6 +12,7 @@ import {
 } from 'src/commons/sideContent/SideContentActions';
 import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
+import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
 import type {
   AutogradingResult,
@@ -513,7 +514,7 @@ function GradingWorkspace(props: Props) {
   if (grading === undefined) {
     return (
       <NonIdealState
-        className={classNames('WorkspaceParent', Classes.DARK)}
+        className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}
         description="Getting assessment ready..."
         icon={<Spinner size={SpinnerSize.LARGE} />}
       />
@@ -566,7 +567,7 @@ function GradingWorkspace(props: Props) {
     },
   };
   return (
-    <div className={classNames('WorkspaceParent', Classes.DARK)}>
+    <div className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}>
       <VersionHistoryPanel
         versions={versionHistory.versions}
         currentCode={editorTabs[activeEditorTabIndex ?? 0]?.value ?? ''}

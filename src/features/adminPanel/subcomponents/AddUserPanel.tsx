@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { useCSVReader } from 'react-papaparse';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
+import classes from 'src/styles/AddUserPanel.module.scss';
 
 import Constants from '../../../commons/utils/Constants';
 
@@ -148,14 +149,14 @@ function AddUserPanel(props: Props) {
   };
 
   return (
-    <div className="add-users">
+    <div className={classes['add-users']}>
       <H2>Add Users</H2>
       {grid}
       <H4>Upload a CSV file to mass insert or update users in your course.</H4>
-      <div className="upload-container">
+      <div className={classes['upload-container']}>
         <div>
-          <div className="upload-settings">
-            <div className="file-input">
+          <div className={classes['upload-settings']}>
+            <div className={classes['file-input']}>
               <CSVReader
                 onUploadAccepted={(results: any) => validateCsvInput(results)}
                 config={{
@@ -240,9 +241,9 @@ function AddUserPanel(props: Props) {
                       }
                       interactionKind="hover"
                       position={Position.TOP}
-                      popoverClassName="file-input-popover"
+                      popoverClassName={classes['file-input-popover']}
                     >
-                      <Icon icon={IconNames.HELP} className="file-input-icon" />
+                      <Icon icon={IconNames.HELP} className={classes['file-input-icon']} />
                     </Popover>
                   </>
                 )}
@@ -250,17 +251,17 @@ function AddUserPanel(props: Props) {
             </div>
 
             <FormGroup
-              className="html-select"
+              className={classes['html-select']}
               label={
-                <div className="html-select-label">
+                <div className={classes['html-select-label']}>
                   <div>Authentication Provider</div>
                   <Popover
                     content="The authentication provider your learners will use to log in with"
                     interactionKind="hover-target"
                     position={Position.TOP}
-                    popoverClassName="html-select-popover"
+                    popoverClassName={classes['html-select-popover']}
                   >
-                    <Icon icon={IconNames.HELP} className="html-select-label-icon" />
+                    <Icon icon={IconNames.HELP} className={classes['html-select-label-icon']} />
                   </Popover>
                 </div>
               }
@@ -281,7 +282,7 @@ function AddUserPanel(props: Props) {
         </div>
       </div>
       <Button
-        className="add-button"
+        className={classes['add-button']}
         text="Add Users"
         intent={users.length === 0 ? Intent.NONE : Intent.WARNING}
         onClick={submitHandler}

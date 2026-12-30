@@ -16,9 +16,13 @@ import {
 import { IconNames } from '@blueprintjs/icons';
 import type { ItemRenderer } from '@blueprintjs/select';
 import { Select } from '@blueprintjs/select';
+import classNames from 'classnames';
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 import Textarea from 'react-textarea-autosize';
+import classes from 'src/styles/Assessment.module.scss';
+import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
+import textareaClasses from 'src/styles/EditingTextarea.module.scss';
 
 import defaultCoverImage from '../../assets/default_cover_image.jpg';
 import type { AssessmentOverview, AssessmentType } from '../assessment/AssessmentTypes';
@@ -73,7 +77,7 @@ export function EditingOverviewCard(props: Props) {
   const makeEditingOverviewTextarea = (field: keyof AssessmentOverview) => (
     <Textarea
       autoFocus
-      className={'editing-textarea'}
+      className={textareaClasses['editing-textarea']}
       onChange={handleEditOverview}
       onBlur={saveEditOverview(field)}
       value={fieldValue}
@@ -82,8 +86,11 @@ export function EditingOverviewCard(props: Props) {
 
   const makeEditingOverviewCard = (overview: AssessmentOverview) => (
     <div>
-      <Card className="row listing" elevation={Elevation.ONE}>
-        <div className="col-xs-3 listing-picture" onClick={toggleEditField('coverImage')}>
+      <Card className={classNames('row', classes['listing'])} elevation={Elevation.ONE}>
+        <div
+          className={classNames('col-xs-3', classes['listing-picture'])}
+          onClick={toggleEditField('coverImage')}
+        >
           {editingOverviewField === 'coverImage' ? (
             makeEditingOverviewTextarea('coverImage')
           ) : (
@@ -95,12 +102,15 @@ export function EditingOverviewCard(props: Props) {
           )}
         </div>
 
-        <div className="col-xs-9 listing-text">
+        <div className={classNames('col-xs-9', classes['listing-text'])}>
           {makeEditingOverviewCardTitle(overview, overview.title)}
           <div className="row listing-xp">
             <H6> {`Max XP: ${overview.maxXp}`} </H6>
           </div>
-          <div className="row listing-description" onClick={toggleEditField('shortSummary')}>
+          <div
+            className={classNames('row', classes['listing-description'])}
+            onClick={toggleEditField('shortSummary')}
+          >
             {editingOverviewField === 'shortSummary' ? (
               makeEditingOverviewTextarea('shortSummary')
             ) : (
@@ -108,8 +118,8 @@ export function EditingOverviewCard(props: Props) {
             )}
           </div>
           <div className="listing-controls">
-            <Text className="listing-due-date">
-              <Icon className="listing-due-icon" size={12} icon={IconNames.TIME} />
+            <Text className={classes['listing-due-date']}>
+              <Icon className={classes['listing-due-icon']} size={12} icon={IconNames.TIME} />
               <div className="date-container">Opens at:&nbsp;</div>
               <div className="date-container" onClick={toggleEditField('openAt')}>
                 {editingOverviewField === 'openAt'
@@ -139,7 +149,7 @@ export function EditingOverviewCard(props: Props) {
   );
 
   const makeEditingOverviewCardTitle = (overview: AssessmentOverview, title: string) => (
-    <div className="row listing-title">
+    <div className={classNames('row', classes['listing-title'])}>
       <Text ellipsize className={'col-xs-10'}>
         <H4 onClick={toggleEditField('title')}>
           {editingOverviewField === 'title'
@@ -174,7 +184,7 @@ export function EditingOverviewCard(props: Props) {
   const optionsOverlay = () => (
     <Dialog
       canOutsideClickClose={false}
-      className="assessment-reset"
+      className={dialogClasses['assessment-reset']}
       icon={IconNames.WRENCH}
       isCloseButtonShown
       isOpen={showOptionsOverlay}

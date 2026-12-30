@@ -18,6 +18,7 @@ import type { AutogradingResult, LLMPrompt } from 'src/commons/assessment/Assess
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useTokens } from 'src/commons/hooks/useTokens';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
+import classes from 'src/styles/GradingEditor.module.scss';
 
 import SessionActions from '../../../../commons/application/actions/SessionActions';
 import NavigationPrompt from '../../../../commons/navigation/NavigationPrompt';
@@ -371,9 +372,9 @@ function GradingEditor(props: Props) {
             isOpen={isViewLLMPromptOpen}
             onClose={() => setIsViewLLMPromptOpen(false)}
           >
-            <div className="llm-prompt-dialog">
-              <div className="forenote-section">
-                <span className="forenote">
+            <div className={classes['llm-prompt-dialog']}>
+              <div className={classes['forenote-section']}>
+                <span className={classes['forenote']}>
                   <b>Note:</b> The titles here are provided merely to distinguish the different
                   sections. They are not included in the final prompt.
                 </span>

@@ -3,7 +3,7 @@
 exports[`Assessment page "loading" content renders correctly 1`] = `
 <DocumentFragment>
   <div
-    class="Assessment"
+    class="_Assessment_9217da"
   >
     <div
       class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
@@ -70,7 +70,7 @@ exports[`Assessment page "loading" content renders correctly 1`] = `
 exports[`Assessment page does not show attempt Button for upcoming assessments for student user 1`] = `
 <DocumentFragment>
   <div
-    class="Assessment"
+    class="_Assessment_9217da"
   >
     <div
       class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
@@ -118,10 +118,10 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
             >
               <div>
                 <div
-                  class="row listing bp6-card bp6-elevation-1"
+                  class="row _listing_9217da bp6-card bp6-elevation-1"
                 >
                   <div
-                    class="listing-picture col-xs-3"
+                    class="_listing-picture_9217da col-xs-3"
                   >
                     <img
                       alt="Assessment"
@@ -130,22 +130,22 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                     />
                   </div>
                   <div
-                    class="listing-text col-xs-9"
+                    class="_listing-text_9217da col-xs-9"
                   >
                     <div
-                      class="listing-header"
+                      class="_listing-header_9217da"
                     >
                       <div
                         class="bp6-text-overflow-ellipsis"
                       >
                         <h4
-                          class="bp6-heading listing-title"
+                          class="bp6-heading _listing-title_9217da"
                         >
                           An Odessey to Runes (Duplicate)
                         </h4>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <span
                           class="bp6-popover-target"
@@ -199,7 +199,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                       </h6>
                     </div>
                     <div
-                      class="listing-description"
+                      class="_listing-description_9217da"
                     >
                       <div
                         class="md bp6-running-text"
@@ -217,15 +217,15 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                       </h6>
                     </div>
                     <div
-                      class="listing-footer"
+                      class="_listing-footer_9217da"
                     >
                       <div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-calendar listing-due-icon"
+                            class="bp6-icon bp6-icon-calendar _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="calendar"
@@ -244,7 +244,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                         </div>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       />
                     </div>
                   </div>
@@ -289,10 +289,10 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
             >
               <div>
                 <div
-                  class="row listing bp6-card bp6-elevation-1"
+                  class="row _listing_9217da bp6-card bp6-elevation-1"
                 >
                   <div
-                    class="listing-picture col-xs-3"
+                    class="_listing-picture_9217da col-xs-3"
                   >
                     <img
                       alt="Assessment"
@@ -301,22 +301,22 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                     />
                   </div>
                   <div
-                    class="listing-text col-xs-9"
+                    class="_listing-text_9217da col-xs-9"
                   >
                     <div
-                      class="listing-header"
+                      class="_listing-header_9217da"
                     >
                       <div
                         class="bp6-text-overflow-ellipsis"
                       >
                         <h4
-                          class="bp6-heading listing-title"
+                          class="bp6-heading _listing-title_9217da"
                         >
                           The Secret to Streams
                         </h4>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <span
                           class="bp6-popover-target"
@@ -370,7 +370,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                       </h6>
                     </div>
                     <div
-                      class="listing-description"
+                      class="_listing-description_9217da"
                     >
                       <div
                         class="md bp6-running-text"
@@ -388,15 +388,15 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                       </h6>
                     </div>
                     <div
-                      class="listing-footer"
+                      class="_listing-footer_9217da"
                     >
                       <div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-calendar listing-due-icon"
+                            class="bp6-icon bp6-icon-calendar _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="calendar"
@@ -414,11 +414,11 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                           Opened: 18th July, 13:24
                         </div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-time listing-due-icon"
+                            class="bp6-icon bp6-icon-time _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="time"
@@ -437,7 +437,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                         </div>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <a
                           class=""
@@ -488,10 +488,10 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
               </div>
               <div>
                 <div
-                  class="row listing bp6-card bp6-elevation-1"
+                  class="row _listing_9217da bp6-card bp6-elevation-1"
                 >
                   <div
-                    class="listing-picture col-xs-3"
+                    class="_listing-picture_9217da col-xs-3"
                   >
                     <img
                       alt="Assessment"
@@ -500,22 +500,22 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                     />
                   </div>
                   <div
-                    class="listing-text col-xs-9"
+                    class="_listing-text_9217da col-xs-9"
                   >
                     <div
-                      class="listing-header"
+                      class="_listing-header_9217da"
                     >
                       <div
                         class="bp6-text-overflow-ellipsis"
                       >
                         <h4
-                          class="bp6-heading listing-title"
+                          class="bp6-heading _listing-title_9217da"
                         >
                           An Odessey to Runes
                         </h4>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <span
                           class="bp6-popover-target"
@@ -567,7 +567,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                       </h6>
                     </div>
                     <div
-                      class="listing-description"
+                      class="_listing-description_9217da"
                     >
                       <div
                         class="md bp6-running-text"
@@ -621,15 +621,15 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                       </h6>
                     </div>
                     <div
-                      class="listing-footer"
+                      class="_listing-footer_9217da"
                     >
                       <div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-calendar listing-due-icon"
+                            class="bp6-icon bp6-icon-calendar _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="calendar"
@@ -647,11 +647,11 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                           Opened: 18th June, 13:24
                         </div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-time listing-due-icon"
+                            class="bp6-icon bp6-icon-time _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="time"
@@ -670,7 +670,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
                         </div>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <a
                           class=""
@@ -765,7 +765,7 @@ exports[`Assessment page does not show attempt Button for upcoming assessments f
 exports[`Assessment page with 0 missions renders correctly 1`] = `
 <DocumentFragment>
   <div
-    class="Assessment"
+    class="_Assessment_9217da"
   >
     <div
       class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
@@ -822,7 +822,7 @@ exports[`Assessment page with 0 missions renders correctly 1`] = `
 exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
 <DocumentFragment>
   <div
-    class="Assessment"
+    class="_Assessment_9217da"
   >
     <div
       class="ContentDisplay _ContentDisplay_a4c089 row center-xs"
@@ -870,10 +870,10 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
             >
               <div>
                 <div
-                  class="row listing bp6-card bp6-elevation-1"
+                  class="row _listing_9217da bp6-card bp6-elevation-1"
                 >
                   <div
-                    class="listing-picture col-xs-3"
+                    class="_listing-picture_9217da col-xs-3"
                   >
                     <img
                       alt="Assessment"
@@ -882,22 +882,22 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                     />
                   </div>
                   <div
-                    class="listing-text col-xs-9"
+                    class="_listing-text_9217da col-xs-9"
                   >
                     <div
-                      class="listing-header"
+                      class="_listing-header_9217da"
                     >
                       <div
                         class="bp6-text-overflow-ellipsis"
                       >
                         <h4
-                          class="bp6-heading listing-title"
+                          class="bp6-heading _listing-title_9217da"
                         >
                           An Odessey to Runes (Duplicate)
                         </h4>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <span
                           class="bp6-popover-target"
@@ -951,7 +951,7 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                       </h6>
                     </div>
                     <div
-                      class="listing-description"
+                      class="_listing-description_9217da"
                     >
                       <div
                         class="md bp6-running-text"
@@ -969,15 +969,15 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                       </h6>
                     </div>
                     <div
-                      class="listing-footer"
+                      class="_listing-footer_9217da"
                     >
                       <div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-calendar listing-due-icon"
+                            class="bp6-icon bp6-icon-calendar _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="calendar"
@@ -996,7 +996,7 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                         </div>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <a
                           class=""
@@ -1079,10 +1079,10 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
             >
               <div>
                 <div
-                  class="row listing bp6-card bp6-elevation-1"
+                  class="row _listing_9217da bp6-card bp6-elevation-1"
                 >
                   <div
-                    class="listing-picture col-xs-3"
+                    class="_listing-picture_9217da col-xs-3"
                   >
                     <img
                       alt="Assessment"
@@ -1091,22 +1091,22 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                     />
                   </div>
                   <div
-                    class="listing-text col-xs-9"
+                    class="_listing-text_9217da col-xs-9"
                   >
                     <div
-                      class="listing-header"
+                      class="_listing-header_9217da"
                     >
                       <div
                         class="bp6-text-overflow-ellipsis"
                       >
                         <h4
-                          class="bp6-heading listing-title"
+                          class="bp6-heading _listing-title_9217da"
                         >
                           The Secret to Streams
                         </h4>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <span
                           class="bp6-popover-target"
@@ -1160,7 +1160,7 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                       </h6>
                     </div>
                     <div
-                      class="listing-description"
+                      class="_listing-description_9217da"
                     >
                       <div
                         class="md bp6-running-text"
@@ -1178,15 +1178,15 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                       </h6>
                     </div>
                     <div
-                      class="listing-footer"
+                      class="_listing-footer_9217da"
                     >
                       <div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-calendar listing-due-icon"
+                            class="bp6-icon bp6-icon-calendar _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="calendar"
@@ -1204,11 +1204,11 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                           Opened: 18th July, 13:24
                         </div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-time listing-due-icon"
+                            class="bp6-icon bp6-icon-time _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="time"
@@ -1227,7 +1227,7 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                         </div>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <a
                           class=""
@@ -1278,10 +1278,10 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
               </div>
               <div>
                 <div
-                  class="row listing bp6-card bp6-elevation-1"
+                  class="row _listing_9217da bp6-card bp6-elevation-1"
                 >
                   <div
-                    class="listing-picture col-xs-3"
+                    class="_listing-picture_9217da col-xs-3"
                   >
                     <img
                       alt="Assessment"
@@ -1290,22 +1290,22 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                     />
                   </div>
                   <div
-                    class="listing-text col-xs-9"
+                    class="_listing-text_9217da col-xs-9"
                   >
                     <div
-                      class="listing-header"
+                      class="_listing-header_9217da"
                     >
                       <div
                         class="bp6-text-overflow-ellipsis"
                       >
                         <h4
-                          class="bp6-heading listing-title"
+                          class="bp6-heading _listing-title_9217da"
                         >
                           An Odessey to Runes
                         </h4>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <span
                           class="bp6-popover-target"
@@ -1357,7 +1357,7 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                       </h6>
                     </div>
                     <div
-                      class="listing-description"
+                      class="_listing-description_9217da"
                     >
                       <div
                         class="md bp6-running-text"
@@ -1411,15 +1411,15 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                       </h6>
                     </div>
                     <div
-                      class="listing-footer"
+                      class="_listing-footer_9217da"
                     >
                       <div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-calendar listing-due-icon"
+                            class="bp6-icon bp6-icon-calendar _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="calendar"
@@ -1437,11 +1437,11 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                           Opened: 18th June, 13:24
                         </div>
                         <div
-                          class="listing-due-date"
+                          class="_listing-due-date_9217da"
                         >
                           <span
                             aria-hidden="true"
-                            class="bp6-icon bp6-icon-time listing-due-icon"
+                            class="bp6-icon bp6-icon-time _listing-due-icon_9217da"
                           >
                             <svg
                               data-icon="time"
@@ -1460,7 +1460,7 @@ exports[`Assessment page with multiple loaded missions renders correctly 1`] = `
                         </div>
                       </div>
                       <div
-                        class="listing-button"
+                        class="_listing-button_9217da"
                       >
                         <a
                           class=""

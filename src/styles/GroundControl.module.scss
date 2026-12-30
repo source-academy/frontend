@@ -96,3 +96,20 @@
     }
   }
 }
+
+.GridControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  :global(.#{$ns}-button) {
+    & > :first-child:global(.#{$ns}-icon) {
+      /* Remove unnecessary right margin when button text is hidden */
+      margin: 0;
+    }
+
+    & > span:not(:first-child) > span {
+      margin-left: 7px;
+    }
+  }
+}

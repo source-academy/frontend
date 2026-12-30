@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Textarea from 'react-textarea-autosize';
+import classes from 'src/styles/EditingTextarea.module.scss';
 
 import type { Assessment } from '../assessment/AssessmentTypes';
 import Markdown from '../ui/Markdown';
@@ -52,7 +53,7 @@ function TextAreaContent(props: Props) {
   const makeEditingTextarea = () => (
     <Textarea
       autoFocus
-      className="editing-textarea"
+      className={classes['editing-textarea']}
       onChange={handleEditAssessment}
       onBlur={saveEditAssessment}
       value={fieldValue}

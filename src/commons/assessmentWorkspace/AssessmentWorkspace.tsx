@@ -23,6 +23,9 @@ import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 import { mobileOnlyTabIds } from 'src/pages/playground/PlaygroundTabs';
+import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
+import classes from 'src/styles/AssessmentWorkspace.module.scss';
+import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
 import { initSession, log } from '../../features/eventLogging';
 import type {
@@ -956,7 +959,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   if (!assessment?.questions.length) {
     return (
       <NonIdealState
-        className={classNames('WorkspaceParent', Classes.DARK)}
+        className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}
         description="Getting mission ready..."
         icon={<Spinner size={SpinnerSize.LARGE} />}
       />
@@ -964,7 +967,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   }
 
   const overlay = (
-    <Dialog className="assessment-briefing" isOpen={showOverlay}>
+    <Dialog className={classes['assessment-briefing']} isOpen={showOverlay}>
       <Card>
         <Markdown content={assessment.longSummary} />
         <Button
@@ -977,7 +980,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   );
 
   const submissionOverlay = (
-    <Dialog className="assessment-briefing" isOpen={isSubmitted}>
+    <Dialog className={classes['assessment-briefing']} isOpen={isSubmitted}>
       <Card>
         <Markdown
           content={`## ${assessment.type.substring(0, assessment.type.length - 1)} complete!
@@ -991,7 +994,7 @@ It is safe to close this window.`}
   const closeOverlay = () => setShowResetTemplateOverlay(false);
   const resetTemplateOverlay = (
     <Dialog
-      className="assessment-reset"
+      className={dialogClasses['assessment-reset']}
       icon={IconNames.ERROR}
       isCloseButtonShown
       isOpen={showResetTemplateOverlay}
@@ -1097,7 +1100,7 @@ It is safe to close this window.`}
     mobileSideContentProps: mobileSideContentProps(questionId),
   };
   return (
-    <div className={classNames('WorkspaceParent', Classes.DARK)}>
+    <div className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}>
       {submissionOverlay}
       {overlay}
       {resetTemplateOverlay}

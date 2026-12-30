@@ -17,6 +17,7 @@ import {
   paginationToBackendParams,
   unpublishedToBackendParams,
 } from 'src/features/grading/GradingUtils';
+import classes from 'src/styles/Grading.module.scss';
 
 import ContentDisplay from '../../../commons/ui/ContentDisplay';
 import Flex from '../../../commons/ui/Flex';
@@ -152,7 +153,7 @@ function Grading() {
         gradingOverviews === undefined ? (
           loadingDisplay
         ) : (
-          <div className="grading-table-wrapper">
+          <div className={classes['grading-table-wrapper']}>
             <Flex justifyContent="space-between">
               <Flex justifyContent="flex-start" style={{ columnGap: '1.5rem' }}>
                 <GradingText style={{ fontSize: '1.125rem', opacity: 0.9 }}>
@@ -168,7 +169,7 @@ function Grading() {
                     };
                     getAllGradingOverviews(tokens).then(resp => exportGradingCSV(resp?.data));
                   }}
-                  className="export-csv-btn"
+                  className={classes['export-csv-btn']}
                 >
                   Export to CSV
                 </Button>
@@ -201,7 +202,7 @@ function Grading() {
               />
               <GradingText>entries per page.</GradingText>
               <Button
-                className={animateRefresh ? 'grading-refresh-loop' : ''}
+                className={animateRefresh ? classes['grading-refresh-loop'] : ''}
                 variant="minimal"
                 style={{ padding: 0 }}
                 onClick={() => {

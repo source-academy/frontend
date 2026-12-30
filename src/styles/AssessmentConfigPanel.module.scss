@@ -1,0 +1,24 @@
+@import '@blueprintjs/core/lib/scss/variables';
+
+.assessment-configuration {
+  :global(.#{$ns}-numeric-input) {
+    :global(.#{$ns}-input-group) {
+      width: calc(100% - 30px);
+    }
+  }
+
+  .assessment-configuration-header-container {
+    position: relative;
+
+    .add-row-button {
+      position: absolute;
+      top: 0;
+      right: 0;
+    }
+  }
+
+  .footer-text {
+    margin-top: 12px;
+    text-align: left;
+  }
+}

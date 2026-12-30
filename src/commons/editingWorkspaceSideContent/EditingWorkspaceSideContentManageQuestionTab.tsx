@@ -2,6 +2,7 @@ import { Button, Dialog, DialogBody, DialogFooter, Intent } from '@blueprintjs/c
 import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import classes from 'src/styles/AssessmentDialogs.module.scss';
 
 import type { Assessment } from '../assessment/AssessmentTypes';
 import { mcqTemplate, programmingTemplate } from '../assessment/AssessmentTypes';
@@ -110,7 +111,7 @@ function ManageQuestionTab(props: Props) {
    */
   const confirmSaveOverlay = (
     <Dialog
-      className="assessment-reset"
+      className={classes['assessment-reset']}
       icon={IconNames.ERROR}
       isCloseButtonShown
       isOpen={showSaveOverlay}

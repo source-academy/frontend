@@ -4,6 +4,7 @@ import { Navigate, useParams } from 'react-router';
 import { useSession } from 'src/commons/hooks/useSession';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import academyClasses from 'src/pages/academy/Academy.module.scss';
+import classes from 'src/styles/Assessment.module.scss';
 
 import { AssessmentStatuses } from '../../../commons/assessment/AssessmentTypes';
 import { EditingOverviewCard } from '../../../commons/editingOverviewCard/EditingOverviewCard';
@@ -72,7 +73,7 @@ function MissionControl() {
 
   // Finally, render the ContentDisplay.
   return (
-    <div className={classNames('Assessment', academyClasses['Academy'])}>
+    <div className={classNames(classes['Assessment'], academyClasses['Academy'])}>
       <ContentDisplay display={display} />
     </div>
   );

@@ -3,7 +3,7 @@
 exports[`AssessmentWorkspace > AssessmentWorkspace page "loading" content renders correctly 1`] = `
 <DocumentFragment>
   <div
-    class="bp6-non-ideal-state bp6-non-ideal-state-vertical WorkspaceParent bp6-dark"
+    class="bp6-non-ideal-state bp6-non-ideal-state-vertical _WorkspaceParent_90d752 bp6-dark"
   >
     <div
       class="bp6-non-ideal-state-visual"
@@ -54,7 +54,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page "loading" content render
 exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting question renders correctly 1`] = `
 <div>
   <div
-    class="WorkspaceParent bp6-dark"
+    class="_WorkspaceParent_90d752 bp6-dark"
   >
     <div
       class="workspace"
@@ -943,7 +943,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
 exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question renders correctly 1`] = `
 <div>
   <div
-    class="WorkspaceParent bp6-dark"
+    class="_WorkspaceParent_90d752 bp6-dark"
   >
     <div
       class="workspace"
@@ -1748,7 +1748,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
 exports[`AssessmentWorkspace > AssessmentWorkspace page with overdue assessment renders correctly 1`] = `
 <div>
   <div
-    class="WorkspaceParent bp6-dark"
+    class="_WorkspaceParent_90d752 bp6-dark"
   >
     <div
       class="workspace"
@@ -2658,7 +2658,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with overdue assessment 
 exports[`AssessmentWorkspace > AssessmentWorkspace page with programming question renders correctly 1`] = `
 <div>
   <div
-    class="WorkspaceParent bp6-dark"
+    class="_WorkspaceParent_90d752 bp6-dark"
   >
     <div
       class="workspace"
@@ -3564,7 +3564,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with programming questio
 exports[`AssessmentWorkspace > AssessmentWorkspace renders Grading tab correctly if the question has been graded 1`] = `
 <div>
   <div
-    class="WorkspaceParent bp6-dark"
+    class="_WorkspaceParent_90d752 bp6-dark"
   >
     <div
       class="workspace"

@@ -1,0 +1,11 @@
+.users-configuration {
+  .users-header-container {
+    position: relative;
+
+    .export-csv-button {
+      position: absolute;
+      top: 0;
+      right: 0;
+    }
+  }
+}
