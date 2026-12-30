@@ -64,6 +64,7 @@ function NavigationBar() {
     enableAchievements,
     enableOverallLeaderboard,
     enableContestLeaderboard,
+    enableLlmGrading,
     assessmentConfigurations,
   } = useSession();
   const assessmentTypes = useMemo(
@@ -139,8 +140,8 @@ function NavigationBar() {
   ]);
 
   const fullAcademyMobileNavbarLeftAdditionalInfo = useMemo(
-    () => getAcademyNavbarRightInfo({ isEnrolledInACourse, courseId, role }),
-    [isEnrolledInACourse, courseId, role],
+    () => getAcademyNavbarRightInfo({ isEnrolledInACourse, courseId, role, enableLlmGrading }),
+    [isEnrolledInACourse, courseId, role, enableLlmGrading],
   );
 
   const fullAcademyMobileNavbarLeftInfoWithAssessments: NavbarEntryInfo[] = useMemo(() => {

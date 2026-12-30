@@ -95,7 +95,7 @@ export const request = async (
       updatedFetchOptions.headers.set('Authorization', `Bearer ${newTokens.accessToken}`);
 
       const retriedResp = await fetch(`${Constants.backendUrl}/v2/${path}`, updatedFetchOptions);
-      if (retriedResp.ok) {
+      if (retriedResp.ok || retriedResp.status === HTTP_STATUS.CONFLICT) {
         return retriedResp;
       }
 

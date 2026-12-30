@@ -25,6 +25,7 @@ import DeleteCell from '../../../pages/academy/groundControl/subcomponents/Groun
 import Dropzone from '../../../pages/academy/groundControl/subcomponents/GroundControlDropzone';
 import EditCell from '../../../pages/academy/groundControl/subcomponents/GroundControlEditCell';
 import EditTeamSizeCell from '../../../pages/academy/groundControl/subcomponents/GroundControlEditTeamSizeCell';
+import LLMStatsCell from '../../../pages/academy/groundControl/subcomponents/GroundControlLLMStatsCell';
 import PublishCell from '../../../pages/academy/groundControl/subcomponents/GroundControlPublishCell';
 import ReleaseGradingCell from '../../../pages/academy/groundControl/subcomponents/GroundControlReleaseGradingCell';
 
@@ -64,6 +65,7 @@ function GroundControl() {
       {
         headerName: 'Open Date',
         field: 'openAt',
+        minWidth: 240,
         filter: 'agDateColumnFilter',
         filterParams: {
           comparator: dateFilterComparator,
@@ -81,6 +83,7 @@ function GroundControl() {
       {
         headerName: 'Close Date',
         field: 'closeAt',
+        minWidth: 240,
         filter: 'agDateColumnFilter',
         filterParams: {
           comparator: dateFilterComparator,
@@ -135,9 +138,10 @@ function GroundControl() {
       {
         headerName: 'Actions',
         field: 'placeholderDelete' as any,
+        minWidth: 132,
         cellRenderer: ({ data }: { data: AssessmentOverview }) => {
           return (
-            <>
+            <div className="ground-control-actions-cell">
               <DeleteCell
                 data={data}
                 handleDeleteAssessment={(id: number) =>
@@ -165,7 +169,8 @@ function GroundControl() {
                   dispatch(GroundControlActions.assignEntriesForVoting(id))
                 }
               />
-            </>
+              <LLMStatsCell data={data} />
+            </div>
           );
         },
         filter: false,

@@ -47,6 +47,7 @@ import type {
   AdminPanelCourseRegistration,
   CourseConfiguration,
   CourseRegistration,
+  GradingAiCommentsPayload,
   Tokens,
   UpdateCourseConfiguration,
   User,
@@ -64,6 +65,7 @@ import { QuestionTypes } from '../assessment/AssessmentTypes';
 import type { Notification } from '../notifications/NotificationTypes';
 import { castLibrary } from '../utils/CastBackend';
 import Constants from '../utils/Constants';
+import { HTTP_STATUS } from '../utils/httpStatus';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import { request, type RequestMethod } from '../utils/RequestHelper';
 
@@ -1023,6 +1025,18 @@ export const getGrading = async (
   const gradingResult = await resp.json();
   const grading: GradingAnswer = gradingResult.answers.map((gradingQuestion: any) => {
     const { id, student, question, grade, team } = gradingQuestion;
+    const aiComments = gradingQuestion.ai_comments;
+    const selectedEdits = Object.entries(aiComments?.selectedEdits || {}).reduce(
+      (acc: Record<number, string>, [rawIndex, content]) => {
+        const parsedIndex = Number(rawIndex);
+        if (!Number.isNaN(parsedIndex) && typeof content === 'string') {
+          acc[parsedIndex] = content;
+        }
+        return acc;
+      },
+      {},
+    );
+
     const result = {
       id,
       question: {
@@ -1052,7 +1066,14 @@ export const getGrading = async (
         xpAdjustment: grade.xpAdjustment,
         comments: grade.comments,
       },
-      ai_comments: gradingQuestion.ai_comments?.response?.split('|||') || [],
+      ai_comments: {
+        comments:
+          aiComments?.response?.split('|||').filter((comment: string) => comment.trim() !== '') ||
+          [],
+        selectedIndices: aiComments?.selectedIndices || [],
+        selectedEdits,
+        responseRevision: aiComments?.responseRevision ?? undefined,
+      },
       prompts: gradingQuestion.prompts,
     } as GradingQuestion;
 
@@ -1079,6 +1100,7 @@ export const postGrading = async (
   xpAdjustment: number,
   tokens: Tokens,
   comments?: string,
+  aiComments?: GradingAiCommentsPayload,
 ): Promise<Response | null> => {
   const resp = await request(`${courseId()}/admin/grading/${submissionId}/${questionId}`, 'POST', {
     ...tokens,
@@ -1086,6 +1108,7 @@ export const postGrading = async (
       grading: {
         xpAdjustment,
         comments,
+        ...(aiComments !== undefined ? { aiComments } : {}),
       },
     },
     noHeaderAccept: true,
@@ -1580,10 +1603,17 @@ export const removeAssessmentConfig = async (
 export const postGenerateComments = async (
   tokens: Tokens,
   answer_id: number,
-): Promise<{ comments: string[] } | null> => {
+): Promise<{ comments: string[]; responseRevision?: string } | null> => {
   const resp = await request(`${courseId()}/admin/generate-comments/${answer_id}`, 'POST', {
     ...tokens,
+    body: {},
   });
+  // `request` leaves reporting a conflict to its caller
+  if (resp?.status === HTTP_STATUS.CONFLICT) {
+    const message = (await resp.text()).trim();
+    showWarningMessage(message || 'Could not generate comments due to a conflict.');
+    return null;
+  }
   if (!resp || !resp.ok) {
     return null;
   }
@@ -1591,17 +1621,97 @@ export const postGenerateComments = async (
   return await resp.json();
 };
 
-export const saveFinalComment = async (
+/**
+ * GET /courses/{courseId}/admin/llm-stats/{assessmentId}
+ * Fetches assessment-level LLM usage statistics with per-question breakdown.
+ */
+export const getLLMAssessmentStats = async (
   tokens: Tokens,
-  answer_id: number,
-  comment: string,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/save-final-comment/${answer_id}`, 'POST', {
-    body: { comment: comment },
+  assessmentId: number,
+): Promise<any | null> => {
+  const resp = await request(`${courseId()}/admin/llm-stats/${assessmentId}`, 'GET', {
     ...tokens,
   });
+  if (!resp || !resp.ok) {
+    return null;
+  }
+  return await resp.json();
+};
 
+/**
+ * GET /courses/{courseId}/admin/llm-stats/{assessmentId}/{questionId}
+ * Fetches question-level LLM usage statistics.
+ */
+export const getLLMQuestionStats = async (
+  tokens: Tokens,
+  assessmentId: number,
+  questionId: number,
+): Promise<any | null> => {
+  const resp = await request(`${courseId()}/admin/llm-stats/${assessmentId}/${questionId}`, 'GET', {
+    ...tokens,
+  });
+  if (!resp || !resp.ok) {
+    return null;
+  }
+  return await resp.json();
+};
+
+/**
+ * GET /courses/{courseId}/admin/llm-stats/{assessmentId}/feedback?question_id={questionId}
+ * Fetches LLM feedback for an assessment, optionally filtered by question.
+ */
+export const getLLMFeedback = async (
+  tokens: Tokens,
+  assessmentId: number,
+  questionId?: number,
+): Promise<any[] | null> => {
+  let url = `${courseId()}/admin/llm-stats/${assessmentId}/feedback`;
+  if (questionId) {
+    url += `?question_id=${questionId}`;
+  }
+  const resp = await request(url, 'GET', {
+    ...tokens,
+  });
+  if (!resp || !resp.ok) {
+    return null;
+  }
+  return await resp.json();
+};
+
+/**
+ * POST /courses/{courseId}/admin/llm-stats/{assessmentId}/feedback
+ * Submits feedback for the LLM feature on an assessment (optionally for a specific question).
+ */
+export const submitLLMFeedback = async (
+  tokens: Tokens,
+  assessmentId: number,
+  body: string,
+  rating?: number,
+  questionId?: number,
+): Promise<Response | null> => {
+  const resp = await request(`${courseId()}/admin/llm-stats/${assessmentId}/feedback`, 'POST', {
+    body: {
+      body,
+      rating,
+      question_id: questionId,
+    },
+    ...tokens,
+  });
   return resp;
+};
+
+/**
+ * GET /courses/{courseId}/admin/llm-stats
+ * Fetches course-wide LLM usage statistics (assessment and question breakdown)
+ */
+export const getLLMCourseStats = async (tokens: Tokens): Promise<any | null> => {
+  const resp = await request(`${courseId()}/admin/llm-stats`, 'GET', {
+    ...tokens,
+  });
+  if (!resp || !resp.ok) {
+    return null;
+  }
+  return await resp.json();
 };
 
 /**

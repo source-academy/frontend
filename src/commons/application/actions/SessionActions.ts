@@ -18,6 +18,7 @@ import { Role } from '../ApplicationTypes';
 import type {
   AdminPanelCourseRegistration,
   CourseRegistration,
+  GradingAiCommentsPayload,
   Tokens,
   UpdateCourseConfiguration,
   User,
@@ -69,13 +70,39 @@ const SessionActions = createActions('session', {
     questionId: number,
     xpAdjustment: number = 0,
     comments?: string,
-  ) => ({ submissionId, questionId, xpAdjustment, comments }),
+    aiComments?: GradingAiCommentsPayload,
+  ): {
+    submissionId: number;
+    questionId: number;
+    xpAdjustment: number;
+    comments?: string;
+    aiComments?: GradingAiCommentsPayload;
+  } => ({
+    submissionId,
+    questionId,
+    xpAdjustment,
+    comments,
+    ...(aiComments !== undefined ? { aiComments } : {}),
+  }),
   submitGradingAndContinue: (
     submissionId: number,
     questionId: number,
     xpAdjustment: number = 0,
     comments?: string,
-  ) => ({ submissionId, questionId, xpAdjustment, comments }),
+    aiComments?: GradingAiCommentsPayload,
+  ): {
+    submissionId: number;
+    questionId: number;
+    xpAdjustment: number;
+    comments?: string;
+    aiComments?: GradingAiCommentsPayload;
+  } => ({
+    submissionId,
+    questionId,
+    xpAdjustment,
+    comments,
+    ...(aiComments !== undefined ? { aiComments } : {}),
+  }),
   reautogradeAnswer: (submissionId: number, questionId: number) => ({ submissionId, questionId }),
   updateAssessmentOverviews: (overviews: AssessmentOverview[]) => overviews,
   updateTotalXp: (totalXp: number) => totalXp,
@@ -101,6 +128,11 @@ const SessionActions = createActions('session', {
    * no id for Grading.
    */
   updateGrading: (submissionId: number, grading: GradingQuery) => ({ submissionId, grading }),
+  setGradingSaveInFlight: (submissionId: number, questionId: number, inFlight: boolean) => ({
+    submissionId,
+    questionId,
+    inFlight,
+  }),
   // Publishing / unpublishing actions
   // Notification actions
   fetchNotifications: () => ({}),

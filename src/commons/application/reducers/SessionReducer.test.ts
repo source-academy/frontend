@@ -525,6 +525,16 @@ test('UPDATE_GRADING works correctly in updating gradings', () => {
   expect(gradingMap[submissionId]).toEqual(gradingTest2);
 });
 
+test('SET_GRADING_SAVE_IN_FLIGHT tracks and clears per-question in-flight state', () => {
+  const setAction = SessionActions.setGradingSaveInFlight(23, 2, true);
+  const inFlightState = SessionsReducer(defaultSession, setAction);
+  expect(inFlightState.savingGradings).toEqual({ '23-2': true });
+
+  const clearAction = SessionActions.setGradingSaveInFlight(23, 2, false);
+  const clearedState = SessionsReducer(inFlightState, clearAction);
+  expect(clearedState.savingGradings).toEqual({});
+});
+
 test('UPDATE_NOTIFICATIONS works correctly in updating notifications', () => {
   const notifications: Notification[] = [
     {

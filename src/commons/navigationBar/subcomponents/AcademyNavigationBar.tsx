@@ -15,7 +15,7 @@ type Props = {
 };
 
 function AcademyNavigationBar({ assessmentTypes }: Props) {
-  const { role, courseId } = useSession();
+  const { role, courseId, enableLlmGrading } = useSession();
   const isEnrolledInACourse = !!role;
 
   const leftEntries: NavbarEntryInfo[] = useMemo(
@@ -24,8 +24,8 @@ function AcademyNavigationBar({ assessmentTypes }: Props) {
   );
 
   const rightEntries: NavbarEntryInfo[] = useMemo(
-    () => getAcademyNavbarRightInfo({ isEnrolledInACourse, courseId, role }),
-    [isEnrolledInACourse, courseId, role],
+    () => getAcademyNavbarRightInfo({ isEnrolledInACourse, courseId, role, enableLlmGrading }),
+    [isEnrolledInACourse, courseId, role, enableLlmGrading],
   );
 
   if (courseId === undefined || !isEnrolledInACourse) {

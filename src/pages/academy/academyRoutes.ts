@@ -101,6 +101,7 @@ const commonAcademyRoutes: RouteObject[] = [
       },
     ],
   },
+  { path: 'llmstats', lazy: () => import('./llmStats/LLMStatsPage') },
   { path: '*', lazy: NotFound },
 ];
 
