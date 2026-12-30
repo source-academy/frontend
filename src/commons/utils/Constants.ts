@@ -123,7 +123,7 @@ export enum Links {
   textbookChapter2_2 = 'https://sourceacademy.org/sicpjs/2.2',
   textbookChapter3_2 = 'https://sourceacademy.org/sicpjs/3.2',
   aceHotkeys = 'https://github.com/ajaxorg/ace/wiki/Default-Keyboard-Shortcuts',
-  sourceHotkeys = 'https://github.com/source-academy/frontend/wiki/Source-Academy-Keyboard-Shortcuts',
+  sourceHotkeys = 'https://docs.sourceacademy.org/learner/keyboard-shortcuts',
 
   ecmaScript_2021 = 'https://262.ecma-international.org/12.0/',
 

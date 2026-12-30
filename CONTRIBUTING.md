@@ -45,5 +45,3 @@ See [py-slang README](https://github.com/source-academy/py-slang#using-your-py-s
 ## TypeScript Coding Conventions
 
 We reference [this guide](https://github.com/piotrwitek/react-redux-typescript-guide).
-
-See also the [this standard in the wiki](https://github.com/source-academy/frontend/wiki/Coding-Standard).
