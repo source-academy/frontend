@@ -7,6 +7,7 @@ import type {
   AchievementUser,
   GoalProgress,
 } from 'src/features/achievement/AchievementTypes';
+import classes from 'src/styles/AchievementDashboard.module.scss';
 
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 
@@ -92,8 +93,8 @@ function AchievementManualEditor(props: Props) {
   };
 
   return (
-    <div className="achievement-manual-editor">
-      <div className="editor-section">
+    <div className={classes['achievement-manual-editor']}>
+      <div className={classes['editor-section']}>
         <h3>User: </h3>
         <Select<AchievementUser>
           filterable
@@ -111,7 +112,7 @@ function AchievementManualEditor(props: Props) {
         </Select>
       </div>
 
-      <div className="editor-section">
+      <div className={classes['editor-section']}>
         <h3>Goal: </h3>
         <Select<AchievementGoal>
           filterable
@@ -125,7 +126,7 @@ function AchievementManualEditor(props: Props) {
         </Select>
       </div>
 
-      <div className="editor-section">
+      <div className={classes['editor-section']}>
         <h3>Count: </h3>
         <NumericInput
           value={count}
@@ -137,11 +138,11 @@ function AchievementManualEditor(props: Props) {
         />
       </div>
 
-      <div className="editor-section">
+      <div className={classes['editor-section']}>
         <Button variant="outlined" text="Update Goal" onClick={updateGoal} intent="primary" />
       </div>
 
-      <div className="editor-section">
+      <div className={classes['editor-section']}>
         <Checkbox
           checked={viewHidden}
           label="View Hidden Achievements"

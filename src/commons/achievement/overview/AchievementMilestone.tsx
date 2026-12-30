@@ -1,3 +1,5 @@
+import classes from 'src/styles/AchievementDashboard.module.scss';
+
 import Constants from '../../utils/Constants';
 
 type Props = {
@@ -7,19 +9,19 @@ type Props = {
 // 36k XP = Level 37
 function AchievementMilestone({ studentXp }: Props) {
   return (
-    <div className="milestone">
+    <div className={classes['milestone']}>
       <h3>Your Total XP</h3>
-      <div className="user-xp">{studentXp} XP</div>
+      <div className={classes['user-xp']}>{studentXp} XP</div>
 
       <h3>CA Achievement Level</h3>
-      <div className="details">
-        <div className="level-badge">
-          <span className="level-icon" />
+      <div className={classes['details']}>
+        <div className={classes['level-badge']}>
+          <span className={classes['level-icon']} />
           <p>{Constants.caFulfillmentLevel}</p>
         </div>
-        <p className="description">Complete CS1101S CA Component</p>
+        <p className={classes['description']}>Complete CS1101S CA Component</p>
       </div>
-      <div className="footer">
+      <div className={classes['footer']}>
         <p>Full CA level of {Constants.caFulfillmentLevel} is subjected to change.</p>
       </div>
     </div>

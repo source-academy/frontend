@@ -43,8 +43,9 @@
             margin: 0;
           }
 
-          .deadline,
-          .xp {
+          // One selector, not a list: in a CSS module's :global block, a list's later selectors get
+          // their outer class names left unrenamed, and then match nothing.
+          :is(.deadline, .xp) {
             align-items: center;
             display: flex;
             column-gap: 0.3em;

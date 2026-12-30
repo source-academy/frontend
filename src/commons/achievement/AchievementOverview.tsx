@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import type { AchievementUser } from 'src/features/achievement/AchievementTypes';
+import classes from 'src/styles/AchievementDashboard.module.scss';
 
 import SessionActions from '../application/actions/SessionActions';
 import AchievementLevel from './overview/AchievementLevel';
@@ -29,7 +30,7 @@ function AchievementOverview({ name, userState }: Props) {
   const studentXp = useAppSelector(store => store.session.xp);
 
   return (
-    <div className="achievement-overview">
+    <div className={classes['achievement-overview']}>
       <AchievementLevel studentXp={studentXp} />
       <h3>{name}</h3>
     </div>

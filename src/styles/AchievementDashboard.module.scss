@@ -1,0 +1,326 @@
+@use 'sass:math';
+
+@import 'achievementMixins';
+
+// What the wide and the narrow layout have in common. Each adds what differs.
+@mixin achievement-layout($direction, $filter-height, $cover-height, $cover-width, $card-width) {
+  $card-height: 5em;
+  // Default spacing should be at least 10px to prevent border glow bleeding
+  $default-spacing: 1em;
+  // View aspect ratio 18:25
+  $view-height: 50em;
+  $view-width: $cover-width;
+
+  align-items: center;
+  display: flex;
+  height: 100%;
+
+  .filter-container,
+  .view-container {
+    display: flex;
+    flex-direction: $direction;
+    max-height: $view-height + $default-spacing * 2;
+    min-width: max-content;
+  }
+
+  .filter-container {
+    height: $filter-height;
+
+    .filter {
+      align-items: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: $direction;
+      margin: auto $default-spacing;
+
+      p {
+        font-size: 0.8em;
+        margin: 0;
+        padding: 1em 0 0 0;
+        white-space: nowrap;
+      }
+    }
+
+    @media only screen and (max-height: 600px) {
+      height: 80%;
+
+      p {
+        display: none;
+      }
+    }
+  }
+
+  .task-container {
+    display: flex;
+    flex-direction: column;
+    list-style-type: none;
+    overflow-y: auto;
+    padding: $default-spacing;
+    scrollbar-color: white #444;
+    scrollbar-width: thin;
+
+    > * + * {
+      margin-top: $default-spacing;
+    }
+
+    // The achievement components keep their own class names.
+    :global {
+      @include achievement-tasks($card-height, $card-width);
+    }
+  }
+
+  .view-container {
+    $cover-spacing: 0.3em;
+    $content-spacing: 0.5em;
+
+    min-width: $view-width + $default-spacing * 2;
+    overflow-y: auto;
+    scrollbar-color: white #444;
+    scrollbar-width: thin;
+
+    :global {
+      .no-view {
+        align-items: center;
+        background: rgba(0, 0, 0, 0.5);
+        text-shadow: black 1px 1px;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: $view-width;
+        border-radius: 1rem;
+      }
+
+      .view {
+        border-radius: 1rem;
+        text-shadow: black 1px 1px;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        margin: $default-spacing;
+
+        @include achievement-view-content(
+          $cover-height,
+          $cover-width,
+          $cover-spacing,
+          $content-spacing
+        );
+      }
+    }
+  }
+
+  @include achievement-scrollbar;
+}
+
+.AchievementDashboard {
+  background: black url(#{$achievement-assets}/background.png) center/cover no-repeat fixed;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+  width: 100%;
+
+  .achievement-overview {
+    $default-spacing: 0.5em;
+    $vertical-spacing: 100px;
+
+    align-items: center;
+    color: white;
+    display: flex;
+
+    padding: $default-spacing;
+
+    .level {
+      $progress-bar-height: 1.2em;
+      $progress-bar-width: 20em;
+
+      align-items: center;
+      display: flex;
+      flex-direction: row;
+
+      .level-badge {
+        .level-icon {
+          display: block;
+          background: url(#{$achievement-assets}/level-icon.png) center/contain;
+          height: 2.5em;
+          width: 2.5em;
+        }
+
+        > * {
+          margin: 0 auto;
+        }
+      }
+
+      .level-progress {
+        display: flex;
+        height: $progress-bar-height;
+        margin: 0 0 0 $default-spacing;
+        width: $progress-bar-width;
+
+        .progress-bar {
+          height: $progress-bar-height;
+          width: $progress-bar-width;
+        }
+
+        p {
+          align-items: center;
+          color: yellow;
+          display: inline-flex;
+          justify-content: center;
+          margin: 0 0 0 -#{$progress-bar-width};
+          width: $progress-bar-width;
+          z-index: 1;
+        }
+
+        @media only screen and (max-width: 1024px) {
+          display: none;
+        }
+      }
+
+      .milestone {
+        border-radius: 0.5em;
+        background-color: rgba(0, 0, 0, 0.94);
+        box-shadow: 0 0 5px yellow;
+        display: flex;
+        flex-direction: column;
+        margin: 25em 0 0 1.5em;
+        padding: 0.5em 2em;
+        position: absolute;
+        z-index: 2;
+
+        h3 {
+          margin: $default-spacing;
+          text-align: center;
+        }
+
+        .user-xp {
+          text-align: center;
+          margin-bottom: 1.25em;
+        }
+
+        .details {
+          align-items: center;
+          display: flex;
+          flex-direction: row;
+          margin: $default-spacing;
+
+          .description {
+            margin: 10;
+            padding: 0 0 0 $default-spacing;
+          }
+        }
+
+        .footer {
+          color: cyan;
+          font-size: 90%;
+          font-style: italic;
+          margin: $default-spacing;
+          text-align: center;
+        }
+      }
+    }
+
+    .level,
+    h3 {
+      margin: 0 $default-spacing;
+    }
+  }
+
+  .achievement-manual-editor {
+    $default-spacing: 0.5em;
+    $vertical-spacing: 10px;
+
+    align-items: center;
+    display: flex;
+    gap: $default-spacing $vertical-spacing;
+    flex-wrap: wrap;
+    padding: $default-spacing;
+    color: white;
+
+    input {
+      display: inline-flex;
+      margin: 0 $default-spacing;
+    }
+
+    button {
+      background: white;
+      display: inline-flex;
+      margin: 0 $default-spacing;
+    }
+
+    h3 {
+      margin: 0 $default-spacing;
+      display: inline-flex;
+    }
+
+    .editor-section {
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  .achievement-main {
+    // Cover aspect ratio 2:1; card aspect ratio 2:1
+    $cover-width: 36em;
+    $view-height: 50em;
+    $default-spacing: 1em;
+
+    @include achievement-layout(column, 60%, 18em, $cover-width, 30em);
+
+    .filter-container,
+    .view-container {
+      margin: 0 auto;
+    }
+
+    .task-container {
+      margin: 0 auto;
+      max-height: $view-height + $default-spacing * 2;
+      min-width: max-content;
+    }
+
+    .view-container :global {
+      .no-view {
+        height: $view-height;
+        margin: auto;
+      }
+
+      .view {
+        width: $cover-width;
+        padding-bottom: 1rem;
+      }
+    }
+  }
+
+  .achievement-main-mobile {
+    // Cover aspect ratio 2:1; card aspect ratio 2:1
+    $cover-width: 25em;
+    $view-height: 50em;
+    $default-spacing: 1em;
+
+    @include achievement-layout(row, 5%, 16em, $cover-width, 25em);
+
+    flex-direction: column;
+
+    .filter-container,
+    .view-container {
+      margin: 90px auto;
+    }
+
+    .task-container {
+      gap: $default-spacing;
+    }
+
+    .view-container :global {
+      .no-view {
+        height: calc($view-height / 3);
+        margin: 1em auto;
+      }
+
+      .view {
+        max-width: $cover-width * 1.25;
+        padding-bottom: 2rem;
+        overflow-y: auto;
+      }
+    }
+  }
+}
