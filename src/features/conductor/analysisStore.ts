@@ -1,5 +1,6 @@
 import type {
   AnalysisCapabilities,
+  AnalysisHover,
   AnalysisPosition,
   AnalysisRange,
 } from '@sourceacademy/common-autocomplete';
@@ -19,6 +20,7 @@ export type AnalysisProvider = {
   occurrences(code: string, position: AnalysisPosition): Promise<AnalysisRange[]>;
   definition(code: string, position: AnalysisPosition): Promise<AnalysisRange | null>;
   scope(code: string, position: AnalysisPosition): Promise<AnalysisRange[]>;
+  hover(code: string, position: AnalysisPosition): Promise<AnalysisHover | null>;
 };
 
 type Entry = { readonly provider: AnalysisProvider; readonly owner: symbol };

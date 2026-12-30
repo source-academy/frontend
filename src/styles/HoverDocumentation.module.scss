@@ -1,0 +1,6 @@
+.documentation {
+  max-width: 30rem;
+  padding: 0 0.5rem;
+  // Ace keeps the line breaks of its tooltips, but these are only those of the HTML source.
+  white-space: normal;
+}

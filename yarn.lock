@@ -3742,10 +3742,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/common-autocomplete@npm:^0.0.3":
-  version: 0.0.3
-  resolution: "@sourceacademy/common-autocomplete@npm:0.0.3"
-  checksum: 10c0/16abfa13c2f8649b3b9809a3cc880a67dd28696ed749904c46a4cd1ae6fcb99490a127dca390f2d32254c72131c56c92df3108ae4727fcd243ddd8936a161d58
+"@sourceacademy/common-autocomplete@npm:^0.0.4":
+  version: 0.0.4
+  resolution: "@sourceacademy/common-autocomplete@npm:0.0.4"
+  checksum: 10c0/23e7bf32956f9146b63faf1e00628dce4ded172317875e85ce2e7c042a17a6a9ad2167921305072e7be73b9ac8580622f5ad5e3bcebfd7bc0f6a75196a3ec352
   languageName: node
   linkType: hard
 
@@ -3809,14 +3809,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sourceacademy/web-autocomplete@npm:^0.1.0":
-  version: 0.1.0
-  resolution: "@sourceacademy/web-autocomplete@npm:0.1.0"
+"@sourceacademy/web-autocomplete@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@sourceacademy/web-autocomplete@npm:0.1.1"
   dependencies:
-    "@sourceacademy/common-autocomplete": "npm:^0.0.3"
+    "@sourceacademy/common-autocomplete": "npm:^0.0.4"
   peerDependencies:
     "@sourceacademy/conductor": ^1.0.0
-  checksum: 10c0/d282e6bb4f34bcfe43ab02041ef2d62f44683a315ba47f1fb65a7b96ec96803b1a5d1a54e4da1222d45f90d9060f5912281b343f302dfb986d0fc375688ba67d
+  checksum: 10c0/dda6238aebab7fe0de0b0ad25cace8cffd01aef0ea797320e616ac37b5575b6130190d4b8de5b5b37e75e6fb2bade5c45a9291671aee000049d46a1ef2058790
   languageName: node
   linkType: hard
 
@@ -7581,7 +7581,7 @@ __metadata:
     "@rsbuild/plugin-tailwindcss": "npm:^2.0.3"
     "@rsdoctor/rspack-plugin": "npm:^1.5.18"
     "@sentry/react": "npm:^11.0.0"
-    "@sourceacademy/common-autocomplete": "npm:^0.0.3"
+    "@sourceacademy/common-autocomplete": "npm:^0.0.4"
     "@sourceacademy/common-editor-commands": "npm:^0.0.2"
     "@sourceacademy/common-tabs": "npm:^0.2.0"
     "@sourceacademy/common-type-warnings": "npm:^0.0.1"
@@ -7589,7 +7589,7 @@ __metadata:
     "@sourceacademy/language-directory": "https://github.com/source-academy/language-directory.git#0.2.11"
     "@sourceacademy/sharedb-ace": "npm:2.1.1"
     "@sourceacademy/sling-client": "npm:^0.1.0"
-    "@sourceacademy/web-autocomplete": "npm:^0.1.0"
+    "@sourceacademy/web-autocomplete": "npm:^0.1.1"
     "@sourceacademy/web-editor-commands": "npm:^0.1.0"
     "@sourceacademy/web-module-loader": "npm:^0.1.0"
     "@sourceacademy/web-test": "npm:^0.1.0"

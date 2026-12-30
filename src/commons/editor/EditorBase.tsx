@@ -37,6 +37,7 @@ import type { SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
 import useEditorCommands from './UseEditorCommands';
 import useTypeWarningsInEditor from './UseTypeWarnings';
 import useHighlighting from './UseHighlighting';
+import useHover from './UseHover';
 import { loadAceModule } from './ace/loadAceModules';
 import { useActiveAceMode } from './useActiveAceMode';
 import useShareAce from './UseShareAce';
@@ -546,6 +547,7 @@ function EditorBase({
   };
   const highlighting = useHighlighting(hookProps, baseEditorProps, reactAceRef);
   useEditorCommands(hookProps, baseEditorProps, reactAceRef);
+  useHover(hookProps, baseEditorProps, reactAceRef);
   useTypeWarningsInEditor(hookProps, baseEditorProps, reactAceRef);
   useShareAce(hookProps, baseEditorProps, reactAceRef);
   const onChange = highlighting.editorProps?.onChange;
