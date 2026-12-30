@@ -1,6 +1,22 @@
 @import '@blueprintjs/core/lib/scss/variables';
 @import 'greenScreenColors';
 
+.Playground {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 100%;
+
+  :global(.workspace) {
+    :global(.ControlBar) {
+      :global(.ControlBar_editingWorkspace) {
+        width: 0;
+      }
+    }
+  }
+}
+
+// After .Playground: both set the height of the same element, and this one has to win.
 .GreenScreen {
   // The background that a plugin's drawing (on a canvas, which this stylesheet cannot colour) takes
   // from the page's style: it reads this property from its element, which inherits it from here.
