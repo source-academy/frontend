@@ -176,50 +176,50 @@ $xp-color: rgb(31, 147, 255);
   width: min(1200px, 100%);
 
   /* General ag-Grid customization */
-  .ag-header-cell[col-id='name'] .ag-header-cell-label {
+  :global(.ag-header-cell[col-id='name']) :global(.ag-header-cell-label) {
     text-align: left !important;
     border-left: none !important;
     justify-content: flex-start !important;
     align-items: flex-start !important;
   }
 
-  .ag-header-cell:last-child .ag-header-cell-resize {
+  :global(.ag-header-cell:last-child) :global(.ag-header-cell-resize) {
     display: none; /* Hide the resize handle after the last column */
   }
 
-  .ag-root-wrapper {
+  :global(.ag-root-wrapper) {
     background-color: transparent;
     border-radius: 3px;
     overflow: hidden;
     color: white;
   }
 
-  .ag-header {
+  :global(.ag-header) {
     background-color: $highlight-color;
     border-bottom: 1px solid $border-color;
     font-size: 15px;
   }
 
-  .ag-header-cell {
+  :global(.ag-header-cell) {
     padding: 10px;
     font-weight: bold;
     color: white;
     text-align: center;
   }
 
-  .ag-header-cell-label {
+  :global(.ag-header-cell-label) {
     text-align: center;
     justify-content: center;
   }
 
-  .ag-row {
+  :global(.ag-row) {
     background-color: rgba(255, 255, 255, 0.05);
     color: white;
     font-size: 15px;
     text-shadow: 1px 1px #000000;
   }
 
-  .ag-cell {
+  :global(.ag-cell) {
     padding: 10px;
     text-align: center;
     border: 1px solid $border-color;
@@ -244,18 +244,18 @@ $xp-color: rgb(31, 147, 255);
   }
 
   /* Pagination styling */
-  .ag-paging-panel {
+  :global(.ag-paging-panel) {
     display: flex;
     gap: 10px;
     margin-top: 20px;
     color: white;
     background-color: rgba(255, 255, 255, 0.05);
 
-    .ag-picker-field-display {
+    :global(.ag-picker-field-display) {
       color: black;
     }
 
-    .ag-paging-button {
+    :global(.ag-paging-button) {
       padding: 8px 12px;
       border: none;
       background: rgba(255, 255, 255, 1);
@@ -265,16 +265,16 @@ $xp-color: rgb(31, 147, 255);
       transition: 0.3s;
     }
 
-    .ag-paging-button:hover {
+    :global(.ag-paging-button:hover) {
       background: rgba(255, 255, 255, 0.4);
     }
 
-    .ag-paging-button:disabled {
+    :global(.ag-paging-button:disabled) {
       opacity: 0.5;
       cursor: not-allowed;
     }
 
-    .ag-paging-button.ag-active {
+    :global(.ag-paging-button.ag-active) {
       background: white;
       color: black;
       font-weight: bold;
@@ -286,7 +286,8 @@ $xp-color: rgb(31, 147, 255);
   margin: 50px 0;
 }
 
-h2 {
+// Scoped to the leaderboard, so that no other headings on the site are affected.
+.leaderboard-container h2 {
   font-size: 24px;
   margin-bottom: 10px;
   text-align: center;
@@ -295,11 +296,6 @@ h2 {
 
 @media (max-width: 768px) {
   // small screen changes
-  .top-three {
-    flex-direction: column;
-    align-items: center;
-  }
-
   .top-player {
     width: 80%;
     max-width: 200px;

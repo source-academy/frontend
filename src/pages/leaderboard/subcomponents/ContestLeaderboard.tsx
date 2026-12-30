@@ -1,5 +1,3 @@
-import 'src/styles/Leaderboard.scss';
-
 import { type ColDef, themeAlpine } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 import { useEffect, useMemo } from 'react';
@@ -11,6 +9,7 @@ import type {
   ContestLeaderboardRow,
   LeaderboardContestDetails,
 } from 'src/features/leaderboard/LeaderboardTypes';
+import classes from 'src/styles/Leaderboard.module.scss';
 
 import default_avatar from '../../../assets/default-avatar.jpg';
 import leaderboard_background from '../../../assets/leaderboard_background.jpg';
@@ -103,7 +102,7 @@ function ContestLeaderboard({
           <img
             src={params.value}
             alt="avatar"
-            className="avatar"
+            className={classes['avatar']}
             onError={e => (e.currentTarget.src = default_avatar)}
             style={{ width: '40px', height: '40px', borderRadius: '50%' }}
           />
@@ -141,11 +140,11 @@ function ContestLeaderboard({
   );
 
   return (
-    <div className="leaderboard-container">
+    <div className={classes['leaderboard-container']}>
       {/* Top 3 Ranking */}
       <LeaderboardPodium type="contest" data={rankedLeaderboard} outputType="image" />
 
-      <div className="buttons-container">
+      <div className={classes['buttons-container']}>
         {/* Leaderboard Options Dropdown */}
         <LeaderboardDropdown />
         {/* Export Button */}
@@ -153,7 +152,7 @@ function ContestLeaderboard({
       </div>
 
       {/* Leaderboard Table (Top 3) */}
-      <div className="leaderboard-table-container">
+      <div className={classes['leaderboard-table-container']}>
         <h2>Contest Winners</h2>
         <AgGridReact
           theme={themeAlpine}
@@ -167,10 +166,10 @@ function ContestLeaderboard({
         />
       </div>
 
-      <div className="table-gap" />
+      <div className={classes['table-gap']} />
 
       {/* Honourable Mentions */}
-      <div className="leaderboard-table-container">
+      <div className={classes['leaderboard-table-container']}>
         <h2>Honourable Mentions</h2>
         <AgGridReact
           theme={themeAlpine}

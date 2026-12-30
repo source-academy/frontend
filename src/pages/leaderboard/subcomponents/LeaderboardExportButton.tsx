@@ -1,5 +1,3 @@
-import 'src/styles/Leaderboard.scss';
-
 import { Role } from 'src/commons/application/ApplicationTypes';
 import { useSession } from 'src/commons/hooks/useSession';
 import {
@@ -11,6 +9,7 @@ import type {
   ContestLeaderboardRow,
   LeaderboardRow,
 } from 'src/features/leaderboard/LeaderboardTypes';
+import classes from 'src/styles/Leaderboard.module.scss';
 
 type Props = {
   type: string;
@@ -101,7 +100,7 @@ function LeaderboardExportButton({ type, contest, contestID }: Props) {
   };
 
   return role === Role.Admin || role === Role.Staff ? (
-    <button onClick={onExportClick} className="export-button">
+    <button onClick={onExportClick} className={classes['export-button']}>
       Export as CSV
     </button>
   ) : (

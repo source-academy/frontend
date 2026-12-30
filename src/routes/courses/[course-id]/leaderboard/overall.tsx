@@ -1,5 +1,3 @@
-import 'src/styles/Leaderboard.scss';
-
 import type { ColDef, IDatasource } from 'ag-grid-community';
 import { themeAlpine } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
@@ -10,6 +8,7 @@ import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import type { LeaderboardRow } from 'src/features/leaderboard/LeaderboardTypes';
 import { convertToRandomNumber } from 'src/pages/leaderboard/subcomponents/LeaderboardUtils';
+import classes from 'src/styles/Leaderboard.module.scss';
 
 import leaderboardBackground from '../../../../assets/leaderboard_background.jpg';
 import LeaderboardDropdown from '../../../../pages/leaderboard/subcomponents/LeaderboardDropdown';
@@ -37,7 +36,7 @@ const columnDefs: ColDef<LeaderboardRow>[] = [
       <img
         src={params.value}
         alt="avatar"
-        className="avatar"
+        className={classes['avatar']}
         onError={e => (e.currentTarget.src = default_avatar)}
         style={{ flex: '40px', height: '40px', borderRadius: '50%' }}
       />
@@ -116,11 +115,11 @@ function OverallLeaderboard() {
   }, [paginatedLeaderboard, rows, visibleEntries]);
 
   return (
-    <div className="leaderboard-container">
+    <div className={classes['leaderboard-container']}>
       {/* Top 3 Ranking */}
       <LeaderboardPodium type="overall" data={top3Leaderboard} outputType={undefined} />
 
-      <div className="buttons-container">
+      <div className={classes['buttons-container']}>
         {/* Leaderboard Options Dropdown */}
         <LeaderboardDropdown />
 
@@ -129,7 +128,7 @@ function OverallLeaderboard() {
       </div>
 
       {/* Leaderboard Table (Replaced with ag-Grid) */}
-      <div className="leaderboard-table-container">
+      <div className={classes['leaderboard-table-container']}>
         <AgGridReact
           theme={themeAlpine}
           pagination
