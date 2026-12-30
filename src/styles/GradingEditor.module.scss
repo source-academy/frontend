@@ -122,44 +122,36 @@
   // The react-mde editor, whose class names are the library's own.
   :global {
     .react-mde {
-      /* Colour the borders */
       border-color: #1b2530;
       border-radius: 3px;
       /* Override side-content's default text justify*/
       text-align: initial;
 
       .mde-header {
-        /* Colour the toolbar */
         background-color: rgba(16, 22, 26, 0.3);
 
-        /* Colour the editor button text */
         .mde-tabs button {
           color: var(--cadet-color-5);
         }
 
-        /* Colour the selected button */
         .mde-tabs button.selected {
           background: rgba(138, 155, 168, 0.3);
         }
 
-        /* Colour the editor icons */
         .#{$ns}-icon {
           color: #a7b6c2;
         }
       }
 
-      /* Add padding to editor preview */
       .mde-preview {
         padding: 11px;
       }
 
-      /* Set colour of editor text box */
       textarea.mde-text {
         background-color: rgba(16, 22, 26, 0.3);
         color: var(--cadet-color-5);
       }
 
-      /* Set colour of editor resize drag bar */
       .grip {
         background: rgba(138, 155, 168, 0.3);
         color: #a7b6c2;
