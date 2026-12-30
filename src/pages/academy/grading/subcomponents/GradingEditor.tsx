@@ -62,7 +62,7 @@ type Props = {
   ai_comments?: string[];
 };
 
-const gradingEditorButtonClass = 'grading-editor-button';
+const gradingEditorButtonClass = classes['grading-editor-button'];
 
 function GradingEditor(props: Props) {
   const dispatch = useAppDispatch();
@@ -298,13 +298,13 @@ function GradingEditor(props: Props) {
   }`;
 
   return (
-    <div className="GradingEditor">
+    <div className={classes['GradingEditor']}>
       <NavigationPrompt
         when={!currentlySaving && hasUnsavedChanges}
         message={'You have unsaved changes. Are you sure you want to leave?'}
       />
 
-      <div className="grading-editor-header">
+      <div className={classes['grading-editor-header']}>
         <H3>
           Currently Grading:
           <br />
@@ -319,12 +319,12 @@ function GradingEditor(props: Props) {
         </H3>
       </div>
       {props.solution !== null ? (
-        <div className="grading-editor-marking-scheme">
+        <div className={classes['grading-editor-marking-scheme']}>
           <Pre>{props.solution.toString()} </Pre>
         </div>
       ) : null}
 
-      <div className="grading-editor-container">
+      <div className={classes['grading-editor-container']}>
         <div className="grading-editor-xp">
           <div className="autograder-xp">
             <div>Autograder XP:</div>
@@ -342,7 +342,7 @@ function GradingEditor(props: Props) {
             <div>XP adjustment:</div>
             <div>
               <NumericInput
-                className="adjustment-input"
+                className={classes['adjustment-input']}
                 onValueChange={onXpAdjustmentInputChange}
                 value={xpAdjustmentInput || ''}
                 buttonPosition={Position.RIGHT}
@@ -429,7 +429,7 @@ function GradingEditor(props: Props) {
         </>
       )}
 
-      <div className="react-mde-parent">
+      <div className={classes['react-mde-parent']}>
         <ReactMde
           value={editorValue}
           onChange={setEditorValue}
@@ -444,8 +444,8 @@ function GradingEditor(props: Props) {
       </div>
 
       {selectedTab === 'write' && (
-        <div className="grading-editor-draft-buttons">
-          <div className="grading-editor-save-button">
+        <div className={classes['grading-editor-draft-buttons']}>
+          <div className={classes['grading-editor-save-button']}>
             <ControlButton
               label="Save Changes"
               icon={IconNames.FLOPPY_DISK}
@@ -453,7 +453,7 @@ function GradingEditor(props: Props) {
               options={saveButtonOpts}
             />
           </div>
-          <div className="grading-editor-discard-button">
+          <div className={classes['grading-editor-discard-button']}>
             <ControlButton
               label="Discard Changes"
               icon={IconNames.TRASH}
@@ -463,7 +463,7 @@ function GradingEditor(props: Props) {
           </div>
         </div>
       )}
-      <div className="grading-editor-save-continue-button">
+      <div className={classes['grading-editor-save-continue-button']}>
         <ControlButton
           label="Save and Continue"
           icon={IconNames.UPDATED}
@@ -474,7 +474,7 @@ function GradingEditor(props: Props) {
       {props.graderName && props.gradedAt && (
         <>
           <Divider />
-          <div className="grading-editor-last-graded-details">
+          <div className={classes['grading-editor-last-graded-details']}>
             Last edited by <b>{props.graderName}</b> on {getPrettyDate(props.gradedAt)}
           </div>
         </>

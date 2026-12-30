@@ -1,0 +1,14 @@
+@import '@blueprintjs/core/lib/scss/variables';
+
+:global(.workspace) {
+  .grading-result-table {
+    // Hide grey line appearing in grading result tables
+    table:global(.#{$ns}-html-table) tbody tr:first-child {
+      td,
+      th {
+        -webkit-box-shadow: inset 0 0 1px 0 var(--cadet-color-2);
+        box-shadow: inset 0 0 1px 0 var(--cadet-color-2);
+      }
+    }
+  }
+}
