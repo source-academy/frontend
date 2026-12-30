@@ -32,10 +32,11 @@ function deferred<T>() {
 }
 
 const providerOf = (overrides: Partial<AnalysisProvider> = {}): AnalysisProvider => ({
-  capabilities: { occurrences: true, definition: true, scope: true },
+  capabilities: { occurrences: true, definition: true, scope: true, hover: false },
   occurrences: vi.fn(async () => []),
   definition: vi.fn(async () => null),
   scope: vi.fn(async () => []),
+  hover: vi.fn(async () => null),
   ...overrides,
 });
 
@@ -185,7 +186,9 @@ describe('variable highlighting', () => {
     expect(ace.session.removeMarker).not.toHaveBeenCalled();
 
     // The provider is still there, with one analysis less.
-    provider = providerOf({ capabilities: { occurrences: false, definition: true, scope: true } });
+    provider = providerOf({
+      capabilities: { occurrences: false, definition: true, scope: true, hover: false },
+    });
     hook.rerender();
 
     expect(ace.session.removeMarker).toHaveBeenCalledWith(1);

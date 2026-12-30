@@ -73,7 +73,12 @@ describe('AutoCompletePlugin folding', () => {
 });
 
 describe('AutoCompletePlugin analysis', () => {
-  const all: AnalysisCapabilities = { occurrences: true, definition: true, scope: true };
+  const all: AnalysisCapabilities = {
+    occurrences: true,
+    definition: true,
+    scope: true,
+    hover: false,
+  };
   const range = { start: { line: 0, character: 6 }, end: { line: 0, character: 7 } };
 
   /** A plugin on fake channels: `sent` is what it sends on the analysis channel, `deliver` is the runner. */
@@ -162,7 +167,7 @@ describe('AutoCompletePlugin analysis', () => {
     act(() =>
       deliver({
         type: 'capabilities',
-        capabilities: { occurrences: true, definition: false, scope: false },
+        capabilities: { occurrences: true, definition: false, scope: false, hover: false },
       }),
     );
     sent.length = 0;
