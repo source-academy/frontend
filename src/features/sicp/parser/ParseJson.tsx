@@ -5,6 +5,7 @@ import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
 import SicpExercise from 'src/pages/sicp/subcomponents/SicpExercise';
 import SicpLatex from 'src/pages/sicp/subcomponents/SicpLatex';
+import classes from 'src/styles/Sicp.module.scss';
 
 import CodeSnippet from '../../../pages/sicp/subcomponents/CodeSnippet';
 import AnchorLink from './AnchorLink';
@@ -59,7 +60,7 @@ const handleFootnote = (obj: JsonType, refs: RefType, language: SnippetLanguage)
   return (
     <>
       {obj.count === 1 && <hr />}
-      <div className="sicp-footnote">
+      <div className={classes['sicp-footnote']}>
         <div
           ref={ref => {
             refs.current[obj.id!] = ref;
@@ -110,10 +111,10 @@ const handleEpigraph = (obj: JsonType, refs: RefType, language: SnippetLanguage)
   return text ? (
     <Blockquote className="sicp-epigraph">
       {text}
-      {hasAttribution && <div className="sicp-attribution">{attribution}</div>}
+      {hasAttribution && <div className={classes['sicp-attribution']}>{attribution}</div>}
     </Blockquote>
   ) : (
-    <>{hasAttribution && <div className="sicp-attribution">{attribution}</div>}</>
+    <>{hasAttribution && <div className={classes['sicp-attribution']}>{attribution}</div>}</>
   );
 };
 
@@ -154,12 +155,12 @@ const handleSnippet = (obj: JsonType, language: SnippetLanguage) => {
 
 const handleFigure = (obj: JsonType, refs: RefType, language: SnippetLanguage) => (
   <AnchorLink id={obj.id} onAnchor={createAnchorRef(refs, obj.id)} top={36}>
-    <div className="sicp-figure">
+    <div className={classes['sicp-figure']}>
       {obj.src && handleImage(obj, refs)}
       {obj.snippet && processingFunctions['SNIPPET'](obj.snippet, refs, language)}
       {obj.table && processingFunctions['TABLE'](obj.table, refs, language)}
       {obj.captionName && (
-        <h5 className="sicp-caption">
+        <h5 className={classes['sicp-caption']}>
           {obj.captionName}
           {parseArr(obj.captionBody!, refs, language)}
         </h5>
@@ -201,7 +202,7 @@ const handleTitle = (obj: JsonType, refs: RefType) => {
 };
 
 const handleReference = (obj: JsonType, refs: RefType, language: SnippetLanguage) => {
-  return <div className="sicp-reference">{parseArr(obj.child!, refs, language)}</div>;
+  return <div className={classes['sicp-reference']}>{parseArr(obj.child!, refs, language)}</div>;
 };
 
 const handleText = (text: string) => {
@@ -283,7 +284,7 @@ export const processingFunctions: Record<
 
   TEXT: (obj, refs, language) => (
     <AnchorLink id={obj.id} onAnchor={createAnchorRef(refs, obj.id)} top={-3}>
-      <p className="sicp-text">{parseArr(obj.child!, refs, language)}</p>
+      <p className={classes['sicp-text']}>{parseArr(obj.child!, refs, language)}</p>
     </AnchorLink>
   ),
 

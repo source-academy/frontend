@@ -1,4 +1,5 @@
 import type { FrontPage } from 'src/features/textbook/frontPage';
+import classes from 'src/styles/Sicp.module.scss';
 
 type Props = {
   licenses: NonNullable<FrontPage['licenses']>;
@@ -6,7 +7,7 @@ type Props = {
 
 function TextbookLicenses({ licenses }: Props) {
   return (
-    <div className="sicp-licenses">
+    <div className={classes['sicp-licenses']}>
       {licenses.map(({ badge, text }, index) => (
         <div key={index}>
           {badge && (

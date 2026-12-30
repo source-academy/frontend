@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import Latex from 'react-latex-next';
 import ControlButton from 'src/commons/ui/ControlButton';
+import classes from 'src/styles/Sicp.module.scss';
 
 import { emptySearchData } from './query';
 import type { IndexSearchResult, SearchData } from './types';
@@ -188,7 +189,7 @@ function SearchAutocomplete({ queryKey, fetchSearchData, onNavigate }: Props) {
   return (
     <>
       <Omnibar
-        className="sicp-search-bar"
+        className={classes['sicp-search-bar']}
         isOpen={isOmnibarOpen}
         inputProps={{
           disabled: omnibarMode === 'submenu' || isFetching,

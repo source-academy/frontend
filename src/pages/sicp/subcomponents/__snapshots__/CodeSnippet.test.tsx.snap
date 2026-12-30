@@ -3,10 +3,10 @@
 exports[`Sicp Code Snippet > renders correctly with prepend 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-code-snippet"
+    class="_sicp-code-snippet_102eb8"
   >
     <div
-      class="sicp-code-snippet-closed bp6-card bp6-elevation-2 bp6-interactive"
+      class="_sicp-code-snippet-closed_102eb8 bp6-card bp6-elevation-2 bp6-interactive"
     >
       <pre
         style="color: white; background: rgb(44, 62, 80); font-family: "Inconsolata", "Consolas", monospace; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 1em; margin: 0.5em 0px; overflow: auto; border-radius: 0.3em;"
@@ -87,10 +87,10 @@ exports[`Sicp Code Snippet > renders correctly with prepend 1`] = `
 exports[`Sicp Code Snippet > renders correctly without prepend 1`] = `
 <DocumentFragment>
   <div
-    class="sicp-code-snippet"
+    class="_sicp-code-snippet_102eb8"
   >
     <div
-      class="sicp-code-snippet-closed bp6-card bp6-elevation-2 bp6-interactive"
+      class="_sicp-code-snippet-closed_102eb8 bp6-card bp6-elevation-2 bp6-interactive"
     >
       <pre
         style="color: white; background: rgb(44, 62, 80); font-family: "Inconsolata", "Consolas", monospace; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 1em; margin: 0.5em 0px; overflow: auto; border-radius: 0.3em;"

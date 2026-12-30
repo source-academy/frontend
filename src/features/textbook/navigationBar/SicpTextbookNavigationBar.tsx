@@ -8,6 +8,7 @@ import ControlButton from 'src/commons/ui/ControlButton';
 import { TableOfContentsButton } from 'src/features/sicp/TableOfContentsButton';
 import SicpToc from 'src/features/textbook/toc/SicpToc';
 import classes from 'src/styles/NavigationBar.module.scss';
+import sicpClasses from 'src/styles/Sicp.module.scss';
 
 import SearchAutocomplete from './autocomplete/SearchAutocomplete';
 import type { SearchData } from './autocomplete/types';
@@ -106,7 +107,7 @@ function SicpTextbookNavigationBar({
           />
         </NavbarGroup>
       </Navbar>
-      <Drawer {...drawerProps} className="sicp-toc-drawer">
+      <Drawer {...drawerProps} className={sicpClasses['sicp-toc-drawer']}>
         {tocError ? (
           <p>Could not load the table of contents. Please try refreshing the page.</p>
         ) : (

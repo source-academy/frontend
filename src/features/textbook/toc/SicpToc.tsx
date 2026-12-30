@@ -1,6 +1,7 @@
 import { Tree, type TreeNodeInfo } from '@blueprintjs/core';
 import { cloneDeep } from 'lodash-es';
 import { useState } from 'react';
+import classes from 'src/styles/Sicp.module.scss';
 
 type Props = {
   handleClick?: (node: TreeNodeInfo) => void;
@@ -34,9 +35,9 @@ function SicpToc({ handleClick, toc }: Props) {
   };
 
   return (
-    <div className="sicp-toc">
+    <div className={classes['sicp-toc']}>
       <Tree
-        className="sicp-toc-tree"
+        className={classes['sicp-toc-tree']}
         contents={sidebarContent}
         onNodeClick={handleClick}
         onNodeCollapse={handleNodeCollapse}

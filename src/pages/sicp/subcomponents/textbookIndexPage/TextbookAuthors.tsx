@@ -1,5 +1,6 @@
 import { H4 } from '@blueprintjs/core';
 import type { FrontPage } from 'src/features/textbook/frontPage';
+import classes from 'src/styles/Sicp.module.scss';
 
 type Props = {
   authors: NonNullable<FrontPage['authors']>;
@@ -7,7 +8,7 @@ type Props = {
 
 function TextbookAuthors({ authors }: Props) {
   return (
-    <div className="sicp-authors">
+    <div className={classes['sicp-authors']}>
       {authors.map(author => (
         <div key={author.name}>
           <H4>{author.name}</H4>

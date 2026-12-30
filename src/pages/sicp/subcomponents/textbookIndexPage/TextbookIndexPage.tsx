@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { type Textbook, textbookContentUrl } from 'src/features/textbook/textbooks';
 import SicpToc from 'src/features/textbook/toc/SicpToc';
 import { queries } from 'src/queryKeys';
+import classes from 'src/styles/Sicp.module.scss';
 
 import TextbookAuthors from './TextbookAuthors';
 import TextbookLicenses from './TextbookLicenses';
@@ -27,12 +28,12 @@ function TextbookIndexPage({ textbook }: Props) {
   const navigate = useNavigate();
 
   return (
-    <div className="sicp-index-page">
-      <div className="sicp-cover">
+    <div className={classes['sicp-index-page']}>
+      <div className={classes['sicp-cover']}>
         {textbook.titleImageUrl && (
           <img src={textbook.titleImageUrl} alt={textbook.name} style={coverImageStyle} />
         )}
-        <div className="sicp-cover-text">
+        <div className={classes['sicp-cover-text']}>
           <div>
             <H1>{front?.title ?? textbook.name}</H1>
             {front?.subtitle && <H2>{front.subtitle}</H2>}

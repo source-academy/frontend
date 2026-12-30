@@ -24,11 +24,12 @@ import {
 } from 'src/features/textbook/hooks/useTextbookSectionQuery';
 import { orBundled, type Textbook } from 'src/features/textbook/textbooks';
 import Chatbot from 'src/pages/sicp/subcomponents/chatbot/Chatbot';
+import classes from 'src/styles/Sicp.module.scss';
 
 const loadingComponent = <NonIdealState title="Loading Content" icon={<Spinner />} />;
 
 const getText = () => {
-  const divs = document.querySelectorAll('p.sicp-text');
+  const divs = document.querySelectorAll(`p.${classes['sicp-text']}`);
   let visibleParagraphs = '';
 
   divs.forEach(div => {
@@ -110,14 +111,19 @@ function TextbookReader({ textbook }: Props) {
 
   return (
     <div
-      className={classNames('Sicp', Classes.RUNNING_TEXT, Classes.TEXT_LARGE, Classes.DARK)}
+      className={classNames(
+        classes['Sicp'],
+        Classes.RUNNING_TEXT,
+        Classes.TEXT_LARGE,
+        Classes.DARK,
+      )}
       ref={parentRef}
     >
       <SicpErrorBoundary>
         {/* A new page starts with its code snippets closed */}
         <CodeSnippetProvider key={section}>
           {isLoading ? (
-            <div className="sicp-content">{loadingComponent}</div>
+            <div className={classes['sicp-content']}>{loadingComponent}</div>
           ) : error ? (
             error.message === 'Not Found' ? (
               // A numbered section that a book does not have is one that it has not published yet

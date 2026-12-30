@@ -8,6 +8,7 @@ import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
 import { useCodeSnippetContext } from 'src/features/sicp/useCodeSnippetContext';
 import Playground from 'src/pages/playground/Playground';
+import classes from 'src/styles/Sicp.module.scss';
 
 export type CodeSnippetProps = OwnProps;
 type OwnProps = {
@@ -77,18 +78,18 @@ function CodeSnippet({
   };
 
   return (
-    <div className="sicp-code-snippet">
+    <div className={classes['sicp-code-snippet']}>
       {context.active === id ? (
-        <div className="sicp-code-snippet-open">
+        <div className={classes['sicp-code-snippet-open']}>
           <ControlBar {...controlBarProps} />
           {isMobileBreakpoint ? (
-            <div className="sicp-workspace-container-container">
+            <div className={classes['sicp-workspace-container-container']}>
               <Playground {...WorkspaceProps} />
             </div>
           ) : (
-            <div className="sicp-code-snippet-desktop-open">
+            <div className={classes['sicp-code-snippet-desktop-open']}>
               <Resizable {...resizableProps}>
-                <div className="sicp-workspace-container-container">
+                <div className={classes['sicp-workspace-container-container']}>
                   <Playground {...WorkspaceProps} />
                 </div>
               </Resizable>
@@ -96,7 +97,7 @@ function CodeSnippet({
           )}
         </div>
       ) : (
-        <Card className="sicp-code-snippet-closed" interactive elevation={Elevation.TWO}>
+        <Card className={classes['sicp-code-snippet-closed']} interactive elevation={Elevation.TWO}>
           <SyntaxHighlighter language={language} style={SourceTheme} onClick={handleOpen}>
             {body}
           </SyntaxHighlighter>
