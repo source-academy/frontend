@@ -9,6 +9,7 @@ import Messages, {
   MessageTypeNames,
   sendToWebview,
 } from 'src/features/vscode/messages';
+import classes from 'src/styles/Application.module.scss';
 
 import SessionActions from '../commons/application/actions/SessionActions';
 import VscodeActions from '../commons/application/actions/VscodeActions';
@@ -121,9 +122,9 @@ function RootLayout() {
 
   return (
     <WorkspaceSettingsContext.Provider value={[workspaceSettings, setWorkspaceSettings]}>
-      <div className="Application">
+      <div className={classes['Application']}>
         <NavigationBar />
-        <div className="Application__main">
+        <div className={classes['Application__main']}>
           <Outlet />
         </div>
       </div>
