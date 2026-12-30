@@ -10,12 +10,18 @@ import {
 } from './analysisStore';
 import { associateAutocompleteEvaluator } from './autocompleteModeStore';
 
-const all: AnalysisCapabilities = { occurrences: true, definition: true, scope: true };
+const all: AnalysisCapabilities = {
+  occurrences: true,
+  definition: true,
+  scope: true,
+  hover: false,
+};
 const provider = (capabilities: AnalysisCapabilities = all): AnalysisProvider => ({
   capabilities,
   occurrences: async () => [],
   definition: async () => null,
   scope: async () => [],
+  hover: async () => null,
 });
 
 const publisherFor = (evaluatorPath: string) => {
@@ -54,13 +60,14 @@ describe('analysis store', () => {
     const { result } = renderHook(() => useAnalysisProvider(evaluatorPath));
 
     act(() => publisher.publish(provider()));
-    const fewer = provider({ occurrences: true, definition: false, scope: false });
+    const fewer = provider({ occurrences: true, definition: false, scope: false, hover: false });
     act(() => publisher.publish(fewer));
 
     expect(result.current?.capabilities).toEqual({
       occurrences: true,
       definition: false,
       scope: false,
+      hover: false,
     });
     act(() => publisher.dispose());
   });
@@ -91,7 +98,11 @@ describe('analysis store', () => {
 
     const newerProvider = provider();
     act(() => newer.publish(newerProvider));
-    act(() => older.publish(provider({ occurrences: false, definition: false, scope: false })));
+    act(() =>
+      older.publish(
+        provider({ occurrences: false, definition: false, scope: false, hover: false }),
+      ),
+    );
     act(() => older.dispose());
 
     expect(result.current).toBe(newerProvider);

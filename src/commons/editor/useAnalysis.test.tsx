@@ -23,10 +23,11 @@ const language = {
 } as unknown as ILanguageDefinition;
 
 const provider: AnalysisProvider = {
-  capabilities: { occurrences: true, definition: true, scope: true },
+  capabilities: { occurrences: true, definition: true, scope: true, hover: false },
   occurrences: async () => [],
   definition: async () => null,
   scope: async () => [],
+  hover: async () => null,
 };
 
 function setUp() {

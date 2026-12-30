@@ -42,6 +42,7 @@ export default class AutoCompletePlugin extends BaseAutoCompleteWebPlugin {
       occurrences: (code, position) => this.occurrences(code, position),
       definition: (code, position) => this.definition(code, position),
       scope: (code, position) => this.scope(code, position),
+      hover: (code, position) => this.hover(code, position),
     });
   }
 
