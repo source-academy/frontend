@@ -25,16 +25,3 @@ html {
 body {
   overflow: hidden;
 }
-
-.Application {
-  height: var(--application-height, 100vh);
-  display: flex;
-  flex-direction: column;
-}
-
-.Application__main {
-  height: 100%;
-  display: flex;
-  flex: 1 1 100%;
-  overflow: auto;
-}

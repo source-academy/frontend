@@ -3,7 +3,7 @@
 exports[`Application renders correctly 1`] = `
 <DocumentFragment>
   <div
-    class="Application"
+    class="_Application_5913e9"
   >
     <div
       class="bp6-navbar _NavigationBar_d292d6 _primary-navbar_d292d6 bp6-dark"
@@ -103,7 +103,7 @@ exports[`Application renders correctly 1`] = `
       </div>
     </div>
     <div
-      class="Application__main"
+      class="_Application__main_5913e9"
     />
   </div>
 </DocumentFragment>

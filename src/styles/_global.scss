@@ -26,7 +26,6 @@ $achievement-assets: 'https://source-academy-assets.s3-ap-southeast-1.amazonaws.
   - On Chrome, fixes dead space at the bottom of the code editor when the REPL
     flexbox overflows
 */
-.Application__main,
 .WorkspaceParent {
   min-height: 0;
 }
