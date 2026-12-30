@@ -1,4 +1,5 @@
 @import 'codeColors';
+@import 'outputMixins';
 
 .workspace {
   height: 100%;
@@ -326,47 +327,11 @@
             margin: 2rem 0 0.5rem 0;
 
             pre {
-              background-color: transparent;
-              -webkit-box-shadow: none;
-              box-shadow: none;
+              @include output-text;
               color: $code-color-result;
-              padding: 0px;
-              margin: 0px;
               text-align: left;
-              /**
-                * white-space, word-wrap and word-break
-                * are specified to allow all output to wrap.
-                */
-              white-space: pre-wrap;
-              word-wrap: break-word;
-              word-break: break-word;
-              /**
-                * Use same fonts as ace-editor for
-                * output. Taken from react-ace
-                * sourcecode, font size modified.
-                */
-              font:
-                16px / normal 'Inconsolata',
-                'Consolas',
-                monospace;
 
-              .canvas-container {
-                display: -webkit-box;
-                display: -ms-flexbox;
-                display: flex;
-                padding: 0.5rem 0 0.5rem 0;
-                -webkit-box-align: center;
-                -ms-flex-align: center;
-                align-items: center;
-                -webkit-box-pack: center;
-                -ms-flex-pack: center;
-                justify-content: center;
-              }
-
-              canvas {
-                height: 20rem;
-                width: 20rem;
-              }
+              @include output-canvas('.canvas-container');
             }
           }
         }

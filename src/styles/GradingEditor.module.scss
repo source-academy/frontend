@@ -1,4 +1,5 @@
 @import '@blueprintjs/core/lib/scss/variables';
+@import 'outputMixins';
 .llm-prompt-dialog {
   white-space: pre-wrap; // To allow for "\n" newlines
   padding: 1rem;
@@ -33,9 +34,7 @@
 
       .grading-editor-marking-scheme {
         pre {
-          white-space: pre-wrap;
-          word-wrap: break-word;
-          word-break: break-word;
+          @include wrap-text;
         }
       }
 
