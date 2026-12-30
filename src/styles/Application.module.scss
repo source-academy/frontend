@@ -1,0 +1,14 @@
+.Application {
+  height: var(--application-height, 100vh);
+  display: flex;
+  flex-direction: column;
+}
+
+.Application__main {
+  height: 100%;
+  display: flex;
+  flex: 1 1 100%;
+  overflow: auto;
+  // Lets the editor and REPL, which are nested flexboxes, shrink instead of overflowing.
+  min-height: 0;
+}
