@@ -12,6 +12,7 @@ import {
 import classNames from 'classnames';
 import { useState } from 'react';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
+import classes from 'src/styles/GitHubDialogs.module.scss';
 
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 
@@ -24,16 +25,12 @@ function RepositoryDialog(props: RepositoryDialogProps) {
   const [repoName, setRepoName] = useState('');
 
   return (
-    <Dialog className="githubDialog" isOpen onClose={handleClose}>
-      <div className={classNames('githubDialogHeader', Classes.DIALOG_HEADER)}>
+    <Dialog className={classes['dialog']} isOpen onClose={handleClose}>
+      <div className={classNames(classes['dialogHeader'], Classes.DIALOG_HEADER)}>
         <h3>Select a Repository</h3>
       </div>
       <DialogBody>
-        <RadioGroup
-          className="RepositoryRadioGroup"
-          onChange={handleSelect}
-          selectedValue={repoName}
-        >
+        <RadioGroup className={classes['list']} onChange={handleSelect} selectedValue={repoName}>
           {props.userRepos.map((repo: any) => (
             <Radio label={repo.name} key={repo.id} value={repo.name} />
           ))}

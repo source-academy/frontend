@@ -14,6 +14,7 @@ import { Octokit } from '@octokit/rest';
 import type { GetResponseTypeFromEndpointMethod } from '@octokit/types';
 import classNames from 'classnames';
 import { useEffect, useState } from 'react';
+import classes from 'src/styles/GitHubDialogs.module.scss';
 
 import {
   checkIfFileCanBeOpened,
@@ -45,8 +46,8 @@ function FileExplorerDialog(props: FileExplorerDialogProps) {
   }, [props.repoName]);
 
   return (
-    <Dialog className="githubDialog" isOpen onClose={handleClose}>
-      <div className={classNames('githubDialogHeader', Classes.DIALOG_HEADER)}>
+    <Dialog className={classes['dialog']} isOpen onClose={handleClose}>
+      <div className={classNames(classes['dialogHeader'], Classes.DIALOG_HEADER)}>
         <h3>Select a File</h3>
       </div>
       <DialogBody>
@@ -55,7 +56,7 @@ function FileExplorerDialog(props: FileExplorerDialogProps) {
           onNodeClick={handleNodeClick}
           onNodeCollapse={handleNodeCollapse}
           onNodeExpand={handleNodeExpand}
-          className={classNames('FileTree', Classes.ELEVATION_0)}
+          className={classNames(classes['list'], Classes.ELEVATION_0)}
         />
         {props.pickerType === 'Save' && (
           <div>
