@@ -2,7 +2,7 @@
 
 @import 'achievementMixins';
 
-// What the wide and the narrow layout have in common. Each adds what differs.
+// A mixin so that a change to a shared rule reaches both the wide and the narrow layout.
 @mixin achievement-layout($direction, $filter-height, $cover-height, $cover-width, $card-width) {
   $card-height: 5em;
   // Default spacing should be at least 10px to prevent border glow bleeding
