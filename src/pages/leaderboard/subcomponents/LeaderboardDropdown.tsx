@@ -1,8 +1,7 @@
-import 'src/styles/Leaderboard.scss';
-
 import { Fragment } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import classes from 'src/styles/Leaderboard.module.scss';
 
 function LeaderboardDropdown() {
   const enableOverallLeaderboard = useAppSelector(store => store.session.enableOverallLeaderboard);
@@ -25,7 +24,7 @@ function LeaderboardDropdown() {
     : [];
 
   return (
-    <select className="dropdown" onChange={handleChange} value={currentPath}>
+    <select className={classes['dropdown']} onChange={handleChange} value={currentPath}>
       {enableOverallLeaderboard && <option value={`${baseLink}/overall`}>Overall XP</option>}
       {enableContestLeaderboard &&
         publishedContests.map(({ title, contest_id: id }) => (
