@@ -60,7 +60,18 @@ The following properties are used for the Playground Google Drive integration. Y
 1. `REACT_APP_GOOGLE_API_KEY`: The Picker API key issued by Google.
 1. `REACT_APP_GOOGLE_APP_ID`: The project ID of the Google API project.
 
-See [here](https://github.com/source-academy/frontend/wiki/Google-Drive-Persistence) a guide on obtaining the above values from the Google API Console.
+To obtain them, in a project of the [Google API Console](https://console.developers.google.com/):
+
+1. The app ID is the project number, shown under IAM & Admin → Settings.
+1. Under APIs & Services → Library, enable the Google Drive API and the Google Picker API.
+1. Set up the OAuth consent screen, with the scope `https://www.googleapis.com/auth/drive.file`.
+1. Under Credentials, create an OAuth client ID for a web application, with the origin of your deployment (its URL without the path) as an authorised JavaScript origin.
+1. Create an API key, restricted to the HTTP referrer `<your deployment URL>/*`, and optionally to the Drive and Picker APIs.
+
+### GitHub integration
+
+1. `REACT_APP_GITHUB_CLIENT_ID`: The client ID of a GitHub OAuth app (under the organisation's or your own Developer Settings).
+1. `REACT_APP_GITHUB_OAUTH_PROXY_URL`: The proxy that exchanges the code that GitHub sends back for a token.
 
 ### Other configuration
 
@@ -91,6 +102,12 @@ There are a few additional environment variables that are used when building and
 - `src/commons/hooks/`: focused hook modules. Import hooks from their individual files so generic hooks stay separate from session, Redux, and viewport dependencies.
 - Other `src/commons/` folders: application-specific modules such as grading, editors, and workspaces, plus application state, domain types, sagas, shared hooks, and infrastructure utilities.
 - `src/features/`: feature-specific models, services, and components.
+
+## Mobile layout
+
+Below a width of 768px (a constant in `src/commons/utils/Constants.ts`) the workspaces switch to the mobile layout in `src/commons/mobileWorkspace/`; search for `isMobileBreakpoint` for the other places that depend on it. The custom keyboard row types only into the editor that has focus.
+
+In a large change to the UI, resize the browser across the breakpoint while different side content tabs are selected. To try your local server on a phone, connect both to the same network and open the "On your network" address that `yarn start` prints. Android's keyboard shrinks the viewport, which iOS's does not, so check both.
 
 ## Codebase maintenance
 
@@ -139,4 +156,6 @@ If you add a new entry point (e.g. a new top-level script or worker), update `en
 
 ## Projects
 
-For specific frontend projects, see [the wiki](https://github.com/source-academy/frontend/wiki).
+- [The game engine](game-engine.md)
+- [Achievements](achievements.md)
+- [The file system](file-system.md)
