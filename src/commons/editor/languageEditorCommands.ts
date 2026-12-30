@@ -1,6 +1,4 @@
 import { type EditorCommandDescriptor, toBindKey } from '@sourceacademy/common-editor-commands';
-import { require as acequire } from 'ace-builds/src-noconflict/ace';
-import { useMemo } from 'react';
 
 import {
   type EditorCommandsProvider,
@@ -8,9 +6,6 @@ import {
 } from '../../features/conductor/editorCommandsStore';
 import { keyBindings as coreKeyBindings } from './EditorHotkeys';
 import { useActiveEvaluatorPath } from './useActiveAceMode';
-
-/** Whether the editor takes the Mac's keys (Command) rather than Windows and Linux's (Ctrl). */
-export const useIsMac = (): boolean => Boolean(acequire('ace/lib/useragent').isMac);
 
 const noCommands: readonly EditorCommandDescriptor[] = [];
 
@@ -29,7 +24,7 @@ const coreKeys = {
   mac: new Set(Object.values(coreKeyBindings).map(binding => binding.mac.toLowerCase())),
 };
 
-export type BindableKeys = { win: string[]; mac: string[] };
+type BindableKeys = { win: string[]; mac: string[] };
 
 /**
  * The keys of a command that the editor may bind: those that no command of the editor's own uses.
@@ -50,50 +45,4 @@ export function bindableKeys(
     keys.mac.push(bound.mac);
   }
   return keys;
-}
-
-export type ShortcutRow = {
-  id: string;
-  title: string;
-  description: string;
-  keys: BindableKeys;
-};
-
-const coreRows: Record<'evaluate' | 'share', Omit<ShortcutRow, 'keys'>> = {
-  evaluate: { id: 'evaluate', title: 'Run', description: 'Run the program, like the Run button.' },
-  share: {
-    id: 'share',
-    title: 'Share',
-    description: 'Open the Share popover and generate the link.',
-  },
-};
-
-/**
- * The editor's keyboard shortcuts, for the list that the learner can open: those of the editor
- * itself, which do not depend on a language, and those of the selected evaluator's language, as
- * they are bound (a key that a command of the editor uses is not shown for a language's command).
- */
-export function useShortcutRows(withShare: boolean): {
-  core: ShortcutRow[];
-  language: ShortcutRow[];
-} {
-  const { commands } = useLanguageEditorCommands();
-  return useMemo(() => {
-    const core = [coreRows.evaluate, ...(withShare ? [coreRows.share] : [])].map(row => ({
-      ...row,
-      keys: {
-        win: [coreKeyBindings[row.id as 'evaluate' | 'share'].win],
-        mac: [coreKeyBindings[row.id as 'evaluate' | 'share'].mac],
-      },
-    }));
-    const language = commands
-      .map(({ id, title, description, ...command }) => ({
-        id,
-        title,
-        description,
-        keys: bindableKeys({ id, title, description, ...command }),
-      }))
-      .filter(row => row.keys.win.length > 0);
-    return { core, language };
-  }, [commands, withShare]);
 }
