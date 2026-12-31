@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { getAssessmentOverviews } from 'src/commons/sagas/RequestsSaga';
 
 import type { GameAction } from '../../action/GameActionTypes';
@@ -470,7 +471,7 @@ class GameGlobalAPI {
         const { id, type } = assessments.filter(
           assessment => assessment.number === assessmentId,
         )[0];
-        window.open(`/courses/${courseId()}/${type.toLowerCase()}/${id}/0`, 'blank');
+        window.open(coursePaths(courseId()).assessment(type, id, 0), 'blank');
         window.focus();
       }
     }

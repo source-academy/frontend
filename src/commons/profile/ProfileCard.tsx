@@ -1,9 +1,9 @@
 import { Callout, ProgressBar } from '@blueprintjs/core';
 import type { IconName } from '@blueprintjs/icons';
 import { NavLink } from 'react-router';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 
 import type { AssessmentOverview, AssessmentType } from '../assessment/AssessmentTypes';
-import { assessmentTypeLink } from '../utils/ParamParseHelper';
 
 type Props = {
   item: AssessmentOverview;
@@ -41,7 +41,7 @@ function ProfileCard(props: Props) {
       className="profile-summary-navlink text-black no-underline"
       key={`${item.title}-${item.id}`}
       target="_blank"
-      to={`/courses/${props.courseId}/${assessmentTypeLink(item.type)}/${item.id}/0`}
+      to={coursePaths(props.courseId).assessment(item.type, item.id, 0)}
       data-testid="profile-summary-navlink"
     >
       <Callout

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 
 function Login() {
   const { isLoggedIn, courseId } = useSession();
@@ -10,7 +11,7 @@ function Login() {
     // If already logged in, navigate to relevant course page
     if (isLoggedIn) {
       if (courseId !== undefined) {
-        navigate(`/courses/${courseId}`);
+        navigate(coursePaths(courseId).course);
       } else {
         navigate('/welcome');
       }

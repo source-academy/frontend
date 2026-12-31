@@ -1,5 +1,5 @@
 import { type IconName, IconNames } from '@blueprintjs/icons';
-import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 
 import type { Role } from '../../application/ApplicationTypes';
 import { permissionsFor } from '../../permissions/permissions';
@@ -27,7 +27,7 @@ export const assessmentTypesToNavlinkInfo = ({
   isEnrolledInACourse: boolean;
 }): NavbarEntryInfo[] =>
   assessmentTypes.map((assessmentType, idx) => ({
-    to: `/courses/${courseId}/${assessmentTypeLink(assessmentType)}`,
+    to: coursePaths(courseId).assessment(assessmentType),
     icon: icons[idx],
     text: assessmentType,
     disabled: !isEnrolledInACourse,
@@ -43,31 +43,32 @@ const getStaffNavlinkInfo = ({
   role?: Role;
 }): NavbarEntryInfo[] => {
   const permissions = permissionsFor(role);
+  const paths = coursePaths(courseId);
 
   return [
     {
-      to: `/courses/${courseId}/groundcontrol`,
+      to: paths.groundControl,
       icon: IconNames.SATELLITE,
       text: 'Ground Control',
       disabled: !permissions.canManageCourse,
       hiddenInBreakpoints: ['xs', 'sm'],
     },
     {
-      to: `/courses/${courseId}/dashboard`,
+      to: paths.dashboard,
       icon: IconNames.GLOBE,
       text: 'Dashboard',
       disabled: !permissions.canViewDashboard,
       hiddenInBreakpoints: ['xs', 'sm'],
     },
     {
-      to: `/courses/${courseId}/teamformation`,
+      to: paths.teamFormation,
       icon: IconNames.FORM,
       text: 'Team Formation',
       disabled: !permissions.canManageTeams,
       hiddenInBreakpoints: ['xs', 'sm', 'md'],
     },
     {
-      to: `/courses/${courseId}/grading`,
+      to: paths.grading(),
       icon: IconNames.ENDORSED,
       text: 'Grading',
       disabled: !permissions.canGrade,
@@ -75,14 +76,14 @@ const getStaffNavlinkInfo = ({
       hiddenInBreakpoints: ['xs', 'sm', 'md'],
     },
     {
-      to: `/courses/${courseId}/gamesimulator`,
+      to: paths.gameSimulator,
       icon: IconNames.CROWN,
       text: 'Game Simulator',
       disabled: !permissions.canUseGameSimulator,
       hiddenInBreakpoints: ['xs', 'sm', 'md'],
     },
     {
-      to: `/courses/${courseId}/adminpanel`,
+      to: paths.adminPanel,
       icon: IconNames.SETTINGS,
       text: 'Admin Panel',
       disabled: !permissions.canManageCourse,
