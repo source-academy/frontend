@@ -110,12 +110,9 @@ export function* mockBackendSaga(): SagaIterator {
       const assessment = yield select(
         (state: OverallState) => state.session.assessments[assessmentId],
       );
-      const newQuestions = assessment.questions.slice().map((question: Question) => {
-        if (question.id === questionId) {
-          question.answer = answer;
-        }
-        return question;
-      });
+      const newQuestions = assessment.questions.map((question: Question) =>
+        question.id === questionId ? { ...question, answer } : question,
+      );
       const newAssessment = {
         ...assessment,
         questions: newQuestions,
@@ -262,17 +259,19 @@ export function* mockBackendSaga(): SagaIterator {
     const grading: GradingQuery = yield select(
       (state: OverallState) => state.session.gradings[submissionId],
     );
-    const newGrading = grading.answers.slice().map((gradingQuestion: GradingQuestion) => {
-      if (gradingQuestion.question.id === questionId) {
-        gradingQuestion.grade = {
-          xpAdjustment,
-          xp: gradingQuestion.grade.xp,
-          comments,
-          gradedAt: new Date().toISOString(),
-        };
-      }
-      return gradingQuestion;
-    });
+    const newGrading = grading.answers.map((gradingQuestion: GradingQuestion) =>
+      gradingQuestion.question.id === questionId
+        ? {
+            ...gradingQuestion,
+            grade: {
+              xpAdjustment,
+              xp: gradingQuestion.grade.xp,
+              comments,
+              gradedAt: new Date().toISOString(),
+            },
+          }
+        : gradingQuestion,
+    );
     yield put(
       actions.updateGrading(submissionId, {
         answers: newGrading,

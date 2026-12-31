@@ -497,7 +497,8 @@ function* sendGrade(
   const { submissionId, questionId, xpAdjustment, comments } = action.payload;
   const tokens: Tokens = yield selectTokens();
 
-  const resp: Response | null = yield postGrading(
+  const resp: Response | null = yield call(
+    postGrading,
     submissionId,
     questionId,
     xpAdjustment,
@@ -514,17 +515,19 @@ function* sendGrade(
   const grading: GradingQuery = yield select(
     (state: OverallState) => state.session.gradings[submissionId],
   );
-  const newGrading = grading.answers.slice().map((gradingQuestion: GradingQuestion) => {
-    if (gradingQuestion.question.id === questionId) {
-      gradingQuestion.grade = {
-        xpAdjustment,
-        xp: gradingQuestion.grade.xp,
-        comments,
-        gradedAt: new Date().toISOString(),
-      };
-    }
-    return gradingQuestion;
-  });
+  const newGrading = grading.answers.map((gradingQuestion: GradingQuestion) =>
+    gradingQuestion.question.id === questionId
+      ? {
+          ...gradingQuestion,
+          grade: {
+            xpAdjustment,
+            xp: gradingQuestion.grade.xp,
+            comments,
+            gradedAt: new Date().toISOString(),
+          },
+        }
+      : gradingQuestion,
+  );
 
   yield put(
     actions.updateGrading(submissionId, {
