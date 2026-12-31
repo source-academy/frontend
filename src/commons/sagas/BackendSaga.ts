@@ -550,8 +550,7 @@ function* sendGradeAndContinue(action: ReturnType<typeof actions.submitGradingAn
    * SUBMIT_GRADING_AND_CONTINUE Redux action is currently only
    * used in the Grading Workspace
    *
-   * If the questionId is out of bounds, the componentDidUpdate callback of
-   * GradingWorkspace will cause a redirect back to '/academy/grading'
+   * If the questionId is out of bounds, GradingWorkspace redirects back to the grading overview
    */
   yield routerNavigate(coursePaths(courseId).grading(submissionId, (currentQuestion || 0) + 1));
 }
