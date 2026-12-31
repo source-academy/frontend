@@ -1,5 +1,4 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { setAutoFreeze } from 'immer';
 import { throttle } from 'lodash-es';
 import createSagaMiddleware, { type Saga } from 'redux-saga';
 import type { SourceActionType } from 'src/commons/utils/ActionsHelper';
@@ -11,9 +10,6 @@ import { loadStoredState, type SavedState, saveState } from './storedState';
 
 const STORED_STATE_THROTTLE_MS = 1_000;
 const DEVTOOLS_HISTORY_LIMIT = 300;
-
-// FIXME(#4769): Hotfix: Disable auto freezing of states for RTK as this breaks the code evaluation sagas
-setAutoFreeze(false);
 
 export const store = createStore();
 

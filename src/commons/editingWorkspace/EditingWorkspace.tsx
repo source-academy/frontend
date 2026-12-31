@@ -10,6 +10,7 @@ import {
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
+import { cloneDeep } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
@@ -322,14 +323,15 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
   );
 
   const handleTestcaseEval = (testcase: Testcase) => {
-    const editorTestcases = [testcase];
+    // Copies, because the store freezes what it holds and these are still edited here.
+    const editorTestcases = [cloneDeep(testcase)];
     handleUpdateWorkspace({ editorTestcases });
     dispatch(WorkspaceActions.evalTestcase(workspaceLocation, 0));
   };
 
   const handleRunAllTestcases = () => {
     const question = assessment!.questions[formatedQuestionId()] as IProgrammingQuestion;
-    const editorTestcases = question.testcases.concat(question.testcasesPrivate ?? []);
+    const editorTestcases = cloneDeep(question.testcases.concat(question.testcasesPrivate ?? []));
     handleUpdateWorkspace({ editorTestcases });
     dispatch(WorkspaceActions.runAllTestcases(workspaceLocation));
   };

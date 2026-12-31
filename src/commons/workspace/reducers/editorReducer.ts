@@ -47,7 +47,9 @@ export const handleEditorActions = (builder: ActionReducerMapBuilder<WorkspaceMa
         throw new Error('Editor tab index must have a corresponding editor tab!');
       }
 
-      state[workspaceLocation].editorTabs[editorTabIndex].breakpoints = newBreakpoints;
+      // A copy, because this is Ace's own array: it goes on writing into it, and the store freezes
+      // what it holds.
+      state[workspaceLocation].editorTabs[editorTabIndex].breakpoints = newBreakpoints.slice();
     })
     .addCase(WorkspaceActions.setEditorHighlightedLines, (state, action) => {
       const workspaceLocation = getWorkspaceLocation(action);

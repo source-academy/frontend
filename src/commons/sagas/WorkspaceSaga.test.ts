@@ -7,19 +7,8 @@ import { expectSaga } from 'redux-saga-test-plan';
 import type { Matcher } from 'redux-saga-test-plan/matchers';
 import * as matchers from 'redux-saga-test-plan/matchers';
 import { throwError } from 'redux-saga-test-plan/providers';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
-
-import { ErrorType, type InterpreterError } from '../errors/InterpreterError';
-
-// Mock createStore to prevent Immer auto-freeze from freezing defaultWorkspaceManager.
-// Importing RequestsSaga triggers store creation via createStore, and due to ES module
-// hoisting, rootReducer initializes (freezing shared state) before setAutoFreeze(false) runs.
-vi.mock('../application/store', () => ({
-  store: { getState: () => ({ session: {} }) },
-  createStore: vi.fn(),
-}));
-
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import {} from '../../features/directory/testCaseLanguage';
@@ -32,6 +21,7 @@ import {
   Role,
 } from '../application/ApplicationTypes';
 import { TestcaseTypes } from '../assessment/AssessmentTypes';
+import { ErrorType, type InterpreterError } from '../errors/InterpreterError';
 import { mockTestcases } from '../mocks/GradingMocks';
 import { actions } from '../utils/ActionsHelper';
 import { showSimplePromptDialog } from '../utils/DialogHelper';
