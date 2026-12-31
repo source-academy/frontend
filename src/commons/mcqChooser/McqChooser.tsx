@@ -1,4 +1,6 @@
 import { Button, Card, Intent } from '@blueprintjs/core';
+import classNames from 'classnames';
+import classes from 'src/styles/McqChooser.module.scss';
 
 import type { IMCQQuestion } from '../assessment/AssessmentTypes';
 import Markdown from '../ui/Markdown';
@@ -39,7 +41,7 @@ function McqChooser({ mcq, handleMCQSubmit }: McqChooserProps) {
     return (
       <Button
         key={i}
-        className="mcq-option col-xs-12"
+        className={classNames(classes['mcq-option'], 'col-xs-12')}
         active={isActive}
         intent={
           isActive && hasSolution ? (isSolution ? Intent.SUCCESS : Intent.DANGER) : Intent.NONE
@@ -53,8 +55,8 @@ function McqChooser({ mcq, handleMCQSubmit }: McqChooserProps) {
   });
   return (
     <div className="MCQChooser row" data-testid="MCQChooser">
-      <Card className="mcq-content-parent col-xs-12 middle-xs">
-        <div className="row mcq-options-parent between-xs">{options}</div>
+      <Card className={classNames(classes['mcq-content-parent'], 'col-xs-12 middle-xs')}>
+        <div className={classNames(classes['mcq-options-parent'], 'row between-xs')}>{options}</div>
       </Card>
     </div>
   );
