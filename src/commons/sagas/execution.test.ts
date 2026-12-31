@@ -7,6 +7,14 @@ import { RunnerStatus } from '@sourceacademy/conductor/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../../features/conductor/createConductor', () => ({ createConductor: vi.fn() }));
+// The browser file system is stood in for by a record of files.
+vi.mock('../fileSystem/utils', async importOriginal => ({
+  ...(await importOriginal<typeof import('../fileSystem/utils')>()),
+  retrieveFilesInWorkspaceAsRecord: vi.fn(async () => ({
+    '/playground/main.py': 'import helper',
+    '/playground/helper.py': 'x = 1',
+  })),
+}));
 vi.mock('../utils/DialogHelper', async importOriginal => ({
   ...(await importOriginal<typeof import('../utils/DialogHelper')>()),
   showSimplePromptDialog: vi.fn(async () => ({ buttonResponse: true, value: 'typed by the user' })),
@@ -23,7 +31,7 @@ class FakeWorker {
   terminated = false;
   private sent = 0;
 
-  constructor(private readonly requestFile: (name: string) => Promise<string | undefined>) {}
+  constructor(readonly requestFile: (name: string) => Promise<string | undefined>) {}
 
   hostPlugin: any = {
     startEvaluator: async (entryPoint: string) => {
@@ -74,13 +82,19 @@ async function setUp() {
     { createStore },
     { default: WorkspaceSaga },
     { default: LanguageDirectorySaga },
-    { all, fork },
+    { all, fork, takeEvery },
+    { default: RemoteExecutionActions },
+    { default: RemoteExecutionConductorActions },
+    { default: LanguageDirectoryActions },
   ] = await Promise.all([
     import('../../features/conductor/createConductor'),
     import('../application/store'),
     import('./WorkspaceSaga'),
     import('./LanguageDirectorySaga'),
     import('redux-saga/effects'),
+    import('../../features/remoteExecution/RemoteExecutionActions'),
+    import('../../features/remoteExecutionConductor/RemoteExecutionConductorActions'),
+    import('../../features/directory/LanguageDirectoryActions'),
   ]);
   const [
     { default: WorkspaceActions },
@@ -103,8 +117,16 @@ async function setUp() {
     };
   });
 
+  /** What would have been sent to a remote device. */
+  const sentToDevice: unknown[] = [];
   const store = createStore(function* () {
-    yield all([fork(LanguageDirectorySaga as any), fork(WorkspaceSaga as any)]);
+    yield all([
+      fork(LanguageDirectorySaga as any),
+      fork(WorkspaceSaga as any),
+      takeEvery(RemoteExecutionConductorActions.remoteExecConductorRun.type, (action: any) => {
+        sentToDevice.push(action.payload);
+      }),
+    ]);
   });
   // The bundled language directory is loaded and its default language selected, which prepares a worker.
   await vi.waitFor(() => expect(workers.length).toBeGreaterThan(0));
@@ -148,7 +170,19 @@ async function setUp() {
   const shows = (expected: string[], location?: 'playground' | 'assessment') =>
     vi.waitFor(() => expect(repl(location)).toEqual(expected));
 
+  /** The next worker to receive a program, after those in `before`. */
+  const started = (before: FakeWorker[] = []) =>
+    vi.waitFor(() => {
+      const worker = workers.find(w => w.program !== undefined && !before.includes(w));
+      expect(worker).toBeDefined();
+      return worker!;
+    });
+
   return {
+    started,
+    sentToDevice,
+    RemoteExecutionActions,
+    LanguageDirectoryActions,
     languageId: languageId!,
     evaluatorId: evaluatorId!,
     shows,
@@ -348,26 +382,36 @@ describe('Stop and a new Run', () => {
   });
 });
 
+/** An assessment question that runs its test cases under the selected language. */
+function openQuestion(app: Awaited<ReturnType<typeof setUp>>, ...programs: string[]) {
+  app.store.dispatch(
+    app.SessionActions.updateAssessment({
+      id: 1,
+      questions: [
+        { library: { chapter: 1, language: app.languageId, evaluator: app.evaluatorId } },
+      ],
+    } as any),
+  );
+  app.store.dispatch(app.WorkspaceActions.updateCurrentAssessmentId(1, 0));
+  app.store.dispatch(
+    app.WorkspaceActions.updateWorkspace('assessment', {
+      editorTestcases: programs.map(
+        program => ({ program, answer: '2', score: 1, type: 'public' }) as any,
+      ),
+    }),
+  );
+  app.store.dispatch(
+    app.WorkspaceActions.updateEditorValue('assessment', 0, 'def f(n): return n * 2'),
+  );
+}
+
+const testcase = (app: Awaited<ReturnType<typeof setUp>>, index = 0) =>
+  app.workspace('assessment').editorTestcases[index] as any;
+
 describe('a test case', () => {
   test('runs with the program, and records what it prints', async () => {
     const app = await setUp();
-    app.store.dispatch(
-      app.SessionActions.updateAssessment({
-        id: 1,
-        questions: [
-          { library: { chapter: 1, language: app.languageId, evaluator: app.evaluatorId } },
-        ],
-      } as any),
-    );
-    app.store.dispatch(app.WorkspaceActions.updateCurrentAssessmentId(1, 0));
-    app.store.dispatch(
-      app.WorkspaceActions.updateWorkspace('assessment', {
-        editorTestcases: [{ program: 'print(f(1))', answer: '2', score: 1, type: 'public' } as any],
-      }),
-    );
-    app.store.dispatch(
-      app.WorkspaceActions.updateEditorValue('assessment', 0, 'def f(n): return n * 2'),
-    );
+    openQuestion(app, 'print(f(1))');
 
     app.store.dispatch(app.WorkspaceActions.evalTestcase('assessment', 0));
     const worker = await vi.waitFor(() => {
@@ -383,5 +427,134 @@ describe('a test case', () => {
     await vi.waitFor(() =>
       expect((app.workspace('assessment').editorTestcases[0] as any).result).toBe('2'),
     );
+  });
+
+  test('records its error, by the line in the editor', async () => {
+    const app = await setUp();
+    openQuestion(app, 'print(f(1))');
+    app.store.dispatch(
+      app.WorkspaceActions.updateWorkspace('assessment', { programPrependValue: 'a = 1\nb = 2' }),
+    );
+
+    app.store.dispatch(app.WorkspaceActions.evalTestcase('assessment', 0));
+    const worker = await app.started();
+    worker.error({ line: 3, column: 0, message: 'no such name' });
+    worker.done();
+
+    await vi.waitFor(() => expect(testcase(app).errors?.[0].location.start.line).toBe(1));
+  });
+});
+
+describe('running all test cases', () => {
+  test('runs the program, then each test case in a worker of its own', async () => {
+    const app = await setUp();
+    openQuestion(app, 'print(f(1))', 'print(f(2))');
+
+    app.store.dispatch(app.WorkspaceActions.runAllTestcases('assessment'));
+    const program = await app.started();
+    expect(program.program).toBe('def f(n): return n * 2');
+    program.done();
+    const first = await app.started([program]);
+    expect(first.program).toContain('print(f(1))');
+    first.print('2');
+    first.done();
+    const second = await app.started([program, first]);
+    expect(second.program).toContain('print(f(2))');
+    second.print('4');
+    second.done();
+
+    await vi.waitFor(() => expect(testcase(app, 1).result).toBe('4'));
+    expect(testcase(app, 0).result).toBe('2');
+    expect(app.store.getState().languageDirectory.selectedEvaluatorId).toBe(app.evaluatorId);
+  });
+
+  test('stops at a test case that fails to run', async () => {
+    const app = await setUp();
+    openQuestion(app, 'boom', 'print(f(2))');
+
+    app.store.dispatch(app.WorkspaceActions.runAllTestcases('assessment'));
+    const program = await app.started();
+    program.done();
+    const first = await app.started([program]);
+    first.error({ line: 1, column: 0, message: 'boom' });
+    first.done();
+
+    await vi.waitFor(() => expect(testcase(app, 0).errors).toBeDefined());
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(app.workers.filter(w => w.program !== undefined)).toHaveLength(2);
+  });
+});
+
+describe('what else decides where a program runs', () => {
+  test('in folder mode, the worker gets every file, open ones as they are in the editor', async () => {
+    const app = await setUp();
+    app.store.dispatch(app.WorkspaceActions.setFolderMode('playground', true));
+    app.store.dispatch(
+      app.WorkspaceActions.addEditorTab(
+        'playground',
+        '/playground/main.py',
+        'import helper  # edited',
+      ),
+    );
+    app.store.dispatch(app.WorkspaceActions.updateActiveEditorTabIndex('playground', 1));
+
+    app.store.dispatch(app.WorkspaceActions.evalEditor('playground'));
+    const worker = await app.started();
+
+    expect(worker.program).toBe('import helper  # edited');
+    expect(await worker.requestFile('/playground/helper.py')).toBe('x = 1');
+  });
+
+  test('with a remote device connected, nothing runs in the browser', async () => {
+    const app = await setUp();
+    app.store.dispatch(
+      app.RemoteExecutionActions.remoteExecUpdateSession({ workspace: 'playground' } as any),
+    );
+
+    app.store.dispatch(app.WorkspaceActions.updateEditorValue('playground', 0, 'ev3_beep()'));
+    app.store.dispatch(app.WorkspaceActions.evalEditor('playground'));
+    app.replLine('ev3_stop()');
+
+    await vi.waitFor(() => expect(app.sentToDevice).toHaveLength(2));
+    expect(app.workers.filter(w => w.program !== undefined)).toEqual([]);
+  });
+
+  test('after a change of evaluator, a REPL line goes to a new worker', async () => {
+    const app = await setUp();
+    const worker = await app.run('x = 1');
+    worker.done();
+    await idle(app);
+    const other = app.store
+      .getState()
+      .languageDirectory.languageMap[app.languageId].evaluators.find(
+        e => e.id !== app.evaluatorId,
+      )!;
+
+    app.store.dispatch(app.LanguageDirectoryActions.setSelectedEvaluator(other.id));
+    app.replLine('x');
+
+    const next = await app.started([worker]);
+    expect(next.program).toBe('x');
+    await vi.waitFor(() => expect(worker.terminated).toBe(true));
+  });
+
+  test('an evaluator that cannot be loaded is reported, and the run ends', async () => {
+    const app = await setUp();
+    const worker = await app.run('x = 1');
+    worker.done();
+    await idle(app);
+    vi.mocked(fetch).mockImplementation(async () => new Response('', { status: 404 }));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const other = app.store
+      .getState()
+      .languageDirectory.languageMap[app.languageId].evaluators.find(
+        e => e.id !== app.evaluatorId,
+      )!;
+
+    app.store.dispatch(app.LanguageDirectoryActions.setSelectedEvaluator(other.id));
+    app.replLine('x');
+
+    await vi.waitFor(() => expect(app.repl().join()).toContain("can't get evaluator"));
+    await idle(app);
   });
 });
