@@ -93,7 +93,6 @@ export class ExecutionSession {
     return this.worker.hostPlugin.startEvaluator(entrypoint);
   }
 
-  /** Sends a further chunk. */
   send(chunk: string): void {
     this.lineOffset = 0;
     this.worker.hostPlugin.sendChunk(chunk);
