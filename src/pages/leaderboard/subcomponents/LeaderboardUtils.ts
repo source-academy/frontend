@@ -1,45 +1,46 @@
 import { type LoaderFunction, redirect, replace } from 'react-router';
 import { store } from 'src/commons/application/store';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 
 export const leaderboardLoader: LoaderFunction = ({ request, params }) => {
-  const baseUrl = `/courses/${params.courseId}`;
+  const paths = coursePaths(params.courseId);
   const { enableOverallLeaderboard, enableContestLeaderboard } = store.getState().session;
   if (!enableOverallLeaderboard && !enableContestLeaderboard) {
-    return redirect(baseUrl + '/not_found');
+    return redirect(paths.notFound);
   }
   // If if it a sub-path, pass through transparently
   const path = new URL(request.url).pathname;
-  const rootRegex = new RegExp(`^${baseUrl}/leaderboard/?$`);
+  const rootRegex = new RegExp(`^${paths.leaderboard}/?$`);
   if (!rootRegex.test(path)) {
     // Don't try to redirect subpaths, pass through and proceed
     return null;
   }
   // Prefer showing overall
   return enableOverallLeaderboard
-    ? replace(baseUrl + '/leaderboard/overall')
-    : replace(baseUrl + '/leaderboard/contests');
+    ? replace(paths.overallLeaderboard)
+    : replace(paths.contestLeaderboard());
 };
 
 export const contestLeaderboardLoader: LoaderFunction = ({ request, params }) => {
-  const baseUrl = `/courses/${params.courseId}`;
+  const paths = coursePaths(params.courseId);
   const { enableContestLeaderboard } = store.getState().session;
   if (!enableContestLeaderboard) {
-    return redirect(baseUrl + '/not_found');
+    return redirect(paths.notFound);
   }
   const contests = store.getState().leaderboard.contests;
   const fallback = contests.find(c => c.published);
   if (!fallback) {
     // No contests are ready to show scores yet
-    return redirect(baseUrl + '/not_found');
+    return redirect(paths.notFound);
   }
   if (!params.contestId) {
     // Fallback to default contest ID
     // Prefer score leaderboard
-    return replace(`${baseUrl}/leaderboard/contests/${fallback.contest_id}/score`);
+    return replace(paths.contestLeaderboard(fallback.contest_id, 'score'));
   }
   const leaderboardType = params.leaderboardType!;
   if (!['score', 'popularvote'].includes(leaderboardType)) {
-    return redirect(baseUrl + '/not_found');
+    return redirect(paths.notFound);
   }
   // Pass through and proceed
   return null;

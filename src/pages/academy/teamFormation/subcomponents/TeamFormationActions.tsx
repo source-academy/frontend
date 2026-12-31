@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 
 import Flex from '../../../../commons/ui/Flex';
@@ -36,7 +37,7 @@ function TeamFormationActions({ teamId }: Props) {
   return (
     <Flex>
       <Tooltip placement={Position.TOP} content="Edit">
-        <Link to={`/courses/${courseId}/teamformation/edit/${teamId}`}>
+        <Link to={coursePaths(courseId).teamEditing(teamId)}>
           <Button intent="primary" icon={IconNames.EDIT} variant="minimal" />
         </Link>
       </Tooltip>

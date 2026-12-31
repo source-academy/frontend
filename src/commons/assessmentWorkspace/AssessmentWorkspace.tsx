@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
@@ -76,7 +77,6 @@ import {
 } from '../sideContent/SideContentTypes';
 import ControlButton from '../ui/ControlButton';
 import Markdown from '../ui/Markdown';
-import { assessmentTypeLink } from '../utils/ParamParseHelper';
 import { assertType } from '../utils/TypeHelper';
 import Workspace, { type WorkspaceProps } from '../workspace/Workspace';
 import WorkspaceActions from '../workspace/WorkspaceActions';
@@ -706,22 +706,22 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
    * (see 'Rendering Logic' below), thus it is okay to use assessment!
    */
   const controlBarProps: (q: number) => ControlBarProps = (questionId: number) => {
-    const listingPath = `/courses/${courseId}/${assessmentTypeLink(assessment!.type)}`;
-    const assessmentWorkspacePath = listingPath + `/${assessment!.id.toString()}`;
+    const paths = coursePaths(courseId);
+    const toQuestion = (id: number) => paths.assessment(assessment!.type, assessment!.id, id);
 
     const questions = assessment!.questions;
     const question = questions[questionId];
     const questionProgress: [number, number] = [questionId + 1, questions.length];
 
     const onClickPrevious = () => {
-      navigate(assessmentWorkspacePath + `/${(questionId - 1).toString()}`);
+      navigate(toQuestion(questionId - 1));
       setSelectedTab(SideContentType.questionOverview);
     };
     const onClickNext = () => {
-      navigate(assessmentWorkspacePath + `/${(questionId + 1).toString()}`);
+      navigate(toQuestion(questionId + 1));
       setSelectedTab(SideContentType.questionOverview);
     };
-    const onClickReturn = () => navigate(listingPath);
+    const onClickReturn = () => navigate(paths.assessment(assessment!.type));
     const onClickSubmit = () => {
       dispatch(SessionActions.submitAssessment(assessment.id));
       setIsSubmitted(true);
