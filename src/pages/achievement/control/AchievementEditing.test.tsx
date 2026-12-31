@@ -215,8 +215,6 @@ describe('editing a goal', () => {
       targetCount: 2,
       condition: { type: 'OR', operands: [true, { event: '', restriction: '' }] },
     });
-
-    fireEvent.click(iconButton(card('Run a program'), 'trash'));
   });
 
   test('keeps the other condition when one is deleted', () => {

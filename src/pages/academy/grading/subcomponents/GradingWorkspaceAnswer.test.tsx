@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { renderAt } from '../../../../commons/utils/__fixtures__/renderAt';
 import { showSimpleErrorDialog } from '../../../../commons/utils/DialogHelper';
@@ -47,6 +47,8 @@ const editorValue = (store: ReturnType<typeof open>['store']) =>
     .findLast(a => a.type === WorkspaceActions.updateEditorValue.type) as ReturnType<
     typeof WorkspaceActions.updateEditorValue
   >;
+
+beforeEach(() => vi.clearAllMocks());
 
 describe('the grading workspace', () => {
   test('puts the answer of the student in the editor, with the rest of the question', () => {

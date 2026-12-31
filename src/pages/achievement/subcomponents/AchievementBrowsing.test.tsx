@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { achievementTemplate } from '../../../commons/achievement/control/achievementEditor/AchievementTemplate';
 import { Role } from '../../../commons/application/ApplicationTypes';
@@ -86,6 +86,8 @@ const setup = (role: Role) =>
   });
 
 const shown = (title: string) => screen.queryByRole('heading', { name: title }) !== null;
+
+beforeEach(() => vi.clearAllMocks());
 
 describe('the achievement dashboard', () => {
   test('lists released achievements, with completed assessments under their type', () => {

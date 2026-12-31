@@ -6,7 +6,9 @@ import { Role } from '../../../commons/application/ApplicationTypes';
 import { renderAt } from '../../../commons/utils/__fixtures__/renderAt';
 import { Component as AdminPanel } from './admin-panel';
 
-vi.mock('ag-grid-react', () => import('../../../commons/utils/__fixtures__/AgGridRows'));
+vi.mock('ag-grid-react', async () => ({
+  AgGridReact: (await import('../../../commons/utils/__fixtures__/AgGridRows')).default,
+}));
 
 const config = { assessmentConfigId: 1, type: 'Missions' } as any;
 

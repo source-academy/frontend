@@ -8,7 +8,9 @@ import WorkspaceActions from '../../../commons/workspace/WorkspaceActions';
 import GroundControlActions from '../../../features/groundControl/GroundControlActions';
 import { Component as GroundControl } from './ground-control';
 
-vi.mock('ag-grid-react', () => import('../../../commons/utils/__fixtures__/AgGridRows'));
+vi.mock('ag-grid-react', async () => ({
+  AgGridReact: (await import('../../../commons/utils/__fixtures__/AgGridRows')).default,
+}));
 vi.mock('../../../commons/utils/notifications/NotificationsHelper', () => ({
   showSuccessMessage: vi.fn(),
   showWarningMessage: vi.fn(),

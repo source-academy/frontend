@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { renderAt } from '../../../commons/utils/__fixtures__/renderAt';
 import AchievementActions from '../../../features/achievement/AchievementActions';
@@ -23,6 +23,8 @@ vi.mock('src/features/game/GameDisplay', () => ({
   default: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
 }));
 vi.mock('src/features/game/save/GameSaveRequests', () => ({ saveData: vi.fn() }));
+
+beforeEach(() => vi.clearAllMocks());
 
 describe('the game page', () => {
   test('gives the game the account and the achievements, and ends it on leaving', () => {
