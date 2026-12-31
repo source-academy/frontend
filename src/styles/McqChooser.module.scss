@@ -9,7 +9,6 @@
   .mcq-content-parent {
     height: 100%;
     overflow: auto;
-    padding: 20px;
 
     .mcq-options-parent {
       height: 100%;
@@ -27,4 +26,10 @@
   :global(.#{$ns}-card) {
     background-color: var(--cadet-color-2);
   }
+}
+
+// No `.workspace` here: in the question template editor this card is also a side content card,
+// whose padding has to win whichever stylesheet loads last.
+:global(.MCQChooser) .mcq-content-parent {
+  padding: 20px;
 }
