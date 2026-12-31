@@ -24,10 +24,10 @@ export default defineConfig({
       // reason that a reviewer accepts.
       thresholds: {
         autoUpdate: percent => Math.floor(percent * 10) / 10,
-        lines: 48.1,
-        statements: 47.8,
-        functions: 45.1,
-        branches: 42,
+        lines: 52.1,
+        statements: 52,
+        functions: 49.1,
+        branches: 45.2,
       },
     },
   },
