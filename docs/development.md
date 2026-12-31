@@ -98,7 +98,8 @@ There are a few additional environment variables that are used when building and
 - `src/commons/application/`: the application store, persisted state, and application/session contracts.
 - `src/commons/ui/`: reusable UI elements such as controls, forms, dialogs, sidebars, and notification badges, with their local hooks, styles, tests, and snapshots. Production modules here depend only on other UI modules and external libraries. Supply application data, labels, identifiers, renderers, and callbacks through props; keep Redux, routing policy, and domain types outside this folder.
 - `src/commons/notifications/`: the session-connected notification badge adapter, notification types, and assessment/submission filters. It supplies messages and acknowledgement callbacks to the UI badge.
-- `src/commons/navigation/`: router integrations, including the unsaved-changes navigation prompt.
+- `src/commons/navigation/`: router integrations, including the unsaved-changes navigation prompt, and `coursePaths.ts`, which builds the URLs of a course. The router takes its segments from there, so add a new course page to it first.
+- `src/commons/permissions/`: what each role may do. See [Permissions](permissions.md).
 - `src/commons/hooks/`: focused hook modules. Import hooks from their individual files so generic hooks stay separate from session, Redux, and viewport dependencies.
 - Other `src/commons/` folders: application-specific modules such as grading, editors, and workspaces, plus application state, domain types, sagas, shared hooks, and infrastructure utilities.
 - `src/features/`: feature-specific models, services, and components.
@@ -156,6 +157,7 @@ If you add a new entry point (e.g. a new top-level script or worker), update `en
 
 ## Projects
 
+- [Permissions](permissions.md)
 - [The game engine](game-engine.md)
 - [Achievements](achievements.md)
 - [The file system](file-system.md)
