@@ -263,6 +263,11 @@ describe('REPL', () => {
     worker.done();
 
     await app.shows(['> x + 1', '= 21']);
+    await idle(app);
+
+    // Ending a session takes a moment, so only another line shows that this one is still there.
+    app.replLine('x + 2');
+    await vi.waitFor(() => expect(worker.chunks).toEqual(['x + 1', 'x + 2']));
     expect(worker.terminated).toBe(false);
   });
 
@@ -310,6 +315,9 @@ describe('Stop and a new Run', () => {
   test.fails('a run in one workspace leaves the worker of another', async () => {
     const app = await setUp();
     const assessment = await app.run('in the assessment', 'assessment');
+    assessment.done();
+    await idle(app, 'assessment');
+
     await app.run('in the playground');
 
     expect(assessment.terminated).toBe(false);
