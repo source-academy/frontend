@@ -7,7 +7,6 @@ import { RunnerStatus } from '@sourceacademy/conductor/types';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../../features/conductor/createConductor', () => ({ createConductor: vi.fn() }));
-// The browser file system is stood in for by a record of files.
 vi.mock('../fileSystem/utils', async importOriginal => ({
   ...(await importOriginal<typeof import('../fileSystem/utils')>()),
   retrieveFilesInWorkspaceAsRecord: vi.fn(async () => ({
@@ -117,7 +116,6 @@ async function setUp() {
     };
   });
 
-  /** What would have been sent to a remote device. */
   const sentToDevice: unknown[] = [];
   const store = createStore(function* () {
     yield all([
@@ -202,6 +200,8 @@ const idle = (app: Awaited<ReturnType<typeof setUp>>, location?: 'playground' | 
   vi.waitFor(() => expect(app.workspace(location).isRunning).toBe(false));
 
 beforeEach(() => {
+  // The store saves folder mode and the open tabs, which the next test's store would read.
+  localStorage.clear();
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('// evaluator'));
   URL.createObjectURL = vi.fn(() => 'blob:evaluator');
   URL.revokeObjectURL = vi.fn();
