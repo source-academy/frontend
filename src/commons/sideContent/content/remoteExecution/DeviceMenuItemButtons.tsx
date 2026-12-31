@@ -1,4 +1,5 @@
 import { Button } from '@blueprintjs/core';
+import classes from 'src/styles/RemoteExecution.module.scss';
 
 type Props = {
   text?: React.ReactNode;
@@ -10,7 +11,7 @@ function DeviceMenuItemButtons({ text, handleDelete, handleEdit }: Props) {
   return (
     <>
       {text}
-      <div className="edit-buttons">
+      <div className={classes['edit-buttons']}>
         <Button
           size="small"
           variant="minimal"

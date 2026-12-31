@@ -1,5 +1,6 @@
 @import '@blueprintjs/core/lib/scss/variables';
 @import 'outputMixins';
+@import 'stepperMixins';
 
 $shadow-dark: rgba(0, 0, 0, 0.5);
 $shadow-light: rgba(0, 0, 0, 0.2);
@@ -182,25 +183,13 @@ $shadow-light: rgba(0, 0, 0, 0.2);
       overflow-x: visible;
       padding: 0 5px;
 
-      :global(.#{$ns}-slider-label) {
-        width: auto;
-        display: none;
-
-        &:first-child,
-        &:last-child {
-          display: inline;
-        }
-      }
-
-      :global(.#{$ns}-card) {
-        background-color: var(--cadet-color-1);
-        padding: 0.4rem 0.6rem 0.4rem 0.6rem;
-        margin: 2rem 0 0.5rem 0;
-
-        :global(.result-output) {
-          @include output-text;
-          color: white;
-          text-align: left;
+      :global {
+        @include stepper-layout(auto) {
+          .result-output {
+            @include output-text;
+            color: white;
+            text-align: left;
+          }
         }
       }
     }

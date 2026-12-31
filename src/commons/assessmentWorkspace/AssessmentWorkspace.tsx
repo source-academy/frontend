@@ -627,7 +627,12 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         {
           label: `Briefing`,
           iconName: IconNames.BRIEFCASE,
-          body: <Markdown className="sidecontent-overview" content={assessment!.longSummary} />,
+          body: (
+            <Markdown
+              className={classes['sidecontent-overview']}
+              content={assessment!.longSummary}
+            />
+          ),
           id: SideContentType.briefing,
         },
         {

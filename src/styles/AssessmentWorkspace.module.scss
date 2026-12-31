@@ -15,3 +15,20 @@
     }
   }
 }
+
+:global(.workspace) {
+  .sidecontent-overview {
+    // fix overflow for assessment sidecontent
+
+    pre {
+      overflow-x: auto;
+    }
+
+    p {
+      img {
+        max-width: 100%;
+        object-fit: contain;
+      }
+    }
+  }
+}

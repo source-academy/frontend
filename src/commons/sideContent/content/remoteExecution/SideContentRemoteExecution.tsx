@@ -24,6 +24,7 @@ import {
   ev3SensorModeToValueTransformerMap,
 } from 'src/features/remoteExecution/RemoteExecutionEv3Types';
 import type { Device, DeviceSession } from 'src/features/remoteExecution/RemoteExecutionTypes';
+import classes from 'src/styles/RemoteExecution.module.scss';
 
 import { actions } from '../../../utils/ActionsHelper';
 import type { WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
@@ -152,11 +153,11 @@ function SideContentRemoteExecution(props: SideContentRemoteExecutionProps) {
   const currentDevice = currentSession?.device;
   return (
     <>
-      <div className="sa-remote-execution row">
+      <div className={classNames(classes['sa-remote-execution'], 'row')}>
         <div className="col-xs-6">
           <DeviceContent session={currentSession} />
         </div>
-        <div className="col-xs-6 devices-menu-container">
+        <div className={classNames('col-xs-6', classes['devices-menu-container'])}>
           <Menu className={classNames(Classes.ELEVATION_0)}>
             <MenuItem
               text="Browser"
@@ -211,7 +212,7 @@ function SideContentRemoteExecution(props: SideContentRemoteExecutionProps) {
               marginBlock: '2rem',
             }}
           >
-            <div className="sa-remote-execution row">
+            <div className={classNames(classes['sa-remote-execution'], 'row')}>
               {motorPorts.map(port => {
                 const portData = currentDevice.peripherals?.[port];
                 return portData ? (
@@ -225,7 +226,7 @@ function SideContentRemoteExecution(props: SideContentRemoteExecutionProps) {
               })}
             </div>
             <BrickSvg />
-            <div className="sa-remote-execution row">
+            <div className={classNames(classes['sa-remote-execution'], 'row')}>
               {sensorPorts.map(port => {
                 const portData = currentDevice.peripherals?.[port];
                 return portData ? (
