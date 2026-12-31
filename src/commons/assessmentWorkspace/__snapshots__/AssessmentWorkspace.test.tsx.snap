@@ -60,7 +60,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
       class="workspace"
     >
       <div
-        class="ControlBar"
+        class="_control-bar_171896 ControlBar"
       >
         <div
           class="ControlBar_editor bp6-button-group"
@@ -214,7 +214,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with ContestVoting quest
           </button>
         </div>
         <div
-          class="ControlBar_editingWorkspace bp6-button-group"
+          class="_editing-workspace-buttons_171896 ControlBar_editingWorkspace bp6-button-group"
         />
       </div>
       <div
@@ -947,7 +947,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
       class="workspace"
     >
       <div
-        class="ControlBar"
+        class="_control-bar_171896 ControlBar"
       >
         <div
           class="ControlBar_editor bp6-button-group"
@@ -1075,7 +1075,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
           </button>
         </div>
         <div
-          class="ControlBar_editingWorkspace bp6-button-group"
+          class="_editing-workspace-buttons_171896 ControlBar_editingWorkspace bp6-button-group"
         />
       </div>
       <div
@@ -1752,7 +1752,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with overdue assessment 
       class="workspace"
     >
       <div
-        class="ControlBar"
+        class="_control-bar_171896 ControlBar"
       >
         <div
           class="ControlBar_editor bp6-button-group"
@@ -1936,7 +1936,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with overdue assessment 
           </button>
         </div>
         <div
-          class="ControlBar_editingWorkspace bp6-button-group"
+          class="_editing-workspace-buttons_171896 ControlBar_editingWorkspace bp6-button-group"
         />
       </div>
       <div
@@ -2662,7 +2662,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with programming questio
       class="workspace"
     >
       <div
-        class="ControlBar"
+        class="_control-bar_171896 ControlBar"
       >
         <div
           class="ControlBar_editor bp6-button-group"
@@ -2842,7 +2842,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with programming questio
           </button>
         </div>
         <div
-          class="ControlBar_editingWorkspace bp6-button-group"
+          class="_editing-workspace-buttons_171896 ControlBar_editingWorkspace bp6-button-group"
         />
       </div>
       <div
@@ -3568,7 +3568,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace renders Grading tab correctly
       class="workspace"
     >
       <div
-        class="ControlBar"
+        class="_control-bar_171896 ControlBar"
       >
         <div
           class="ControlBar_editor bp6-button-group"
@@ -3748,7 +3748,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace renders Grading tab correctly
           </button>
         </div>
         <div
-          class="ControlBar_editingWorkspace bp6-button-group"
+          class="_editing-workspace-buttons_171896 ControlBar_editingWorkspace bp6-button-group"
         />
       </div>
       <div

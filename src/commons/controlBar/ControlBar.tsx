@@ -1,5 +1,6 @@
 import { Classes } from '@blueprintjs/core';
 import classNames from 'classnames';
+import classes from 'src/styles/ControlBar.module.scss';
 
 export type ControlBarProps = {
   editorButtons: Array<React.ReactElement | null>;
@@ -19,13 +20,20 @@ function ControlBar(props: ControlBarProps) {
   );
 
   const editingWorkspaceControl = (
-    <div className={classNames('ControlBar_editingWorkspace', Classes.BUTTON_GROUP)}>
+    <div
+      className={classNames(
+        classes['editing-workspace-buttons'],
+        'ControlBar_editingWorkspace',
+        Classes.BUTTON_GROUP,
+      )}
+    >
       {props.editingWorkspaceButtons}
     </div>
   );
 
+  // The `ControlBar` names are what other stylesheets select.
   return (
-    <div className="ControlBar">
+    <div className={classNames(classes['control-bar'], 'ControlBar')}>
       {editorControl}
       {flowControl}
       {editingWorkspaceControl}
