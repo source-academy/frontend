@@ -92,17 +92,13 @@ There are a few additional environment variables that are used when building and
 
 ## Source layout
 
-- `src/routes/`: route configuration, lazy route modules, and shared route layouts. Use kebab-case for route filenames and folders, retaining layout/group markers such as `_layout` and `_chatbot`. URL paths and parameter names are mapped explicitly in the router configuration.
-- `src/pages/`: existing screen implementations and their supporting components.
-- `src/bootstrap/`: startup integrations, including browser filesystem initialization.
-- `src/commons/application/`: the application store, persisted state, and application/session contracts.
+Where code goes is in [Source layout](source-layout.md). Some folders of `src/commons/` need a word more:
+
 - `src/commons/ui/`: reusable UI elements such as controls, forms, dialogs, sidebars, and notification badges, with their local hooks, styles, tests, and snapshots. Production modules here depend only on other UI modules and external libraries. Supply application data, labels, identifiers, renderers, and callbacks through props; keep Redux, routing policy, and domain types outside this folder.
 - `src/commons/notifications/`: the session-connected notification badge adapter, notification types, and assessment/submission filters. It supplies messages and acknowledgement callbacks to the UI badge.
 - `src/commons/navigation/`: router integrations, including the unsaved-changes navigation prompt, and `coursePaths.ts`, which builds the URLs of a course. The router takes its segments from there, so add a new course page to it first.
 - `src/commons/permissions/`: what each role may do. See [Permissions](permissions.md).
 - `src/commons/hooks/`: focused hook modules. Import hooks from their individual files so generic hooks stay separate from session, Redux, and viewport dependencies.
-- Other `src/commons/` folders: application-specific modules such as grading, editors, and workspaces, plus application state, domain types, sagas, shared hooks, and infrastructure utilities.
-- `src/features/`: feature-specific models, services, and components.
 
 ## Mobile layout
 
