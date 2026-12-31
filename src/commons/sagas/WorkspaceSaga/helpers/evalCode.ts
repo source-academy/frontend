@@ -1,15 +1,29 @@
 import type { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import type { IConduit } from '@sourceacademy/conductor/conduit';
-import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { IEvaluatorDefinition } from '@sourceacademy/language-directory/dist/types';
-import { channel, eventChannel, type SagaIterator, type Task } from 'redux-saga';
-import { call, cancel, cancelled, delay, put, race, select, spawn, take } from 'redux-saga/effects';
+import { buffers, channel, eventChannel, type SagaIterator, type Task } from 'redux-saga';
+import {
+  call,
+  cancel,
+  cancelled,
+  fork,
+  put,
+  race,
+  select,
+  spawn,
+  take,
+  takeEvery,
+} from 'redux-saga/effects';
 import { withoutAddedLines } from 'src/features/conductor/errorPosition';
 
 import type { BrowserHostPlugin } from '../../../../features/conductor/BrowserHostPlugin';
 import { isConnectionFailure } from '../../../../features/conductor/connectionFailure';
 import LanguageDirectoryActions from '../../../../features/directory/LanguageDirectoryActions';
 import { tabBehaviour } from '../../../../features/directory/toolTabs';
+import {
+  type ExecutionEvent,
+  ExecutionSession,
+} from '../../../../features/execution/ExecutionSession';
 import { type OverallState } from '../../../application/ApplicationTypes';
 import { getBreakpointLineNumbers } from '../../../editor/breakpoints';
 import { ErrorSeverity, ErrorType, type InterpreterError } from '../../../errors/InterpreterError';
@@ -28,11 +42,7 @@ import {
 import { getEvaluatorDefinitionSaga } from '../../LanguageDirectorySaga';
 import { selectWorkspace } from '../../SafeEffects';
 
-const OUTPUT_DRAIN_TIMEOUT_MS = 5_000;
-const OUTPUT_DRAIN_POLL_INTERVAL_MS = 5;
 const SESSION_OUTPUT_FLUSH_DELAY_MS = 50;
-// Shorter than SESSION_OUTPUT_FLUSH_DELAY_MS, so that held lines are shown before a session's tasks are cancelled.
-const OUTPUT_BATCH_INTERVAL_MS = 30;
 const OUTPUT_BATCH_MAX_LINES = 10_000;
 const EVALUATOR_INITIALIZATION_TIMEOUT_MS = 5_000;
 
@@ -61,48 +71,18 @@ export function toConductorInterpreterError(
   };
 }
 
-/**
- * Count of sendOutput/sendResult/sendError messages received so far in the current run, incremented by
- * handleStdout/handleResults/handleErrors. handleStatuses compares it with a terminal status's own sentCount (see
- * IStatusMessage) to wait for real delivery instead of a fixed delay.
- */
-type ReceivedCount = { count: number };
-
-/**
- * Mutable box with the prepend line offset (see toConductorInterpreterError) to apply to errors from the chunk a
- * session is evaluating. It is a box, not a value fixed in handleErrors at spawn time, because that task outlives
- * every chunk sent to the session: the offset applies to the initial entrypoint chunk (which had prepend joined onto
- * it) and is reset to 0 before any later REPL chunk, which is sent raw.
- */
-type LineOffsetRef = { current: number };
-
-/** Reported by handleStatuses (via a session's chunkSettledChan) each time a chunk finishes:
+/** Reported through a session's chunkSettledChan each time a chunk finishes:
  * `terminal: false` for an ordinary chunk boundary (RunnerStatus.EVAL_READY - the evaluator is
  * alive and waiting for the next chunk), `terminal: true` when the session is actually over
  * (STOPPED/ERROR, or the caller was interrupted while waiting - see waitForChunkSettled). */
 type ChunkSettled = { terminal: boolean };
-
-/**
- * Output received but not yet in the store. Adding a line costs time in proportion to the lines already shown, so lines
- * that arrive close together are added in one action. Anything else shown in the REPL must call flushOutput first, or
- * it would appear before output that preceded it.
- */
-type PendingOutput = { lines: string[] };
 
 /** Stop and Run interrupt one workspace; the sessions of the others carry on. */
 const isInterruptOf = (workspaceLocation: WorkspaceLocation) => (action: any) =>
   action.type === actions.beginInterruptExecution.type &&
   action.payload.workspaceLocation === workspaceLocation;
 
-function* flushOutput(
-  pendingOutput: PendingOutput,
-  workspaceLocation: WorkspaceLocation,
-  receivedCount: ReceivedCount,
-): SagaIterator {
-  const { lines } = pendingOutput;
-  pendingOutput.lines = [];
-  // Counted here, not on arrival, so that handleStatuses waits until the lines are in the store.
-  receivedCount.count += lines.length;
+function* putOutput(lines: string[], workspaceLocation: WorkspaceLocation): SagaIterator {
   // In slices, because the lines are passed as arguments and too many of them overflow the stack.
   for (let i = 0; i < lines.length; i += OUTPUT_BATCH_MAX_LINES) {
     yield put(
@@ -111,148 +91,31 @@ function* flushOutput(
   }
 }
 
-function* handleStdout(
-  hostPlugin: BrowserHostPlugin,
+/** Asks the user for a string, e.g. for Python's `input(...)`, and sends the answer back. */
+function* answerInputRequest(
+  prompt: string,
+  reply: (text: string) => void,
   workspaceLocation: WorkspaceLocation,
-  receivedCount: ReceivedCount,
-  pendingOutput: PendingOutput,
 ): SagaIterator {
-  const outputChan = eventChannel<true>(emitter => {
-    const onReceiveOutput = (line: string) => {
-      if (pendingOutput.lines.push(line) === 1) {
-        emitter(true);
-      }
-    };
-    hostPlugin.receiveOutput = onReceiveOutput;
-    return () => {
-      if (hostPlugin.receiveOutput === onReceiveOutput) {
-        delete hostPlugin.receiveOutput;
-      }
-    };
-  });
+  yield put(actions.setIsWaitingForInput(true, workspaceLocation));
   try {
-    while (true) {
-      let { interrupted } = yield race({
-        output: take(outputChan),
-        interrupted: take(isInterruptOf(workspaceLocation)),
-      });
-      let cleared;
-      if (!interrupted) {
-        ({ interrupted, cleared } = yield race({
-          elapsed: delay(OUTPUT_BATCH_INTERVAL_MS),
-          interrupted: take(isInterruptOf(workspaceLocation)),
-          cleared: take(
-            (action: any) =>
-              action.type === actions.clearReplOutput.type &&
-              action.payload.workspaceLocation === workspaceLocation,
-          ),
-        }));
-      }
-      if (interrupted) {
-        // Stop is a hard Worker.terminate(), not a cooperative signal, so a large output burst (a module's per-sample
-        // loop calling print() tens of thousands of times) can already be buffered and about to flood this channel.
-        // Once interrupted, stop rendering: draining the queue would make the REPL look as if the program kept running
-        // after Stop.
-        pendingOutput.lines = [];
-        outputChan.close();
-        break;
-      }
-      if (cleared) {
-        // Held lines were received before the user cleared the REPL. They still count as delivered.
-        receivedCount.count += pendingOutput.lines.length;
-        pendingOutput.lines = [];
-      } else {
-        yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
-      }
-    }
+    const response: { buttonResponse: boolean; value: string } = yield call(
+      showSimplePromptDialog,
+      {
+        title: 'Program is requesting input',
+        contents: prompt || undefined,
+        positiveLabel: 'Submit',
+      },
+    );
+    reply(response.buttonResponse ? response.value : '');
+  } catch {
+    // showSimplePromptDialog's promise rejects when the dialog is dismissed without a button (clicking outside).
+    // The runner still waits for an answer.
+    reply('');
   } finally {
+    yield put(actions.setIsWaitingForInput(false, workspaceLocation));
     if (yield cancelled()) {
-      outputChan.close();
-    }
-  }
-}
-
-/**
- * Listens for the runner requesting standard-input (e.g. Python's `input(...)`), shows a
- * blocking popup asking the user for a string, and sends the answer back via `hostPlugin.sendInput`.
- * Runs for the lifetime of the evaluation so a program may call `input()` any number of times.
- */
-function* handleInputRequest(
-  hostPlugin: BrowserHostPlugin,
-  workspaceLocation: WorkspaceLocation,
-  receivedCount: ReceivedCount,
-  pendingOutput: PendingOutput,
-): SagaIterator {
-  const inputRequestChan = eventChannel<string>(emitter => {
-    hostPlugin.receiveInputRequest = emitter;
-    return () => {
-      if (hostPlugin.receiveInputRequest === emitter) {
-        delete hostPlugin.receiveInputRequest;
-      }
-    };
-  });
-  try {
-    while (true) {
-      const prompt: string = yield take(inputRequestChan);
-      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
-      yield put(actions.setIsWaitingForInput(true, workspaceLocation));
-      try {
-        const response: { buttonResponse: boolean; value: string } = yield call(
-          showSimplePromptDialog,
-          {
-            title: 'Program is requesting input',
-            contents: prompt || undefined,
-            positiveLabel: 'Submit',
-          },
-        );
-        hostPlugin.sendInput(response.buttonResponse ? response.value : '');
-      } catch {
-        // showSimplePromptDialog's promise rejects when the dialog is dismissed without a button (clicking outside).
-        // Uncaught, that rejection would end the while(true) loop and this saga for good, leaving the runner blocked
-        // on every later input() call.
-        hostPlugin.sendInput('');
-      } finally {
-        yield put(actions.setIsWaitingForInput(false, workspaceLocation));
-      }
-    }
-  } finally {
-    if (yield cancelled()) {
-      inputRequestChan.close();
       closeDialog();
-    }
-  }
-}
-
-function* handleResults(
-  hostPlugin: BrowserHostPlugin,
-  workspaceLocation: WorkspaceLocation,
-  receivedCount: ReceivedCount,
-  pendingOutput: PendingOutput,
-): SagaIterator {
-  const resultChan = eventChannel(emitter => {
-    const onReceiveResult = (result: any) => emitter({ value: result });
-    hostPlugin.receiveResult = onReceiveResult;
-    return () => {
-      if (hostPlugin.receiveResult === onReceiveResult) {
-        delete hostPlugin.receiveResult;
-      }
-    };
-  });
-  try {
-    while (true) {
-      const { value: result } = yield take(resultChan);
-      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
-      receivedCount.count++;
-      if (result !== undefined) {
-        yield put(actions.appendInterpreterResult(result, workspaceLocation));
-      }
-      // Completion is signalled by a terminal STATUS (handleStatuses), not by RESULT: an evaluator may still have
-      // pending async work after its result (Python's set_timeout; see BasicEvaluator's
-      // beginPendingWork/endPendingWork), and treating RESULT as done would tear the runner down before it runs.
-    }
-  } finally {
-    if (yield cancelled()) {
-      resultChan.close();
     }
   }
 }
@@ -298,154 +161,78 @@ function* surfaceConductorError(
   }
 }
 
-function* handleErrors(
-  hostPlugin: BrowserHostPlugin,
-  workspaceLocation: WorkspaceLocation,
-  receivedCount: ReceivedCount,
-  lineOffsetRef: LineOffsetRef,
-  pendingOutput: PendingOutput,
-): SagaIterator {
-  const errorChan = eventChannel(emitter => {
-    // Wrapped in an object: eventChannel forbids undefined, and BasicHostPlugin calls receiveError with
-    // errorMessage.error directly, which may be undefined. redux-saga's take THROWS an Error instance into the
-    // generator, so a bare runtime error would land in the catch below, which interrupts at once and tears the Worker
-    // down before the output printed ahead of the error (queued on its own MessagePort) has arrived.
-    const onReceiveError = (error: unknown) => emitter({ error });
-    hostPlugin.receiveError = onReceiveError;
-    return () => {
-      if (hostPlugin.receiveError === onReceiveError) {
-        delete hostPlugin.receiveError;
-      }
-    };
-  });
-  try {
-    while (true) {
-      const { error } = yield take(errorChan);
-      yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
-      receivedCount.count++;
-      yield* surfaceConductorError(error, workspaceLocation, false, lineOffsetRef.current);
-    }
-  } catch (e) {
-    yield* flushOutput(pendingOutput, workspaceLocation, receivedCount);
-    // A conductor evaluator may report a preprocessing or syntax error by rejecting its run instead of using the
-    // error channel (the Python stepper does; redux-saga throws the rejection into this forked task). Handle it the
-    // same way and do NOT re-throw, or it aborts the run saga as an invisible uncaught error. Task cancellations are
-    // not Error instances: re-raise those for normal teardown. No runner sends a terminal status after this kind of
-    // failure, so this path still interrupts at once.
-    if (e instanceof Error) {
-      yield* surfaceConductorError(e, workspaceLocation, true, lineOffsetRef.current);
-    } else {
-      throw e;
-    }
-  } finally {
-    if (yield cancelled()) {
-      errorChan.close();
-    }
-  }
-}
-
 /**
- * Listens for the runner's status updates. A session applies them only while its generation is still the workspace's
- * current run: a superseded session's teardown takes a moment, and a status arriving in that window must not clear
- * the new run's `isRunning` and hide its Stop button.
+ * Puts what a session delivers into the store, in the order it delivers it, and tells the session
+ * when the user stops it or clears its REPL. Runs until cancelled.
  */
-function* handleStatuses(
-  hostPlugin: BrowserHostPlugin,
+function* followSession(
+  session: ExecutionSession,
   workspaceLocation: WorkspaceLocation,
-  receivedCount: ReceivedCount,
   chunkSettledChan: ReturnType<typeof channel<ChunkSettled>>,
-  generation: number,
 ): SagaIterator {
-  const statusChan = eventChannel<{ status: RunnerStatus; isActive: boolean; sentCount: number }>(
-    emitter => {
-      const onStatusUpdate = (status: RunnerStatus, isActive: boolean, sentCount: number) =>
-        emitter({ status, isActive, sentCount });
-      hostPlugin.receiveStatusUpdate = onStatusUpdate;
-      return () => {
-        if (hostPlugin.receiveStatusUpdate === onStatusUpdate) {
-          delete hostPlugin.receiveStatusUpdate;
-        }
-      };
+  const events = eventChannel<ExecutionEvent>(emitter => {
+    session.listen(emitter);
+    return () => {};
+  }, buffers.expanding());
+  yield takeEvery(isInterruptOf(workspaceLocation), function* () {
+    yield call([session, 'mute']);
+  });
+  yield takeEvery(
+    (action: any) =>
+      action.type === actions.clearReplOutput.type &&
+      action.payload.workspaceLocation === workspaceLocation,
+    // Held lines were received before the user cleared the REPL.
+    function* () {
+      yield call([session, 'takeOutput']);
     },
   );
   try {
     while (true) {
-      const { status, isActive, sentCount } = yield take(statusChan);
-      // This session belongs to an older run. Stop applying its state updates; the run that
-      // superseded it owns `isRunning` now. Breaking also frees this handler before the rest of
-      // the teardown finishes.
-      if (runGenerations.get(workspaceLocation) !== generation) {
-        break;
-      }
-      // A chunk boundary: the evaluator finished what it was sent (the entrypoint file or a REPL line) and waits for
-      // the next one. BasicEvaluator.startEvaluator reports EVAL_READY between chunks, not STOPPED, so the session and
-      // its declarations survive. STOPPED/ERROR are terminal: the evaluator crashed, or setup (loading the entrypoint
-      // file) failed before the chunk loop started.
-      const isChunkBoundary = isActive && status === RunnerStatus.EVAL_READY;
-      const isTerminalStatus =
-        isActive && (status === RunnerStatus.STOPPED || status === RunnerStatus.ERROR);
-      if (status === RunnerStatus.RUNNING) {
-        yield put(actions.setIsRunning(isActive, workspaceLocation));
-      }
-      if (isChunkBoundary || isTerminalStatus) {
-        yield put(actions.setIsRunning(false, workspaceLocation));
-        // The runner has finished this chunk (pending async work such as Python's set_timeout included; see
-        // BasicEvaluator's beginPendingWork/endPendingWork), but sentCount's output/result/error may still be in flight
-        // on their own MessagePort, with no ordering guarantee against STATUS. Wait for receivedCount to catch up
-        // instead of using a fixed delay. Bounded: only a few already-sent messages are awaited, and a merely delayed
-        // one arrives within milliseconds. Only a real bug elsewhere (a sibling handler that died, a runner
-        // misreporting sentCount) runs out this clock, and this is the fallback for that.
-        const drainDeadline = Date.now() + OUTPUT_DRAIN_TIMEOUT_MS;
-        while (receivedCount.count < sentCount) {
-          if (Date.now() > drainDeadline) {
-            console.warn(
-              `Timed out waiting for ${sentCount - receivedCount.count} pending message(s) before continuing ${workspaceLocation}.`,
-            );
-            break;
+      const event: ExecutionEvent = yield take(events);
+      switch (event.type) {
+        case 'output':
+          yield* putOutput(event.lines, workspaceLocation);
+          break;
+        case 'result':
+          if (event.value !== undefined) {
+            yield put(actions.appendInterpreterResult(event.value, workspaceLocation));
           }
-          yield call(
-            () => new Promise(resolve => setTimeout(resolve, OUTPUT_DRAIN_POLL_INTERVAL_MS)),
-          );
-        }
-        chunkSettledChan.put({ terminal: isTerminalStatus });
-        if (isTerminalStatus) {
-          // The session itself is over - nothing more will ever come through this channel.
-          statusChan.close();
-          return;
-        }
+          // Completion is signalled by `settled`, not by a result: an evaluator may still have pending async work
+          // after its result (Python's set_timeout), and treating the result as done would tear it down first.
+          break;
+        case 'error':
+          yield* surfaceConductorError(event.error, workspaceLocation, false, event.lineOffset);
+          break;
+        case 'input':
+          yield fork(answerInputRequest, event.prompt, event.reply, workspaceLocation);
+          break;
+        case 'running':
+          yield put(actions.setIsRunning(event.isRunning, workspaceLocation));
+          break;
+        case 'settled':
+          chunkSettledChan.put({ terminal: event.terminal });
+          break;
       }
     }
   } finally {
-    statusChan.close();
+    events.close();
   }
 }
 
 /**
- * A REPL session: one live conductor Worker that survives the initial chunk of a Run and every REPL line after it, so
- * a later chunk sees earlier declarations (BasicEvaluator.startEvaluator loops over further chunks instead of
- * stopping after the first). It ends (Worker killed, tasks cancelled) only through endReplSessionSaga: on Stop or the
- * next Run, never because one chunk finished.
+ * A REPL session: one live worker that survives the initial chunk of a Run and every REPL line after it. It ends
+ * (worker terminated, follower cancelled) only through endReplSessionSaga: on Stop or the next Run, never because one
+ * chunk finished.
  */
 type ReplSession = {
-  hostPlugin: BrowserHostPlugin;
-  conduit: IConduit;
-  /** Lets the conductor cache release the conductor. */
-  endUse: () => void;
-  /** The evaluator path this session was established against - see evalCodeConductorSaga's own
-   * evaluatorPath check for why a REPL chunk send validates this before reusing a session. */
-  evaluatorPath: string;
+  execution: ExecutionSession;
   /** The run generation this session belongs to - see nextRunGeneration's doc comment for why a
    * teardown must not reset the workspace's running state once a newer run has started. */
   generation: number;
   chunkSettledChan: ReturnType<typeof channel<ChunkSettled>>;
-  /** handleStdout, handleInputRequest, handleResults, handleErrors and handleStatuses, spawn()ed (not fork()ed) so that
-   * they live as long as the session, not as long as the saga call that sends the current chunk. */
-  tasks: Task[];
-  /** See LineOffsetRef's own doc comment - shared with handleErrors so this session's error
-   * offset can be updated in place per chunk without restarting that task. */
-  lineOffsetRef: LineOffsetRef;
-  receivedCount: ReceivedCount;
-  pendingOutput: PendingOutput;
+  /** followSession, spawn()ed (not fork()ed) so that it lives as long as the session, not as long as the saga call
+   * that sends the current chunk. */
+  follower?: Task;
 };
 
 const replSessions = new Map<WorkspaceLocation, ReplSession>();
@@ -486,7 +273,7 @@ function* resetRunStateIfCurrent(
 export function* flushReplOutput(workspaceLocation: WorkspaceLocation): SagaIterator {
   const session = replSessions.get(workspaceLocation);
   if (session) {
-    yield* flushOutput(session.pendingOutput, workspaceLocation, session.receivedCount);
+    yield* putOutput(session.execution.takeOutput(), workspaceLocation);
   }
 }
 
@@ -508,20 +295,12 @@ function* endReplSessionSaga(workspaceLocation: WorkspaceLocation): SagaIterator
     yield call(() => new Promise(resolve => setTimeout(resolve, SESSION_OUTPUT_FLUSH_DELAY_MS)));
   } finally {
     // Runs even if the delay above is cancelled (a second Run's takeLatest superseding this call): the session is
-    // already out of replSessions, so this is the last chance to cancel its tasks and kill its Worker, or both leak for
-    // the rest of the page session.
-    for (const task of session.tasks) {
-      yield cancel(task);
+    // already out of replSessions, so this is the last chance to stop following it and terminate its worker.
+    if (session.follower) {
+      yield cancel(session.follower);
     }
     session.chunkSettledChan.close();
-    try {
-      // Nobody else shuts this Worker down: the conductor cache keeps the conductor object (its tabs stay on screen)
-      // but never touches its Worker again. Without this every session leaks its Worker.
-      session.conduit.terminate();
-    } catch {
-      // already terminated (e.g. the runner tore itself down before we got here)
-    }
-    session.endUse();
+    session.execution.close();
     // Reset the interpreter state only if this is still the workspace's current run (see nextRunGeneration).
     yield* resetRunStateIfCurrent(workspaceLocation, session.generation);
   }
@@ -589,12 +368,13 @@ export function* evalCodeConductorSaga(
   // A live session gets a chunk only if it belongs to the selected evaluator: one for a changed evaluator or language
   // is stale (its Worker may be gone via endConductorSession) and must not receive a chunk meant for another
   // evaluator. Fall through to a fresh session instead.
-  if (isReplChunk && existingSession && existingSession.evaluatorPath === evaluator.path) {
-    // A REPL chunk sent to a live session is raw input with no prepend (unlike the session's initial entrypoint
-    // chunk), so reset the shared offset: this chunk's errors must not be corrected with the first chunk's.
-    existingSession.lineOffsetRef.current = 0;
+  if (
+    isReplChunk &&
+    existingSession &&
+    existingSession.execution.evaluatorPath === evaluator.path
+  ) {
     try {
-      existingSession.hostPlugin.sendChunk(files[entrypointFilePath]);
+      existingSession.execution.send(files[entrypointFilePath]);
     } catch (runError) {
       yield* surfaceConductorError(runError, workspaceLocation);
       yield* endReplSessionSaga(workspaceLocation);
@@ -663,67 +443,33 @@ export function* evalCodeConductorSaga(
       consume: true,
       workspaceLocation,
     });
-    const { hostPlugin, conduit, endUse } = prepared;
-
     // Start warming the next conductor in the background. forceFresh is needed: the instance just obtained is consumed
     // as this workspace's live REPL session, so without it this would find that same instance again and leave the next
     // Run to build from scratch.
     yield spawn(preloadConductorEvaluatorSaga, evaluator.path, { forceFresh: true });
 
-    // receivedCount is shared by the background handlers below (see ReceivedCount). chunkSettledChan is how
-    // handleStatuses reports each chunk boundary to whichever saga call is waiting: this session's first chunk now, or
-    // a later REPL chunk. spawn(), not fork(): these tasks must outlive this call and serve every later chunk, until
-    // endReplSessionSaga cancels them; fork() would tie their lifetime to this call.
-    //
-    // The session is registered before any handler is spawned, with an empty tasks list that each spawn() appends to,
-    // so a cancellation at any point in this setup (a second Run's takeLatest) finds a registered session for the
-    // `finally` guard to hand to endReplSessionSaga, and no spawned task is orphaned.
-    const receivedCount: ReceivedCount = { count: 0 };
-    const pendingOutput: PendingOutput = { lines: [] };
+    // The session is registered before its follower is spawned, so a cancellation at any point in this setup (a second
+    // Run's takeLatest) finds a registered session for the `finally` guard to hand to endReplSessionSaga.
     const chunkSettledChan = channel<ChunkSettled>();
-    // preludeLineOffset only ever applies to this session's initial entrypoint chunk (the one
-    // about to be sent via startEvaluator, below) - see LineOffsetRef's own doc comment for why a
-    // later REPL chunk reuses this same ref but resets it to 0 first.
-    const lineOffsetRef: LineOffsetRef = { current: preludeLineOffset };
     const session: ReplSession = {
-      hostPlugin,
-      conduit,
-      endUse,
-      evaluatorPath: evaluator.path,
+      execution: new ExecutionSession({
+        worker: prepared,
+        evaluatorPath: evaluator.path,
+        lineOffset: preludeLineOffset,
+        isCurrent: () => runGenerations.get(workspaceLocation) === generation,
+      }),
       generation,
       chunkSettledChan,
-      tasks: [],
-      lineOffsetRef,
-      receivedCount,
-      pendingOutput,
     };
     replSessions.set(workspaceLocation, session);
-    const outputArgs = [hostPlugin, workspaceLocation, receivedCount, pendingOutput] as const;
-    session.tasks.push(yield spawn(handleStdout, ...outputArgs));
-    session.tasks.push(yield spawn(handleInputRequest, ...outputArgs));
-    session.tasks.push(yield spawn(handleResults, ...outputArgs));
-    session.tasks.push(
-      yield spawn(
-        handleErrors,
-        hostPlugin,
-        workspaceLocation,
-        receivedCount,
-        lineOffsetRef,
-        pendingOutput,
-      ),
-    );
-    session.tasks.push(
-      yield spawn(
-        handleStatuses,
-        hostPlugin,
-        workspaceLocation,
-        receivedCount,
-        chunkSettledChan,
-        generation,
-      ),
+    session.follower = yield spawn(
+      followSession,
+      session.execution,
+      workspaceLocation,
+      chunkSettledChan,
     );
 
-    yield call([hostPlugin, 'startEvaluator'], entrypointFilePath);
+    yield call([session.execution, 'start'], entrypointFilePath);
 
     const { terminal } = yield* waitForChunkSettled(workspaceLocation, chunkSettledChan);
     if (terminal) {
@@ -749,8 +495,8 @@ export function* evalCodeConductorSaga(
     // Nothing was written to the REPL for it, so a caller that reads the output must be told.
     return isConnectionFailure(runError) ? runError : undefined;
   } finally {
-    // Guards against this call being cancelled mid-setup (a second Run's takeLatest): spawn()ed tasks and the conduit do
-    // not die with this call, so without this they would be orphaned. A no-op before replSessions.set() has run, since
+    // Guards against this call being cancelled mid-setup (a second Run's takeLatest): the spawn()ed follower and the
+    // worker do not die with this call, so without this they would be orphaned. A no-op before replSessions.set() has run, since
     // endReplSessionSaga returns when nothing is registered; see the early-registration comment above for why any
     // later cancellation finds something to tear down.
     if (yield cancelled()) {
