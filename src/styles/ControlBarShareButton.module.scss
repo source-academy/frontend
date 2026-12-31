@@ -1,0 +1,25 @@
+@import '@blueprintjs/core/lib/scss/variables';
+
+.Popover-share {
+  :global(.#{$ns}-popover-arrow-fill) {
+    fill: var(--cadet-color-4);
+  }
+
+  :global(.#{$ns}-popover-content) {
+    background: var(--cadet-color-4);
+    display: flex;
+    padding: 0.4rem 0.8rem 0.4rem 0.8rem;
+
+    input {
+      width: 15rem;
+      margin-right: 0.58em;
+      &:focus {
+        outline: none;
+      }
+    }
+
+    button {
+      padding: 5px 5px 5px 10px;
+    }
+  }
+}

@@ -98,39 +98,6 @@
     padding-bottom: 0.2rem;
   }
 
-  .MCQChooser {
-    flex: 1 1;
-    margin: 0 0.5rem 0 0.5rem;
-    overflow: hidden;
-
-    .mcq-content-parent {
-      height: 100%;
-      overflow: auto;
-      padding: 20px;
-
-      .mcq-options-parent {
-        height: 100%;
-
-        .mcq-option {
-          padding: 20px;
-        }
-
-        .mcq-option:focus {
-          outline: 0;
-        }
-      }
-    }
-
-    .#{$ns}-card {
-      background-color: $cadet-color-2;
-    }
-
-    .Text {
-      word-break: break-word;
-      word-wrap: break-word;
-    }
-  }
-
   .resize-side-content {
     display: flex;
     flex-direction: column;
@@ -322,30 +289,6 @@
 
   .#{$ns}-divider {
     margin: 0 0 0.5rem 0;
-  }
-}
-
-.Popover-share {
-  .#{$ns}-popover-arrow-fill {
-    fill: $cadet-color-4;
-  }
-
-  .#{$ns}-popover-content {
-    background: $cadet-color-4;
-    display: flex;
-    padding: 0.4rem 0.8rem 0.4rem 0.8rem;
-
-    input {
-      width: 15rem;
-      margin-right: 0.58em;
-      &:focus {
-        outline: none;
-      }
-    }
-
-    button {
-      padding: 5px 5px 5px 10px;
-    }
   }
 }
 

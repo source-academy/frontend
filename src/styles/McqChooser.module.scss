@@ -1,0 +1,30 @@
+@import '@blueprintjs/core/lib/scss/variables';
+
+// `.MCQChooser` stays global because the mobile workspace resizes it.
+:global(.workspace) :global(.MCQChooser) {
+  flex: 1 1;
+  margin: 0 0.5rem 0 0.5rem;
+  overflow: hidden;
+
+  .mcq-content-parent {
+    height: 100%;
+    overflow: auto;
+    padding: 20px;
+
+    .mcq-options-parent {
+      height: 100%;
+
+      .mcq-option {
+        padding: 20px;
+      }
+
+      .mcq-option:focus {
+        outline: 0;
+      }
+    }
+  }
+
+  :global(.#{$ns}-card) {
+    background-color: var(--cadet-color-2);
+  }
+}

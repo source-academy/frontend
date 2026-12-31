@@ -149,7 +149,7 @@ function ManageQuestionTab(props: Props) {
         <div key={index}>
           Question {index + 1}
           <br />
-          <Button className="mcq-option col-xs-12" variant="minimal">
+          <Button className="col-xs-12" variant="minimal">
             <Markdown
               content={q.content.length > 200 ? q.content.substring(0, 300) + '...' : q.content}
             />

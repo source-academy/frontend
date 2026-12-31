@@ -11,6 +11,7 @@ import { IconNames } from '@blueprintjs/icons';
 import { useRef } from 'react';
 import CopyToClipboard from 'src/commons/utils/CopyToClipboard';
 import type { ShareLinkState } from 'src/features/playground/PlaygroundTypes';
+import classes from 'src/styles/ControlBarShareButton.module.scss';
 
 import ControlButton from '../ui/ControlButton';
 import Constants from '../utils/Constants';
@@ -102,7 +103,7 @@ function ControlBarShareButton({
 
   return (
     <Popover
-      popoverClassName="Popover-share"
+      popoverClassName={classes['Popover-share']}
       inheritDarkTheme={false}
       content={content}
       isOpen={isOpen}

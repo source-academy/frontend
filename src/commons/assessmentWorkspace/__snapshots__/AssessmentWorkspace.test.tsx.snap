@@ -1104,13 +1104,13 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
               data-testid="MCQChooser"
             >
               <div
-                class="mcq-content-parent col-xs-12 middle-xs bp6-card bp6-elevation-0"
+                class="_mcq-content-parent_761857 col-xs-12 middle-xs bp6-card bp6-elevation-0"
               >
                 <div
-                  class="row mcq-options-parent between-xs"
+                  class="_mcq-options-parent_761857 row between-xs"
                 >
                   <button
-                    class="bp6-button bp6-minimal mcq-option col-xs-12"
+                    class="bp6-button bp6-minimal _mcq-option_761857 col-xs-12"
                     type="button"
                   >
                     <span
@@ -1132,7 +1132,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
                     </span>
                   </button>
                   <button
-                    class="bp6-button bp6-minimal mcq-option col-xs-12"
+                    class="bp6-button bp6-minimal _mcq-option_761857 col-xs-12"
                     type="button"
                   >
                     <span
@@ -1150,7 +1150,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
                     </span>
                   </button>
                   <button
-                    class="bp6-button bp6-minimal mcq-option col-xs-12"
+                    class="bp6-button bp6-minimal _mcq-option_761857 col-xs-12"
                     type="button"
                   >
                     <span
@@ -1166,7 +1166,7 @@ exports[`AssessmentWorkspace > AssessmentWorkspace page with MCQ question render
                     </span>
                   </button>
                   <button
-                    class="bp6-button bp6-active bp6-intent-danger bp6-minimal mcq-option col-xs-12"
+                    class="bp6-button bp6-active bp6-intent-danger bp6-minimal _mcq-option_761857 col-xs-12"
                     type="button"
                   >
                     <span

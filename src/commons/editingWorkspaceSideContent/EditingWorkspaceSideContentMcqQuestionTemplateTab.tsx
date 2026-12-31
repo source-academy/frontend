@@ -1,5 +1,7 @@
 import { Card } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
+import classNames from 'classnames';
+import classes from 'src/styles/McqChooser.module.scss';
 
 import type { Assessment, IMCQQuestion } from '../assessment/AssessmentTypes';
 import ControlButton from '../ui/ControlButton';
@@ -72,7 +74,7 @@ function MCQQuestionTemplateTab(props: Props) {
   const { questionId } = props;
   const question = props.assessment!.questions[questionId] as IMCQQuestion;
   const mcqButton = question.choices.map((choice, i) => (
-    <div key={i} className="mcq-option col-xs-12">
+    <div key={i} className={classNames(classes['mcq-option'], 'col-xs-12')}>
       Option {i}:{textareaContent(['questions', questionId, 'choices', i, 'content'])}
       <br />
       Hint:
@@ -85,8 +87,8 @@ function MCQQuestionTemplateTab(props: Props) {
 
   return (
     <div className="MCQChooser row">
-      <Card className="mcq-content-parent col-xs-12 middle-xs">
-        <div className="row mcq-options-parent between-xs">
+      <Card className={classNames(classes['mcq-content-parent'], 'col-xs-12 middle-xs')}>
+        <div className={classNames(classes['mcq-options-parent'], 'row between-xs')}>
           {mcqButton}
           Solution:
           {textareaContent(['questions', questionId, 'solution'], true, [
