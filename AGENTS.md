@@ -26,6 +26,7 @@ Use the scripts in `package.json`, not the tools directly.
 
 ## Frontend Rules
 
+* Styles go in CSS modules; read [`docs/css-modules.md`](docs/css-modules.md) before writing or moving one
 * Components should be function declarations, not function expressions
 * Component props should be defined as a separate type, not inline
 * Props should be destructured in the function parameters, not inside the function body
