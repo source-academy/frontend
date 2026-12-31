@@ -8,8 +8,8 @@ const state = {
   session: {
     courseId: 7,
     assessmentOverviews: [{ id: 2, title: 'Runes', maxTeamSize: 2 }] as any,
-    students: [{ userId: 5, name: 'Bob', username: 'e0001' }],
-    teamFormationOverviews: [{ teamId: 3, assessmentId: 2, studentIds: [5] }],
+    students: [{ userId: 5, name: 'Bob', username: 'e0001' }] as any,
+    teamFormationOverviews: [{ teamId: 3, assessmentId: 2, studentIds: [5] }] as any,
   },
 };
 
