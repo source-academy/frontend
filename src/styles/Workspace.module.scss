@@ -1,0 +1,66 @@
+// `right-parent`, `left-parent` and `resize-editor` stay global because other stylesheets select them.
+:global(.workspace) {
+  .workspace-parent {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+  }
+
+  .content-parent {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: row;
+
+    > div {
+      height: inherit; // Fix for Firefox not autoscrolling when repl overflows
+    }
+  }
+
+  :global(.right-parent) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1;
+    height: 100%;
+    padding-bottom: 0.6rem;
+    overflow: auto;
+
+    .fullscreen-button {
+      position: absolute;
+      right: 8px;
+      padding: 5px;
+      z-index: 10;
+    }
+  }
+
+  :global(.left-parent) {
+    display: flex;
+    flex-direction: row;
+    height: 100%;
+    padding-bottom: 0.6rem;
+  }
+
+  :global(.resize-editor) {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .editor-divider {
+    flex: initial;
+  }
+
+  .resize-side-content {
+    display: flex;
+    flex-direction: column;
+    /* Prevents side-content from overflowing right-parent container on initial load */
+    max-height: 100%;
+  }
+
+  .side-content-divider {
+    height: 0.6rem;
+    flex: initial;
+  }
+}

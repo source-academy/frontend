@@ -1,12 +1,14 @@
 import { Button, FocusStyleManager, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useFullscreenElement } from '@mantine/hooks';
+import classNames from 'classnames';
 import type { Enable, NumberSize, ResizeCallback } from 're-resizable';
 import { Resizable } from 're-resizable';
 import type { Direction } from 're-resizable/lib/resizer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useHasReplInput } from 'src/features/directory/useHasReplInput';
+import classes from 'src/styles/Workspace.module.scss';
 
 import ControlBar, { type ControlBarProps } from '../controlBar/ControlBar';
 import EditorContainer, { type EditorContainerProps } from '../editor/EditorContainer';
@@ -147,7 +149,7 @@ function Workspace(props: WorkspaceProps) {
   const resizableSideContent = (
     <Resizable
       bounds="parent"
-      className="resize-side-content"
+      className={classes['resize-side-content']}
       enable={bottomResizeOnly}
       onResize={toggleDividerDisplay}
       onResizeStop={(_event, _direction, element) =>
@@ -155,7 +157,7 @@ function Workspace(props: WorkspaceProps) {
       }
     >
       {sideContent}
-      <div className="side-content-divider" ref={sideDividerDiv} />
+      <div className={classes['side-content-divider']} ref={sideDividerDiv} />
     </Resizable>
   );
 
@@ -181,7 +183,7 @@ function Workspace(props: WorkspaceProps) {
         message={'You have changes that may not be saved. Are you sure you want to leave?'}
       />
       <ControlBar {...props.controlBarProps} />
-      <div className="workspace-parent">
+      <div className={classes['workspace-parent']}>
         <Resizable
           enable={isSideBarRendered ? rightResizeOnly : noResize}
           minWidth={minWidth}
@@ -202,8 +204,8 @@ function Workspace(props: WorkspaceProps) {
             collapseSideBar={collapseSideBar}
           />
         </Resizable>
-        <div className="row content-parent" ref={contentContainerDiv}>
-          <div className="editor-divider" ref={editorDividerDiv} />
+        <div className={classNames(classes['content-parent'], 'row')} ref={contentContainerDiv}>
+          <div className={classes['editor-divider']} ref={editorDividerDiv} />
           {!isVscode && (
             <Resizable
               className="resize-editor left-parent"
@@ -220,7 +222,7 @@ function Workspace(props: WorkspaceProps) {
           <div className="right-parent" ref={setFullscreenRefs}>
             {!isVscode && (
               <Tooltip
-                className="fullscreen-button"
+                className={classes['fullscreen-button']}
                 content={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                 portalContainer={fullscreenContainer || undefined}
               >
