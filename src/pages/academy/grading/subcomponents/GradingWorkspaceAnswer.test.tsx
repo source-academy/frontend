@@ -5,7 +5,10 @@ import { showSimpleErrorDialog } from '../../../../commons/utils/DialogHelper';
 import WorkspaceActions from '../../../../commons/workspace/WorkspaceActions';
 import GradingWorkspace from './GradingWorkspace';
 
-vi.mock('../../../../commons/workspace/Workspace', () => ({ default: () => null }));
+vi.mock(
+  '../../../../commons/workspace/Workspace',
+  () => import('../../../../commons/utils/__fixtures__/EmptyComponent'),
+);
 vi.mock('../../../../features/directory/gradingLanguage', () => ({
   useSelectGradingLanguage: () => {},
 }));

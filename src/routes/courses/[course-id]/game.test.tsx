@@ -19,9 +19,10 @@ vi.mock('src/features/game/createSourceAcademyGame', () => ({
 vi.mock('src/features/game/SourceAcademyGame', () => ({
   default: { getInstance: () => instance },
 }));
-vi.mock('src/features/game/GameDisplay', () => ({
-  default: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
-}));
+vi.mock(
+  'src/features/game/GameDisplay',
+  () => import('../../../commons/utils/__fixtures__/PassThrough'),
+);
 vi.mock('src/features/game/save/GameSaveRequests', () => ({ saveData: vi.fn() }));
 
 beforeEach(() => vi.clearAllMocks());

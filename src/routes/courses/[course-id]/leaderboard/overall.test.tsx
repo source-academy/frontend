@@ -1,22 +1,20 @@
 import { expect, test, vi } from 'vitest';
 
+import { observeGrid } from '../../../../commons/utils/__fixtures__/gridObserver';
 import { renderAt } from '../../../../commons/utils/__fixtures__/renderAt';
 import LeaderboardActions from '../../../../features/leaderboard/LeaderboardActions';
 import { Component as OverallLeaderboard } from './overall';
 
-const { datasource } = vi.hoisted(() => ({ datasource: { current: undefined as any } }));
-vi.mock('ag-grid-react', () => ({
-  AgGridReact: (props: any) => {
-    datasource.current = props.datasource;
-    return null;
-  },
+vi.mock('ag-grid-react', async () => ({
+  AgGridReact: (await import('../../../../commons/utils/__fixtures__/AgGridProbe')).default,
 }));
 
 test('asks for the page of the table that is shown', async () => {
   const { store } = renderAt(<OverallLeaderboard />, {
     state: { session: { courseId: 7 }, leaderboard: { paginatedUserXp: { rows: [] } } },
   });
-  await datasource.current.getRows({ startRow: 25, endRow: 50 });
+  const { datasource } = observeGrid.mock.calls.at(-1)![0];
+  await datasource!.getRows({ startRow: 25, endRow: 50 } as any);
 
   expect(store.getActions()).toEqual(
     expect.arrayContaining([
