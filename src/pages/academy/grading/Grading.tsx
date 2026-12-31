@@ -2,9 +2,9 @@ import { Button, Icon, NonIdealState, Position, Spinner, SpinnerSize } from '@bl
 import { IconNames } from '@blueprintjs/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { Role } from 'src/commons/application/ApplicationTypes';
 import GradingText from 'src/commons/grading/GradingText';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 import { getAllGradingOverviews } from 'src/commons/sagas/RequestsSaga';
 import SimpleDropdown from 'src/commons/ui/SimpleDropdown';
@@ -40,11 +40,11 @@ const showOptions = [
 const pageSizeOptions = GRADING_PAGE_SIZES.map(size => ({ value: size, label: String(size) }));
 
 function Grading() {
-  const { courseId, role, group } = useSession();
+  const { courseId, group } = useSession();
+  const { canManageCourse } = usePermissions();
   const params = useParams<{ submissionId: string; questionId: string }>();
 
-  const isAdmin = role === Role.Admin;
-  const defaultShowUserGroups = !isAdmin && group !== null;
+  const defaultShowUserGroups = !canManageCourse && group !== null;
 
   const tableParams = useGradingTableParams();
   const {

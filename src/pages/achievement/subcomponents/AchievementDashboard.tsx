@@ -1,8 +1,8 @@
 import { IconNames } from '@blueprintjs/icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Role } from 'src/commons/application/ApplicationTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
 import classes from 'src/styles/AchievementDashboard.module.scss';
@@ -29,10 +29,11 @@ function AchievementDashboard() {
   const {
     group,
     name,
-    role,
     assessmentOverviews,
     assessmentConfigurations: assessmentConfigs,
   } = useSession();
+
+  const { canManageAchievements } = usePermissions();
 
   const achievementAssessmentOverviews = useAppSelector(
     state => state.achievement.assessmentOverviews,
@@ -128,7 +129,7 @@ function AchievementDashboard() {
           name={selectedUser ? selectedUser.name || selectedUser.username : name || 'User'}
           userState={userIdState}
         />
-        {role && role !== Role.Student && (
+        {canManageAchievements && (
           <AchievementManualEditor
             userState={userIdState}
             hiddenState={hiddenState}
@@ -161,7 +162,7 @@ function AchievementDashboard() {
 
           <ul className={classes['task-container']}>
             {generateAchievementTasks(
-              role === Role.Student || !seeHidden
+              !canManageAchievements || !seeHidden
                 ? inferencer.listSortedReleasedTaskUuids()
                 : inferencer.listAllSortedAchievementUuids(),
               filterStatus,

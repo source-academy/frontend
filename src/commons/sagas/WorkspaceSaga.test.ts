@@ -18,6 +18,7 @@ import {
   defaultEditorValue,
   defaultState,
   type OverallState,
+  Role,
 } from '../application/ApplicationTypes';
 import { TestcaseTypes } from '../assessment/AssessmentTypes';
 import { ErrorType, type InterpreterError } from '../errors/InterpreterError';
@@ -1629,6 +1630,8 @@ describe('VERSION_HISTORY', () => {
 
     const sessionOverrides: any = {
       ...state.session,
+      // May save whatever the close date is
+      role: Role.Staff,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     };

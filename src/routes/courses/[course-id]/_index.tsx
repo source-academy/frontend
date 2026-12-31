@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router';
-import { Role } from 'src/commons/application/ApplicationTypes';
+import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
 
@@ -10,7 +10,8 @@ const notFoundPath = 'not-found';
 // reads the previous course's configuration when the user switches courses.
 function IndexPage() {
   const { courseId } = useParams<{ courseId: string }>();
-  const { role, enableGame, assessmentConfigurations } = useSession();
+  const { enableGame, assessmentConfigurations } = useSession();
+  const { canManageCourse } = usePermissions();
   const coursePath = `/courses/${courseId}`;
 
   if (enableGame) {
@@ -24,7 +25,7 @@ function IndexPage() {
       />
     );
   }
-  if (role === Role.Admin) {
+  if (canManageCourse) {
     return <Navigate to={`${coursePath}/adminpanel`} replace />;
   }
   return <Navigate to={`${coursePath}/${notFoundPath}`} replace />;

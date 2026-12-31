@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import type { Role } from 'src/commons/application/ApplicationTypes';
+import { permissionsFor } from 'src/commons/permissions/permissions';
 import FontAssets from 'src/features/game/assets/FontAssets';
 import ImageAssets from 'src/features/game/assets/ImageAssets';
 import SoundAssets from 'src/features/game/assets/SoundAssets';
@@ -50,7 +52,8 @@ class GameSimulatorMenu extends Phaser.Scene {
   }
 
   public async create() {
-    if (SourceAcademyGame.getInstance().getAccountInfo().role === 'student') {
+    const { role } = SourceAcademyGame.getInstance().getAccountInfo();
+    if (!permissionsFor(role as Role).canUseGameSimulator) {
       console.log('Students cannot use Game sim');
       return;
     }

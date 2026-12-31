@@ -1,4 +1,4 @@
-import { Role } from 'src/commons/application/ApplicationTypes';
+import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 import {
   getAllOverallLeaderboardXP,
@@ -18,7 +18,8 @@ type Props = {
 };
 
 function LeaderboardExportButton({ type, contest, contestID }: Props) {
-  const { role, accessToken, refreshToken } = useSession();
+  const { accessToken, refreshToken } = useSession();
+  const { canExportLeaderboard } = usePermissions();
 
   const onExportClick = async () => {
     const tokens = { accessToken: accessToken!, refreshToken: refreshToken! };
@@ -99,7 +100,7 @@ function LeaderboardExportButton({ type, contest, contestID }: Props) {
     link.click();
   };
 
-  return role === Role.Admin || role === Role.Staff ? (
+  return canExportLeaderboard ? (
     <button onClick={onExportClick} className={classes['export-button']}>
       Export as CSV
     </button>

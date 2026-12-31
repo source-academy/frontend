@@ -1,6 +1,7 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
 import { all, call, fork, put, select, take } from 'redux-saga/effects';
+import { permissionsFor } from 'src/commons/permissions/permissions';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import AcademyActions from 'src/features/academy/AcademyActions';
@@ -369,7 +370,7 @@ const newBackendSagaOne = combineSagaHandlers({
     const tokens: Tokens = yield selectTokens();
 
     const role: Role = yield select((state: OverallState) => state.session.role!);
-    if (role === Role.Student) {
+    if (!permissionsFor(role).canManageTeams) {
       return;
     }
 
@@ -384,7 +385,7 @@ const newBackendSagaOne = combineSagaHandlers({
   [SessionActions.fetchStudents.type]: function* () {
     const tokens: Tokens = yield selectTokens();
     const role: Role = yield select((state: OverallState) => state.session.role!);
-    if (role === Role.Student) {
+    if (!permissionsFor(role).canManageTeams) {
       return;
     }
     const students: User[] | null = yield call(getStudents, tokens);
@@ -490,7 +491,7 @@ function* sendGrade(
     | ReturnType<typeof actions.submitGradingAndContinue>,
 ): any {
   const role: Role = yield select((state: OverallState) => state.session.role!);
-  if (role === Role.Student) {
+  if (!permissionsFor(role).canGrade) {
     return yield call(showWarningMessage, 'Only staff can submit answers.');
   }
 
