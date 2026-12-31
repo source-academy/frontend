@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLoaderData, useParams } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import { canSaveAssessment } from 'src/features/assessments/AssessmentUtils';
@@ -25,7 +26,6 @@ import classes from 'src/styles/Assessment.module.scss';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 
 import SessionActions from '../application/actions/SessionActions';
-import { Role } from '../application/ApplicationTypes';
 import AssessmentWorkspace, {
   type AssessmentWorkspaceProps,
 } from '../assessmentWorkspace/AssessmentWorkspace';
@@ -51,6 +51,7 @@ function Assessment() {
   const [showUpcomingAssessments, setShowUpcomingAssessments] = useState(true);
 
   const { courseId, role, assessmentOverviews: assessmentOverviewsUnfiltered } = useSession();
+  const { canAttemptUnreleased } = usePermissions();
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -160,7 +161,7 @@ function Assessment() {
         <AssessmentOverviewCard
           key={overview.id}
           overview={overview}
-          renderAttemptButton={role !== Role.Student}
+          renderAttemptButton={canAttemptUnreleased}
           renderGradingTooltip={false}
           makeSubmissionButton={makeSubmissionButton}
         />

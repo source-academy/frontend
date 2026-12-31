@@ -9,8 +9,8 @@ import {
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useCallback, useState } from 'react';
-import { Role } from 'src/commons/application/ApplicationTypes';
 import type { AdminPanelCourseRegistration } from 'src/commons/application/types/SessionTypes';
+import { canBeRemovedFromCourse } from 'src/commons/permissions/permissions';
 import ControlButton from 'src/commons/ui/ControlButton';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 
@@ -23,8 +23,10 @@ type Props = {
 function DeleteUserCell({ data, handleDeleteUserFromCourse }: Props) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+  const isRemovable = canBeRemovedFromCourse(data.role);
+
   const clickHandler = () => {
-    if (data.role === Role.Admin) {
+    if (!isRemovable) {
       showWarningMessage('You cannot delete an admin user!');
       return;
     }
@@ -42,13 +44,13 @@ function DeleteUserCell({ data, handleDeleteUserFromCourse }: Props) {
         content="You cannot delete an admin!"
         interactionKind="click"
         position={Position.TOP}
-        disabled={data.role !== Role.Admin}
+        disabled={isRemovable}
       >
         <Button
           text="Delete User"
           icon={IconNames.CROSS}
           onClick={clickHandler}
-          disabled={data.role === Role.Admin}
+          disabled={!isRemovable}
         />
       </Popover>
       <Dialog
