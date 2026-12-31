@@ -58,6 +58,7 @@ const renderGrading = () => {
 describe('grading overviews', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    session.role = 'staff';
     vi.mocked(getGradingOverviews).mockResolvedValue(overviews(1));
   });
   afterEach(cleanup);
@@ -68,7 +69,6 @@ describe('grading overviews', () => {
 
     expect(result.current.query.isFetching).toBe(false);
     expect(getGradingOverviews).not.toHaveBeenCalled();
-    session.role = 'staff';
   });
 
   test('are requested with the parameters of the table', async () => {
