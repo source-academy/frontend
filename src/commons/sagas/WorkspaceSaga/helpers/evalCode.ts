@@ -89,6 +89,11 @@ type ChunkSettled = { terminal: boolean };
  */
 type PendingOutput = { lines: string[] };
 
+/** Stop and Run interrupt one workspace; the sessions of the others carry on. */
+const isInterruptOf = (workspaceLocation: WorkspaceLocation) => (action: any) =>
+  action.type === actions.beginInterruptExecution.type &&
+  action.payload.workspaceLocation === workspaceLocation;
+
 function* flushOutput(
   pendingOutput: PendingOutput,
   workspaceLocation: WorkspaceLocation,
@@ -129,13 +134,13 @@ function* handleStdout(
     while (true) {
       let { interrupted } = yield race({
         output: take(outputChan),
-        interrupted: take(actions.beginInterruptExecution.type),
+        interrupted: take(isInterruptOf(workspaceLocation)),
       });
       let cleared;
       if (!interrupted) {
         ({ interrupted, cleared } = yield race({
           elapsed: delay(OUTPUT_BATCH_INTERVAL_MS),
-          interrupted: take(actions.beginInterruptExecution.type),
+          interrupted: take(isInterruptOf(workspaceLocation)),
           cleared: take(
             (action: any) =>
               action.type === actions.clearReplOutput.type &&
@@ -424,6 +429,8 @@ function* handleStatuses(
 type ReplSession = {
   hostPlugin: BrowserHostPlugin;
   conduit: IConduit;
+  /** Lets the conductor cache release the conductor. */
+  endUse: () => void;
   /** The evaluator path this session was established against - see evalCodeConductorSaga's own
    * evaluatorPath check for why a REPL chunk send validates this before reusing a session. */
   evaluatorPath: string;
@@ -514,6 +521,7 @@ function* endReplSessionSaga(workspaceLocation: WorkspaceLocation): SagaIterator
     } catch {
       // already terminated (e.g. the runner tore itself down before we got here)
     }
+    session.endUse();
     // Reset the interpreter state only if this is still the workspace's current run (see nextRunGeneration).
     yield* resetRunStateIfCurrent(workspaceLocation, session.generation);
   }
@@ -532,14 +540,7 @@ function* waitForChunkSettled(
 ): SagaIterator<ChunkSettled> {
   const { settled, interrupted } = yield race({
     settled: take(chunkSettledChan),
-    // Matched by payload, not just type: beginInterruptExecution is dispatched per-workspace
-    // (Stop, or evalEditorSaga starting a new Run), and an unfiltered take here would let a
-    // Stop/Run in a *different* workspace end this workspace's session and Worker too.
-    interrupted: take(
-      (action: any) =>
-        action.type === actions.beginInterruptExecution.type &&
-        action.payload?.workspaceLocation === workspaceLocation,
-    ),
+    interrupted: take(isInterruptOf(workspaceLocation)),
   });
   return interrupted ? { terminal: true } : settled;
 }
@@ -656,12 +657,13 @@ export function* evalCodeConductorSaga(
     const prepared: {
       hostPlugin: BrowserHostPlugin;
       conduit: IConduit;
+      endUse: () => void;
     } = yield call(getPreparedConductorSaga, {
       files: filesWithConfig,
       consume: true,
       workspaceLocation,
     });
-    const { hostPlugin, conduit } = prepared;
+    const { hostPlugin, conduit, endUse } = prepared;
 
     // Start warming the next conductor in the background. forceFresh is needed: the instance just obtained is consumed
     // as this workspace's live REPL session, so without it this would find that same instance again and leave the next
@@ -686,6 +688,7 @@ export function* evalCodeConductorSaga(
     const session: ReplSession = {
       hostPlugin,
       conduit,
+      endUse,
       evaluatorPath: evaluator.path,
       generation,
       chunkSettledChan,
