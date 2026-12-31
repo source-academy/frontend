@@ -1,7 +1,8 @@
 import { type IconName, IconNames } from '@blueprintjs/icons';
 import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
 
-import { Role } from '../../application/ApplicationTypes';
+import type { Role } from '../../application/ApplicationTypes';
+import { permissionsFor } from '../../permissions/permissions';
 import type { NavbarEntryInfo } from '../NavigationBarTypes';
 
 const icons: IconName[] = [
@@ -41,36 +42,35 @@ const getStaffNavlinkInfo = ({
   courseId?: number;
   role?: Role;
 }): NavbarEntryInfo[] => {
-  const isStaffOrAdmin = role === Role.Admin || role === Role.Staff;
-  const isAdmin = role === Role.Admin;
+  const permissions = permissionsFor(role);
 
   return [
     {
       to: `/courses/${courseId}/groundcontrol`,
       icon: IconNames.SATELLITE,
       text: 'Ground Control',
-      disabled: !isAdmin,
+      disabled: !permissions.canManageCourse,
       hiddenInBreakpoints: ['xs', 'sm'],
     },
     {
       to: `/courses/${courseId}/dashboard`,
       icon: IconNames.GLOBE,
       text: 'Dashboard',
-      disabled: !isStaffOrAdmin,
+      disabled: !permissions.canViewDashboard,
       hiddenInBreakpoints: ['xs', 'sm'],
     },
     {
       to: `/courses/${courseId}/teamformation`,
       icon: IconNames.FORM,
       text: 'Team Formation',
-      disabled: !isStaffOrAdmin,
+      disabled: !permissions.canManageTeams,
       hiddenInBreakpoints: ['xs', 'sm', 'md'],
     },
     {
       to: `/courses/${courseId}/grading`,
       icon: IconNames.ENDORSED,
       text: 'Grading',
-      disabled: !isStaffOrAdmin,
+      disabled: !permissions.canGrade,
       hasNotifications: true,
       hiddenInBreakpoints: ['xs', 'sm', 'md'],
     },
@@ -78,14 +78,14 @@ const getStaffNavlinkInfo = ({
       to: `/courses/${courseId}/gamesimulator`,
       icon: IconNames.CROWN,
       text: 'Game Simulator',
-      disabled: !isStaffOrAdmin,
+      disabled: !permissions.canUseGameSimulator,
       hiddenInBreakpoints: ['xs', 'sm', 'md'],
     },
     {
       to: `/courses/${courseId}/adminpanel`,
       icon: IconNames.SETTINGS,
       text: 'Admin Panel',
-      disabled: !isAdmin,
+      disabled: !permissions.canManageCourse,
       hiddenInBreakpoints: ['xs', 'sm', 'md', 'lg'],
     },
   ];

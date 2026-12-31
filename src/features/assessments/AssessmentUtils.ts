@@ -1,4 +1,4 @@
-import { Role } from '../../commons/application/ApplicationTypes';
+import type { Role } from '../../commons/application/ApplicationTypes';
 import {
   type AssessmentOverview,
   AssessmentStatuses,
@@ -7,15 +7,16 @@ import {
   QuestionTypes,
   type Testcase,
 } from '../../commons/assessment/AssessmentTypes';
+import { permissionsFor } from '../../commons/permissions/permissions';
 import { beforeNow } from '../../commons/utils/DateHelper';
 import { showWarningMessage } from '../../commons/utils/notifications/NotificationsHelper';
 
 /**
  * Whether the user may save answers: students cannot once the submission is finalised
- * or past the close date; staff/admin always can.
+ * or past the close date, unless they may submit late.
  */
 export const canSaveAssessment = (role: Role | undefined, overview: AssessmentOverview): boolean =>
-  role !== Role.Student ||
+  permissionsFor(role).canSubmitLate ||
   (overview.status !== AssessmentStatuses.submitted && !beforeNow(overview.closeAt));
 
 /**
