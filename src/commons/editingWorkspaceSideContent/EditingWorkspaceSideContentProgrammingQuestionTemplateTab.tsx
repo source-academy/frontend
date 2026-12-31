@@ -6,6 +6,7 @@ import type { ItemRenderer } from '@blueprintjs/select';
 import { Select } from '@blueprintjs/select';
 import { useState } from 'react';
 import AceEditor from 'react-ace';
+import editorClasses from 'src/styles/Editor.module.scss';
 
 import type { Assessment } from '../assessment/AssessmentTypes';
 import ControlButton from '../ui/ControlButton';
@@ -138,7 +139,7 @@ function ProgrammingQuestionTemplateTab(props: Props) {
     return (
       <div onClick={focusEditor(path)} onBlur={unFocusEditor(path)}>
         <AceEditor
-          className="react-ace"
+          className={editorClasses['react-ace']}
           editorProps={{
             $blockScrolling: Infinity,
           }}

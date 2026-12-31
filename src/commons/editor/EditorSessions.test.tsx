@@ -3,6 +3,7 @@ import type { Ace } from 'ace-builds';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { createStore } from 'src/commons/application/store';
+import classes from 'src/styles/Editor.module.scss';
 import { describe, expect, test, vi } from 'vitest';
 
 import Editor, { type EditorProps } from './Editor';
@@ -116,7 +117,9 @@ describe('editor sessions', () => {
     const view = await renderEditor({ filePath: '/alpha.py', highlightedLines: [[0, 0]] });
     const firstSession = view.editor.getSession();
     const highlights = (session: Ace.EditSession) =>
-      Object.values(session.getMarkers(false)).filter(marker => marker.clazz === 'myMarker');
+      Object.values(session.getMarkers(false)).filter(
+        marker => marker.clazz === classes['myMarker'],
+      );
     expect(highlights(firstSession)).toHaveLength(1);
 
     await view.rerender({
