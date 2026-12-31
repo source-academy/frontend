@@ -41,80 +41,6 @@
     }
   }
 
-  .workspace-parent {
-    height: 100%;
-    width: 100%;
-    display: flex;
-    flex-direction: row;
-    overflow: hidden;
-  }
-
-  .content-parent {
-    height: 100%;
-    width: 100%;
-    display: flex;
-    flex: 1 1 100%;
-    flex-direction: row;
-
-    > div {
-      height: inherit; // Fix for Firefox not autoscrolling when repl overflows
-    }
-  }
-
-  .right-parent {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1;
-    height: 100%;
-    padding-bottom: 0.6rem;
-    overflow: auto;
-
-    .fullscreen-button {
-      position: absolute;
-      right: 8px;
-      padding: 5px;
-      z-index: 10;
-    }
-  }
-
-  .left-parent {
-    display: flex;
-    flex-direction: row;
-    height: 100%;
-    padding-bottom: 0.6rem;
-  }
-
-  .editor-content {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
-  .editor-divider {
-    flex: initial;
-  }
-
-  .resize-editor-prepend {
-    padding-bottom: 0.2rem;
-  }
-
-  .resize-side-content {
-    display: flex;
-    flex-direction: column;
-    /* Prevents side-content from overflowing right-parent container on initial load */
-    max-height: 100%;
-  }
-
-  .resize-editor-content {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .side-content-divider {
-    height: 0.6rem;
-    flex: initial;
-  }
-
   .side-content {
     flex: 1 1 auto;
     height: 100%;
@@ -274,16 +200,6 @@
       100% {
         background-image: rgba(138, 155, 168, 0.3);
       }
-    }
-  }
-
-  .resize-editor {
-    display: flex;
-    flex-direction: row;
-
-    .editor-content {
-      flex: 1 1 auto;
-      padding: 0;
     }
   }
 

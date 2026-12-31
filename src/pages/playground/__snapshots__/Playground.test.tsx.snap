@@ -257,7 +257,7 @@ exports[`Playground tests > Playground renders correctly 1`] = `
         />
       </div>
       <div
-        class="workspace-parent"
+        class="_workspace-parent_648f8e"
       >
         <div
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
@@ -268,10 +268,10 @@ exports[`Playground tests > Playground renders correctly 1`] = `
           <div />
         </div>
         <div
-          class="row content-parent"
+          class="_content-parent_648f8e row"
         >
           <div
-            class="editor-divider"
+            class="_editor-divider_648f8e"
           />
           <div
             class="resize-editor left-parent"
@@ -409,7 +409,7 @@ exports[`Playground tests > Playground renders correctly 1`] = `
             class="right-parent"
           >
             <span
-              class="fullscreen-button bp6-popover-target"
+              class="_fullscreen-button_648f8e bp6-popover-target"
             >
               <button
                 class="bp6-button bp6-minimal"
@@ -436,7 +436,7 @@ exports[`Playground tests > Playground renders correctly 1`] = `
               </button>
             </span>
             <div
-              class="resize-side-content"
+              class="_resize-side-content_648f8e"
               style="position: relative; user-select: auto; width: auto; height: auto; box-sizing: border-box; flex-shrink: 0;"
             >
               <div
@@ -850,7 +850,7 @@ exports[`Playground tests > Playground renders correctly 1`] = `
                 </div>
               </div>
               <div
-                class="side-content-divider"
+                class="_side-content-divider_648f8e"
               />
               <div>
                 <div
@@ -1231,7 +1231,7 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
         />
       </div>
       <div
-        class="workspace-parent"
+        class="_workspace-parent_648f8e"
       >
         <div
           style="position: relative; user-select: auto; width: auto; height: 100%; max-width: 50%; min-width: auto; box-sizing: border-box; flex-shrink: 0;"
@@ -1242,10 +1242,10 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
           <div />
         </div>
         <div
-          class="row content-parent"
+          class="_content-parent_648f8e row"
         >
           <div
-            class="editor-divider"
+            class="_editor-divider_648f8e"
           />
           <div
             class="resize-editor left-parent"
@@ -1383,7 +1383,7 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
             class="right-parent"
           >
             <span
-              class="fullscreen-button bp6-popover-target"
+              class="_fullscreen-button_648f8e bp6-popover-target"
             >
               <button
                 class="bp6-button bp6-minimal"
@@ -1410,7 +1410,7 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
               </button>
             </span>
             <div
-              class="resize-side-content"
+              class="_resize-side-content_648f8e"
               style="position: relative; user-select: auto; width: auto; height: auto; box-sizing: border-box; flex-shrink: 0;"
             >
               <div
@@ -1795,7 +1795,7 @@ exports[`Playground tests > Playground with a legacy share link (chap=2) still l
                 </div>
               </div>
               <div
-                class="side-content-divider"
+                class="_side-content-divider_648f8e"
               />
               <div>
                 <div
