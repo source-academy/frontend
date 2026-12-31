@@ -1,3 +1,4 @@
+import { cloneDeep } from 'lodash-es';
 import type { SagaIterator } from 'redux-saga';
 import { call, put, select, takeEvery } from 'redux-saga/effects';
 import DashboardActions from 'src/features/dashboard/DashboardActions';
@@ -21,7 +22,7 @@ import {
   mockAssessmentOverviews,
   mockAssessments,
 } from './AssessmentMocks';
-import { mockFetchGrading, mockGradingSummary } from './GradingMocks';
+import { mockFetchGrading, mockGradingQuery, mockGradingSummary } from './GradingMocks';
 import {
   mockBulkUploadTeam,
   mockCreateTeam,
@@ -57,10 +58,10 @@ export function* mockBackendSaga(): SagaIterator {
   );
 
   const mockGetUserAndCourse = function* () {
-    const user = { ...mockUser };
-    const courseRegistration = { ...mockCourseRegistrations[0] };
-    const courseConfiguration = { ...mockCourseConfigurations[0] };
-    const assessmentConfigurations = [...mockAssessmentConfigurations[0]];
+    const user = cloneDeep(mockUser);
+    const courseRegistration = cloneDeep(mockCourseRegistrations[0]);
+    const courseConfiguration = cloneDeep(mockCourseConfigurations[0]);
+    const assessmentConfigurations = cloneDeep(mockAssessmentConfigurations[0]);
     yield put(actions.setUser(user));
     yield put(actions.setCourseRegistration(courseRegistration));
     yield put(actions.setCourseConfiguration(courseConfiguration));
@@ -70,7 +71,7 @@ export function* mockBackendSaga(): SagaIterator {
   yield takeEvery(SessionActions.fetchUserAndCourse.type, mockGetUserAndCourse);
 
   yield takeEvery(SessionActions.fetchCourseConfig.type, function* () {
-    const courseConfiguration = { ...mockCourseConfigurations[0] };
+    const courseConfiguration = cloneDeep(mockCourseConfigurations[0]);
     yield put(actions.setCourseConfiguration(courseConfiguration));
   });
 
@@ -86,7 +87,7 @@ export function* mockBackendSaga(): SagaIterator {
   );
 
   yield takeEvery(SessionActions.fetchAssessmentOverviews.type, function* () {
-    yield put(actions.updateAssessmentOverviews([...mockAssessmentOverviews]));
+    yield put(actions.updateAssessmentOverviews(cloneDeep(mockAssessmentOverviews)));
   });
 
   yield takeEvery(
@@ -94,7 +95,7 @@ export function* mockBackendSaga(): SagaIterator {
     function* (action: ReturnType<typeof actions.fetchAssessment>) {
       const { assessmentId: id } = action.payload;
       const assessment = mockAssessments[id - 1];
-      yield put(actions.updateAssessment({ ...assessment }));
+      yield put(actions.updateAssessment(cloneDeep(assessment)));
     },
   );
 
@@ -110,6 +111,11 @@ export function* mockBackendSaga(): SagaIterator {
       const assessment = yield select(
         (state: OverallState) => state.session.assessments[assessmentId],
       );
+      // Kept in the mock data too, for a later fetch
+      const saved = mockAssessments[assessmentId - 1]?.questions.find(q => q.id === questionId);
+      if (saved) {
+        saved.answer = answer;
+      }
       const newQuestions = assessment.questions.map((question: Question) =>
         question.id === questionId ? { ...question, answer } : question,
       );
@@ -153,7 +159,7 @@ export function* mockBackendSaga(): SagaIterator {
         mockFetchTeamFormationOverview(accessToken, filterToGroup),
       );
       if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews([...teamFormationOverviews]));
+        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
       }
     },
   );
@@ -168,7 +174,7 @@ export function* mockBackendSaga(): SagaIterator {
         mockCreateTeam(accessToken, assessment.id, assessment.title, assessment.type, teams),
       );
       if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews([...teamFormationOverviews]));
+        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
       }
     },
   );
@@ -183,7 +189,7 @@ export function* mockBackendSaga(): SagaIterator {
         mockBulkUploadTeam(accessToken, assessment.id, assessment.title, assessment.type, file),
       );
       if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews([...teamFormationOverviews]));
+        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
       }
     },
   );
@@ -205,7 +211,7 @@ export function* mockBackendSaga(): SagaIterator {
         ),
       );
       if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews([...teamFormationOverviews]));
+        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
       }
     },
   );
@@ -218,7 +224,7 @@ export function* mockBackendSaga(): SagaIterator {
 
       const teamFormationOverviews = yield call(() => mockDeleteTeam(accessToken, teamId));
       if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews([...teamFormationOverviews]));
+        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
       }
     },
   );
@@ -229,7 +235,7 @@ export function* mockBackendSaga(): SagaIterator {
       const accessToken = yield select((state: OverallState) => state.session.accessToken);
       const students = yield call(() => mockFetchStudents(accessToken));
       if (students !== null) {
-        yield put(actions.updateStudents([...students]));
+        yield put(actions.updateStudents(cloneDeep(students)));
       }
     },
   );
@@ -241,7 +247,7 @@ export function* mockBackendSaga(): SagaIterator {
       const accessToken = yield select((state: OverallState) => state.session.accessToken);
       const grading = yield call(() => mockFetchGrading(accessToken, submissionId));
       if (grading !== null) {
-        yield put(actions.updateGrading(submissionId, grading));
+        yield put(actions.updateGrading(submissionId, cloneDeep(grading)));
       }
     },
   );
@@ -259,6 +265,11 @@ export function* mockBackendSaga(): SagaIterator {
     const grading: GradingQuery = yield select(
       (state: OverallState) => state.session.gradings[submissionId],
     );
+    // Kept in the mock data too, for a later fetch
+    const saved = mockGradingQuery.answers.find(a => a.question.id === questionId);
+    if (saved) {
+      saved.grade = { ...saved.grade, xpAdjustment, comments, gradedAt: new Date().toISOString() };
+    }
     const newGrading = grading.answers.map((gradingQuestion: GradingQuestion) =>
       gradingQuestion.question.id === questionId
         ? {
@@ -312,7 +323,7 @@ export function* mockBackendSaga(): SagaIterator {
   yield takeEvery(
     SessionActions.fetchNotifications.type,
     function* (action: ReturnType<typeof actions.fetchNotifications>) {
-      yield put(actions.updateNotifications([...mockNotifications]));
+      yield put(actions.updateNotifications(cloneDeep(mockNotifications)));
     },
   );
 
@@ -351,10 +362,10 @@ export function* mockBackendSaga(): SagaIterator {
       const { courseId } = action.payload;
       const idx = courseId - 1; // zero-indexed
 
-      const courseConfiguration = { ...mockCourseConfigurations[idx] };
+      const courseConfiguration = cloneDeep(mockCourseConfigurations[idx]);
       yield put(actions.setCourseConfiguration(courseConfiguration));
-      yield put(actions.setAssessmentConfigurations([...mockAssessmentConfigurations[idx]]));
-      yield put(actions.setCourseRegistration({ ...mockCourseRegistrations[idx] }));
+      yield put(actions.setAssessmentConfigurations(cloneDeep(mockAssessmentConfigurations[idx])));
+      yield put(actions.setCourseRegistration(cloneDeep(mockCourseRegistrations[idx])));
       yield call(showSuccessMessage, `Switched to ${courseConfiguration.courseName}!`, 5000);
     },
   );
@@ -390,6 +401,6 @@ export function* mockBackendSaga(): SagaIterator {
   );
 
   yield takeEvery(DashboardActions.fetchGroupGradingSummary.type, function* () {
-    yield put(actions.updateGroupGradingSummary({ ...mockGradingSummary }));
+    yield put(actions.updateGroupGradingSummary(cloneDeep(mockGradingSummary)));
   });
 }
