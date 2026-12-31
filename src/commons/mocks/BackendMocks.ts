@@ -1,5 +1,6 @@
 import type { SagaIterator } from 'redux-saga';
 import { call, put, select, takeEvery } from 'redux-saga/effects';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import DashboardActions from 'src/features/dashboard/DashboardActions';
 
 import type { GradingQuery, GradingQuestion } from '../../features/grading/GradingTypes';
@@ -52,7 +53,7 @@ export function* mockBackendSaga(): SagaIterator {
       yield put(actions.setTokens(tokens));
       yield mockGetUserAndCourse();
       const courseId: number = yield select((state: OverallState) => state.session.courseId!);
-      yield routerNavigate(`/courses/${courseId}`);
+      yield routerNavigate(coursePaths(courseId).course);
     },
   );
 
@@ -299,11 +300,9 @@ export function* mockBackendSaga(): SagaIterator {
      * used in the Grading Workspace
      *
      * If the questionId is out of bounds, the componentDidUpdate callback of
-     * GradingWorkspace will cause a redirect back to '/courses/${courseId}/grading'
+     * GradingWorkspace will cause a redirect back to the grading overview
      */
-    yield routerNavigate(
-      `/courses/${courseId}/grading/${submissionId}/${(currentQuestion || 0) + 1}`,
-    );
+    yield routerNavigate(coursePaths(courseId).grading(submissionId, (currentQuestion || 0) + 1));
   };
 
   yield takeEvery(SessionActions.submitGrading.type, sendGrade);

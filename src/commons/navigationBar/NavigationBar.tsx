@@ -18,6 +18,7 @@ import { type Location, NavLink, useLocation, useMatch } from 'react-router';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import classes from 'src/styles/NavigationBar.module.scss';
 
 import { offersNoLanguage, offersTextbook } from '../../features/directory/courseLanguages';
@@ -44,8 +45,8 @@ function useCurrentTextbook() {
 function useSecondaryNavbarType() {
   const isPlayground = useMatch('/playground/*');
   const isContributors = useMatch('/contributors');
-  const isAchievements = useMatch('/courses/:courseId/achievements/*');
-  const isLeaderboard = useMatch('/courses/:courseId/leaderboard/*');
+  const isAchievements = useMatch(`${coursePaths(':courseId').achievements}/*`);
+  const isLeaderboard = useMatch(`${coursePaths(':courseId').leaderboard}/*`);
 
   const isHidden = isPlayground || isContributors || isAchievements || isLeaderboard;
 
@@ -115,13 +116,13 @@ function NavigationBar() {
       ...(offersNoLanguage(languageConfig) ? [] : [playground]),
       ...textbookEntries.map(entry => ({ ...entry, disabled: !isLoggedIn })),
       {
-        to: `/courses/${courseId}/achievements`,
+        to: coursePaths(courseId).achievements,
         icon: IconNames.MOUNTAIN,
         text: 'Achievements',
         disabled: !(isEnrolledInACourse && enableAchievements),
       },
       {
-        to: `/courses/${courseId}/leaderboard`,
+        to: coursePaths(courseId).leaderboard,
         icon: IconNames.TIMELINE_BAR_CHART,
         text: 'Leaderboard',
         disabled: !(isEnrolledInACourse && (enableContestLeaderboard || enableOverallLeaderboard)),
@@ -192,8 +193,8 @@ function NavigationBar() {
       '/playground',
       ...textbookRoutes(languages),
       '/contributors',
-      `/courses/${courseId}/achievements`,
-      `/courses/${courseId}/leaderboard`,
+      coursePaths(courseId).achievements,
+      coursePaths(courseId).leaderboard,
     ];
     const enableDesktopPopover =
       courseId != null && !!topNavbarNavlinks.find(x => location.pathname.startsWith(x));
@@ -213,7 +214,7 @@ function NavigationBar() {
         >
           <NavLink
             className={classes['NavigationBar__link']}
-            to={courseId == null ? '/welcome' : `/courses/${courseId}`}
+            to={courseId == null ? '/welcome' : coursePaths(courseId).course}
           >
             <NavbarHeading>
               <Button

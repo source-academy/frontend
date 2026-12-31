@@ -2,6 +2,7 @@ import { memoize } from 'lodash-es';
 import type { LoaderFunction, MiddlewareFunction, RouteObject } from 'react-router';
 import { redirect } from 'react-router';
 import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentTypes';
+import { coursePages, coursePaths } from 'src/commons/navigation/coursePaths';
 import { type Permission, permissionsFor } from 'src/commons/permissions/permissions';
 import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
 import { assessmentRegExp } from 'src/features/academy/AcademyTypes';
@@ -12,8 +13,6 @@ import {
   contestLeaderboardLoader,
   leaderboardLoader,
 } from '../leaderboard/subcomponents/LeaderboardUtils';
-
-const notFoundPath = 'not-found';
 
 const Assessment = () => import('../../commons/assessment/Assessment');
 const Game = () => import('../../routes/courses/[course-id]/game');
@@ -50,7 +49,7 @@ const checkAssessmentTypeLoader = (({ params }) => {
   // Note: Middleware resolves relative paths from the root,
   // while Loader resolves relative paths from the parent route,
   // so here, it's fine to just redirect to `not-found` without prefixing
-  return redirect(notFoundPath);
+  return redirect(coursePages.notFound);
 }) satisfies LoaderFunction;
 
 const commonAcademyRoutes: RouteObject[] = [
@@ -61,12 +60,12 @@ const commonAcademyRoutes: RouteObject[] = [
     }),
   },
   {
-    path: 'game',
+    path: coursePages.game,
     middleware: [
       ({ params: { courseId } }) => {
         const state = store.getState();
         if (!state.session.enableGame) {
-          throw redirect(`/courses/${courseId}/${notFoundPath}`);
+          throw redirect(coursePaths(courseId).notFound);
         }
         return null;
       },
@@ -79,7 +78,7 @@ const commonAcademyRoutes: RouteObject[] = [
     lazy: Assessment,
   },
   {
-    path: 'achievements',
+    path: coursePages.achievements,
     children: [
       { index: true, lazy: () => import('../achievement/subcomponents/AchievementDashboard') },
       {
@@ -90,7 +89,7 @@ const commonAcademyRoutes: RouteObject[] = [
     ],
   },
   {
-    path: 'leaderboard',
+    path: coursePages.leaderboard,
     loader: leaderboardLoader,
     children: [
       { path: 'overall', lazy: OverallLeaderboard },
@@ -108,7 +107,7 @@ function ensurePermission(permission: Permission) {
   return (({ params: { courseId } }) => {
     const { role } = store.getState().session;
     if (!permissionsFor(role)[permission]) {
-      throw redirect(`/courses/${courseId}/${notFoundPath}`);
+      throw redirect(coursePaths(courseId).notFound);
     }
     return null;
   }) satisfies MiddlewareFunction;
@@ -120,23 +119,26 @@ function guardedRoutes(permission: Permission, pages: Parameters<typeof createRo
 
 const restrictedRoutes: RouteObject[] = [
   guardedRoutes('canGrade', {
-    'grading/:submissionId?/:questionId?': () => import('./grading/Grading'),
+    [`${coursePages.grading}/:submissionId?/:questionId?`]: () => import('./grading/Grading'),
   }),
   guardedRoutes('canUseGameSimulator', {
-    gamesimulator: () => import('../../routes/courses/[course-id]/game-simulator'),
+    [coursePages.gameSimulator]: () => import('../../routes/courses/[course-id]/game-simulator'),
   }),
   guardedRoutes('canManageTeams', {
-    teamformation: () => import('../../routes/courses/[course-id]/team-formation'),
-    'teamformation/create': () => import('./teamFormation/subcomponents/TeamFormationForm'),
-    'teamformation/edit/:teamId?': () => import('./teamFormation/subcomponents/TeamFormationForm'),
-    'teamformation/import': () => import('../../routes/courses/[course-id]/team-formation/import'),
+    [coursePages.teamFormation]: () => import('../../routes/courses/[course-id]/team-formation'),
+    [`${coursePages.teamFormation}/create`]: () =>
+      import('./teamFormation/subcomponents/TeamFormationForm'),
+    [`${coursePages.teamFormation}/edit/:teamId?`]: () =>
+      import('./teamFormation/subcomponents/TeamFormationForm'),
+    [`${coursePages.teamFormation}/import`]: () =>
+      import('../../routes/courses/[course-id]/team-formation/import'),
   }),
   guardedRoutes('canViewDashboard', {
-    dashboard: () => import('../../routes/courses/[course-id]/dashboard'),
+    [coursePages.dashboard]: () => import('../../routes/courses/[course-id]/dashboard'),
   }),
   guardedRoutes('canManageCourse', {
-    groundcontrol: () => import('../../routes/courses/[course-id]/ground-control'),
-    adminpanel: () => import('../../routes/courses/[course-id]/admin-panel'),
+    [coursePages.groundControl]: () => import('../../routes/courses/[course-id]/ground-control'),
+    [coursePages.adminPanel]: () => import('../../routes/courses/[course-id]/admin-panel'),
   }),
 ];
 

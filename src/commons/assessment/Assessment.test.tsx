@@ -97,7 +97,6 @@ test('Assessment page does not show attempt Button for upcoming assessments for 
   expect(await screen.findAllByTestId('Assessment-Attempt-Button')).toHaveLength(2);
 });
 
-// The type is not turned into its URL form, unlike in the other links to a listing
 test('Assessment page leads back to the listing when the assessment id is not a number', async () => {
   const router = createMemoryRouter(
     [
@@ -115,5 +114,5 @@ test('Assessment page leads back to the listing when the assessment id is not a 
       <RouterProvider router={router} />
     </Provider>,
   );
-  await waitFor(() => expect(router.state.location.pathname).toBe('/courses/7/Missions'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/courses/7/missions'));
 });

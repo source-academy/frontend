@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
 import GradingText from 'src/commons/grading/GradingText';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import ColumnHeader from 'src/commons/ui/agGrid/ColumnHeader';
 import HiddenColumnsBar from 'src/commons/ui/agGrid/HiddenColumnsBar';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
@@ -153,7 +154,7 @@ function GradingSubmissionTable({
     const colClicked: string = event.colDef.field ? event.colDef.field : '';
 
     if (!filterMode && !disabledEditModeCols.includes(colClicked)) {
-      navigate(`/courses/${courseId}/grading/${event.data.actionsIndex}`);
+      navigate(coursePaths(courseId).grading(event.data.actionsIndex));
     } else if (filterMode && !disabledFilterModeCols.includes(colClicked)) {
       if (event.data[colClicked] === null || event.data[colClicked] === '') {
         return;

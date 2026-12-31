@@ -43,7 +43,7 @@ describe('leaderboardLoader', () => {
 
   test('turns away when the course has no leaderboard', async () => {
     state.session = { enableOverallLeaderboard: false, enableContestLeaderboard: false };
-    expect(await destination(leaderboardLoader, root)).toBe('/courses/7/not_found');
+    expect(await destination(leaderboardLoader, root)).toBe('/courses/7/not-found');
   });
 });
 
@@ -58,16 +58,16 @@ describe('contestLeaderboardLoader', () => {
 
   test('turns away from an unknown kind of leaderboard', async () => {
     const params = { contestId: '4', leaderboardType: 'other' };
-    expect(await destination(contestLeaderboardLoader, path, params)).toBe('/courses/7/not_found');
+    expect(await destination(contestLeaderboardLoader, path, params)).toBe('/courses/7/not-found');
   });
 
   test('turns away when no contest is published', async () => {
     state.leaderboard.contests = [];
-    expect(await destination(contestLeaderboardLoader, path)).toBe('/courses/7/not_found');
+    expect(await destination(contestLeaderboardLoader, path)).toBe('/courses/7/not-found');
   });
 
   test('turns away when the course has no contest leaderboard', async () => {
     state.session.enableContestLeaderboard = false;
-    expect(await destination(contestLeaderboardLoader, path)).toBe('/courses/7/not_found');
+    expect(await destination(contestLeaderboardLoader, path)).toBe('/courses/7/not-found');
   });
 });
