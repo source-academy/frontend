@@ -58,3 +58,16 @@ describe('guarded academy routes', () => {
     expect(openTo(Role.Admin)).toEqual([...staffPaths, 'groundcontrol', 'adminpanel']);
   });
 });
+
+test('a closed page redirects to the not-found page of the course', () => {
+  session.role = Role.Student;
+  const [, guards] = guardedPaths(academyRoutes).find(([path]) => path === 'dashboard')!;
+
+  let response: Response | undefined;
+  try {
+    guards[0]({ params: { courseId: '7' } });
+  } catch (thrown) {
+    response = thrown as Response;
+  }
+  expect(response?.headers.get('Location')).toBe('/courses/7/not-found');
+});

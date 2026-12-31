@@ -6,6 +6,7 @@ import SessionActions from 'src/commons/application/actions/SessionActions';
 import { defaultSession, Role } from 'src/commons/application/ApplicationTypes';
 import { SessionsReducer } from 'src/commons/application/reducers/SessionsReducer';
 import type { SessionState } from 'src/commons/application/types/SessionTypes';
+import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import type { SourceActionType } from 'src/commons/utils/ActionsHelper';
 import { describe, expect, test } from 'vitest';
 
@@ -95,5 +96,27 @@ describe('switching courses', () => {
     const { visited, finalPath } = await switchCourses(missionsCourse, gameCourse);
     expect(finalPath).toBe('/courses/2/game');
     expect(visited).not.toContain('/courses/2/missions');
+  });
+});
+
+describe('a course without a game or assessment types', () => {
+  test.each([
+    [Role.Student, '/courses/1/not-found'],
+    [Role.Staff, '/courses/1/not-found'],
+    [Role.Admin, '/courses/1/adminpanel'],
+  ])('lands a user with role %s on %s', async (role, destination) => {
+    const router = createMemoryRouter(
+      [
+        { path: '/courses/:courseId', Component: IndexPage },
+        { path: '*', element: null },
+      ],
+      { initialEntries: ['/courses/1'] },
+    );
+    render(
+      <Provider store={mockInitialStore({ session: { role, assessmentConfigurations: [] } })}>
+        <RouterProvider router={router} />
+      </Provider>,
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe(destination));
   });
 });

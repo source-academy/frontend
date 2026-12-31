@@ -23,9 +23,8 @@ vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
   showSuccessMessage: vi.fn(),
   showWarningMessage: vi.fn(),
 }));
-vi.mock('src/commons/hooks/useSession', () => ({
-  useSession: () => ({ courseId: 1, userId: 2, role: 'staff' }),
-}));
+const session = vi.hoisted(() => ({ courseId: 1, userId: 2, role: 'staff' }));
+vi.mock('src/commons/hooks/useSession', () => ({ useSession: () => session }));
 vi.mock('src/commons/hooks/useTokens', () => ({
   useTokens: () => ({ accessToken: 'access', refreshToken: 'refresh' }),
 }));
@@ -59,9 +58,18 @@ const renderGrading = () => {
 describe('grading overviews', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    session.role = 'staff';
     vi.mocked(getGradingOverviews).mockResolvedValue(overviews(1));
   });
   afterEach(cleanup);
+
+  test('are not requested for a student', () => {
+    session.role = 'student';
+    const { result } = renderGrading();
+
+    expect(result.current.query.isFetching).toBe(false);
+    expect(getGradingOverviews).not.toHaveBeenCalled();
+  });
 
   test('are requested with the parameters of the table', async () => {
     const { result } = renderGrading();
