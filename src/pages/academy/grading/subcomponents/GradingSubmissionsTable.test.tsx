@@ -9,8 +9,14 @@ const data = vi.hoisted(() => ({
   setPage: vi.fn(),
   setColumnFilters: vi.fn(),
   filters: [],
+  grid: {} as { onCellClicked?: (event: object) => void },
 }));
-vi.mock('ag-grid-react', () => ({ AgGridReact: () => null }));
+vi.mock('ag-grid-react', () => ({
+  AgGridReact: (props: typeof data.grid) => {
+    Object.assign(data.grid, props);
+    return null;
+  },
+}));
 vi.mock('src/commons/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: typeof data.state) => unknown) => selector(data.state),
 }));
@@ -74,4 +80,19 @@ test('commits an idle page change only after the debounce interval', () => {
   expect(data.setPage).not.toHaveBeenCalled();
   act(() => vi.advanceTimersByTime(1));
   expect(data.setPage).toHaveBeenCalledExactlyOnceWith(1);
+});
+
+test('clicking a row leads to the submission', () => {
+  render(
+    <GradingSubmissionTable
+      showAllSubmissions={false}
+      totalRows={1}
+      pageSize={10}
+      submissions={[]}
+      isLoading={false}
+      onCellFiltersChange={vi.fn()}
+    />,
+  );
+  data.grid.onCellClicked!({ colDef: { field: 'studentName' }, data: { actionsIndex: 3 } });
+  expect(data.navigate).toHaveBeenCalledExactlyOnceWith('/courses/1/grading/3');
 });
