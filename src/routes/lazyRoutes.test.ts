@@ -20,5 +20,5 @@ const routes = [
 // Loading a page imports everything it shows
 test.each(routes)('the page of %s can be loaded', { timeout: 30_000 }, async (_, lazy) => {
   const route = await lazy();
-  expect(route.Component ?? route.default).toBeDefined();
+  expect(route.Component).toBeDefined();
 });

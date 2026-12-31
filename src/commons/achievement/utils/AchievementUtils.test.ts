@@ -4,6 +4,11 @@ import { EventType, GoalType } from '../../../features/achievement/AchievementTy
 import { isWithinTimeRange, prettifyDate, prettifyDeadline, prettifyTime } from './DateHelper';
 import { goalIncludesEvents } from './EventHandler';
 
+// DateHelper reads the clock when it is imported, so the clock is set before that
+vi.hoisted(() => {
+  vi.useFakeTimers({ now: new Date('2030-01-01T12:00:00') });
+});
+
 const at = (time: string) => new Date(`2030-01-01T${time}:00`);
 
 beforeEach(() => {

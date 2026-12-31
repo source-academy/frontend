@@ -1,10 +1,12 @@
 import type { AgGridReactProps } from 'ag-grid-react';
 
+type Props = AgGridReactProps;
+
 /**
  * Stands in for the grid: jsdom has no layout, so the real one draws only its first columns. Each
  * cell is drawn by its column's renderer, or shows its value.
  */
-function AgGridRows({ rowData, columnDefs }: AgGridReactProps) {
+function AgGridRows({ rowData, columnDefs }: Props) {
   return (
     <table>
       <tbody>
