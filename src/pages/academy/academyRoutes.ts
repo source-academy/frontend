@@ -1,8 +1,8 @@
 import { memoize } from 'lodash-es';
 import type { LoaderFunction, MiddlewareFunction, RouteObject } from 'react-router';
 import { redirect } from 'react-router';
-import { Role } from 'src/commons/application/ApplicationTypes';
 import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentTypes';
+import { type Permission, permissionsFor } from 'src/commons/permissions/permissions';
 import { assessmentTypeLink } from 'src/commons/utils/ParamParseHelper';
 import { assessmentRegExp } from 'src/features/academy/AcademyTypes';
 import { createRoutes } from 'src/routes/route-utils';
@@ -85,7 +85,7 @@ const commonAcademyRoutes: RouteObject[] = [
       {
         path: 'control',
         lazy: () => import('../achievement/control/AchievementControl'),
-        middleware: [ensureRoleOneOf(Role.Staff, Role.Admin)],
+        middleware: [ensurePermission('canManageAchievements')],
       },
     ],
   },
@@ -104,36 +104,40 @@ const commonAcademyRoutes: RouteObject[] = [
   { path: '*', lazy: NotFound },
 ];
 
-function ensureRoleOneOf(...roles: Role[]) {
+function ensurePermission(permission: Permission) {
   return (({ params: { courseId } }) => {
-    const state = store.getState();
-    const role = state.session.role;
-    if (role == undefined || !roles.includes(role)) {
+    const { role } = store.getState().session;
+    if (!permissionsFor(role)[permission]) {
       throw redirect(`/courses/${courseId}/${notFoundPath}`);
     }
     return null;
   }) satisfies MiddlewareFunction;
 }
 
-const staffRoutes: RouteObject = {
-  middleware: [ensureRoleOneOf(Role.Staff, Role.Admin)],
-  children: createRoutes({
+function guardedRoutes(permission: Permission, pages: Parameters<typeof createRoutes>[0]) {
+  return { middleware: [ensurePermission(permission)], children: createRoutes(pages) };
+}
+
+const restrictedRoutes: RouteObject[] = [
+  guardedRoutes('canGrade', {
     'grading/:submissionId?/:questionId?': () => import('./grading/Grading'),
+  }),
+  guardedRoutes('canUseGameSimulator', {
     gamesimulator: () => import('../../routes/courses/[course-id]/game-simulator'),
+  }),
+  guardedRoutes('canManageTeams', {
     teamformation: () => import('../../routes/courses/[course-id]/team-formation'),
     'teamformation/create': () => import('./teamFormation/subcomponents/TeamFormationForm'),
     'teamformation/edit/:teamId?': () => import('./teamFormation/subcomponents/TeamFormationForm'),
     'teamformation/import': () => import('../../routes/courses/[course-id]/team-formation/import'),
+  }),
+  guardedRoutes('canViewDashboard', {
     dashboard: () => import('../../routes/courses/[course-id]/dashboard'),
   }),
-};
-
-const adminRoutes: RouteObject = {
-  middleware: [ensureRoleOneOf(Role.Admin)],
-  children: createRoutes({
+  guardedRoutes('canManageCourse', {
     groundcontrol: () => import('../../routes/courses/[course-id]/ground-control'),
     adminpanel: () => import('../../routes/courses/[course-id]/admin-panel'),
   }),
-};
+];
 
-export const academyRoutes: RouteObject[] = [...commonAcademyRoutes, staffRoutes, adminRoutes];
+export const academyRoutes: RouteObject[] = [...commonAcademyRoutes, ...restrictedRoutes];

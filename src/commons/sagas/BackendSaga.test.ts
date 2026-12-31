@@ -575,21 +575,21 @@ describe('Test FETCH_ASSESSMENT_OVERVIEWS action', () => {
 describe('Test FETCH_TEAM_FORMATION_OVERVIEWS action', () => {
   test('when team formation overviews are obtained', () => {
     return expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState({ session: { ...mockTokens, role: Role.Staff } })
       .provide([[call(getTeamFormationOverviews, mockTokens), mockTeamFormationOverviews]])
       .put(SessionActions.updateTeamFormationOverviews(mockTeamFormationOverviews))
-      .hasFinalState({ session: mockTokens })
+      .hasFinalState({ session: { ...mockTokens, role: Role.Staff } })
       .dispatch({ type: SessionActions.fetchTeamFormationOverviews.type })
       .silentRun();
   });
 
   test('when team formation overviews is null', () => {
     return expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState({ session: { ...mockTokens, role: Role.Staff } })
       .provide([[call(getTeamFormationOverviews, mockTokens), null]])
       .call(getTeamFormationOverviews, mockTokens)
       .not.put.actionType(SessionActions.updateTeamFormationOverviews.type)
-      .hasFinalState({ session: mockTokens })
+      .hasFinalState({ session: { ...mockTokens, role: Role.Staff } })
       .dispatch({ type: SessionActions.fetchTeamFormationOverviews.type })
       .silentRun();
   });
@@ -598,21 +598,21 @@ describe('Test FETCH_TEAM_FORMATION_OVERVIEWS action', () => {
 describe('Test FETCH_STUDENTS action', () => {
   test('when students are obtained', () => {
     return expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState({ session: { ...mockTokens, role: Role.Staff } })
       .provide([[call(getStudents, mockTokens), mockStudents]])
       .put(SessionActions.updateStudents(mockStudents))
-      .hasFinalState({ session: mockTokens })
+      .hasFinalState({ session: { ...mockTokens, role: Role.Staff } })
       .dispatch({ type: SessionActions.fetchStudents.type })
       .silentRun();
   });
 
   test('when students is null', () => {
     return expectSaga(BackendSaga)
-      .withState({ session: mockTokens })
+      .withState({ session: { ...mockTokens, role: Role.Staff } })
       .provide([[call(getStudents, mockTokens), null]])
       .call(getStudents, mockTokens)
       .not.put.actionType(SessionActions.updateStudents.type)
-      .hasFinalState({ session: mockTokens })
+      .hasFinalState({ session: { ...mockTokens, role: Role.Staff } })
       .dispatch({ type: SessionActions.fetchStudents.type })
       .silentRun();
   });

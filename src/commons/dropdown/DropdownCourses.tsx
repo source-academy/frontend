@@ -2,8 +2,8 @@ import { Dialog, DialogBody, HTMLSelect } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useNavigate } from 'react-router';
 
-import { Role } from '../application/ApplicationTypes';
 import type { UserCourse } from '../application/types/SessionTypes';
+import { permissionsFor } from '../permissions/permissions';
 
 type Props = {
   isOpen: boolean;
@@ -18,7 +18,7 @@ function DropdownCourses({ isOpen, onClose, courses, courseId }: Props) {
   const options = courses.map(course => ({
     value: course.courseId,
     label: course.courseName.concat(!course.viewable ? ' - disabled' : ''),
-    disabled: !course.viewable && course.role !== Role.Admin,
+    disabled: !course.viewable && !permissionsFor(course.role).canManageCourse,
   }));
 
   const onChangeHandler = (e: React.ChangeEvent<HTMLSelectElement>) => {

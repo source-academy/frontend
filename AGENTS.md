@@ -26,6 +26,7 @@ Use the scripts in `package.json`, not the tools directly.
 
 ## Frontend Rules
 
+* Ask what a user may do (`usePermissions`, or `permissionsFor` outside React) instead of comparing roles; add a permission to `src/commons/permissions/permissions.ts` if none fits
 * Styles go in CSS modules; read [`docs/css-modules.md`](docs/css-modules.md) before writing or moving one
 * Components should be function declarations, not function expressions
 * Component props should be defined as a separate type, not inline
