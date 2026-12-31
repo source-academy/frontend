@@ -354,6 +354,7 @@ function makeFakeConductor(
   const conduit: any = { terminate };
   return {
     hostPlugin,
+    endUse: vi.fn(),
     csePlugin,
     conduit,
     sentChunks,

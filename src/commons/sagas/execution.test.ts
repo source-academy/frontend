@@ -307,9 +307,7 @@ describe('Stop and a new Run', () => {
     await app.shows(['new output']);
   });
 
-  // A run takes a new worker and then releases every other used one that has no tool tab, whichever
-  // workspace it belongs to. Change to `test` when each workspace owns its worker.
-  test.fails('a run in one workspace leaves the worker of another', async () => {
+  test('a run in one workspace leaves the worker of another', async () => {
     const app = await setUp();
     const assessment = await app.run('in the assessment', 'assessment');
     assessment.done();
@@ -318,6 +316,35 @@ describe('Stop and a new Run', () => {
     await app.run('in the playground');
 
     expect(assessment.terminated).toBe(false);
+  });
+
+  test('a run in one workspace leaves the REPL of another showing its output', async () => {
+    const app = await setUp();
+    const worker = await app.run('in the playground');
+    worker.done();
+    await idle(app);
+    await app.run('in the assessment', 'assessment');
+
+    app.replLine('print(1)');
+    await vi.waitFor(() => expect(worker.chunks).toEqual(['print(1)']));
+    worker.print('1');
+    worker.done();
+
+    await app.shows(['> print(1)', '1']);
+    await idle(app);
+  });
+
+  test('releases the worker of a session that has been stopped, at the next run', async () => {
+    const app = await setUp();
+    const stopped = await app.run('in the assessment', 'assessment');
+    app.stop('assessment');
+    await idle(app, 'assessment');
+    vi.mocked(URL.revokeObjectURL).mockClear();
+
+    await app.run('in the playground');
+
+    expect(stopped.terminated).toBe(true);
+    expect(URL.revokeObjectURL).toHaveBeenCalled();
   });
 });
 
