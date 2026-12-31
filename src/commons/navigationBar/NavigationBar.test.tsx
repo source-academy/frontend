@@ -73,6 +73,25 @@ describe('NavigationBar', () => {
     expect(tree.asFragment()).toMatchSnapshot();
   });
 
+  test('links to the pages of the course', () => {
+    renderNav(
+      mockInitialStore({
+        session: {
+          role: Role.Student,
+          name: 'Bob',
+          courseId: 1,
+          courseShortName: 'CS1101S',
+          enableAchievements: true,
+          enableOverallLeaderboard: true,
+        },
+      }),
+    );
+    const hrefs = screen.getAllByRole('link').map(link => link.getAttribute('href'));
+    expect(hrefs).toEqual(
+      expect.arrayContaining(['/courses/1', '/courses/1/achievements', '/courses/1/leaderboard']),
+    );
+  });
+
   describe('textbook button', () => {
     it('is absent for a language without a textbook', () => {
       renderNav(

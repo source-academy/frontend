@@ -1,5 +1,5 @@
 import type { Store } from '@reduxjs/toolkit';
-import { screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { type OverallState, Role } from 'src/commons/application/ApplicationTypes';
@@ -95,4 +95,25 @@ test('Assessment page does not show attempt Button for upcoming assessments for 
   expect(tree).toMatchSnapshot();
 
   expect(await screen.findAllByTestId('Assessment-Attempt-Button')).toHaveLength(2);
+});
+
+// The type is not turned into its URL form, unlike in the other links to a listing
+test('Assessment page leads back to the listing when the assessment id is not a number', async () => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/courses/:courseId/missions/:assessmentId',
+        element: <Assessment />,
+        loader: () => mockAssessmentConfig,
+      },
+      { path: '*', element: null },
+    ],
+    { initialEntries: ['/courses/7/missions/abc'] },
+  );
+  render(
+    <Provider store={mockInitialStore({ session: { courseId: 7, assessmentOverviews: [] } })}>
+      <RouterProvider router={router} />
+    </Provider>,
+  );
+  await waitFor(() => expect(router.state.location.pathname).toBe('/courses/7/Missions'));
 });
