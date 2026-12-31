@@ -54,13 +54,13 @@ jobs:
             ${{ runner.os }}-eslint-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('yarn.lock', 'eslint.config.js') }}-
       - name: Run command
         run: yarn run ${{ matrix.commands }}
-      - name: Check test coverage of changed lines
-        # Also when the total thresholds fail, to show which lines are untested
-        if: ${{ !cancelled() && matrix.commands == 'test-coveralls' && github.event_name == 'pull_request' }}
-        run: node scripts/changed-lines-coverage.mjs HEAD^1
       - name: Coveralls - Upload test coverage report
         if: matrix.commands == 'test-coveralls'
         uses: coverallsapp/github-action@v2
         with:
           path-to-lcov: coverage/lcov.info
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check test coverage of changed lines
+        # Also when the total thresholds fail, to show which lines are untested
+        if: ${{ !cancelled() && matrix.commands == 'test-coveralls' && github.event_name == 'pull_request' }}
+        run: node scripts/changed-lines-coverage.mjs HEAD^1

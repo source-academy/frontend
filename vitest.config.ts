@@ -21,13 +21,15 @@ export default defineConfig({
         'src/**/*.d.ts',
       ],
       // A run with higher coverage raises these itself: commit the change. Lowering one needs a
-      // reason that a reviewer accepts.
+      // reason that a reviewer accepts. The 0.1 of slack is there because a few lines are run in
+      // some runs and not in others.
       thresholds: {
-        autoUpdate: percent => Math.floor(percent * 10) / 10,
-        lines: 48.1,
-        statements: 47.8,
-        functions: 45.1,
-        branches: 42,
+        autoUpdate: (percent, previous) =>
+          Math.max(previous ?? 0, Math.floor(percent * 10 - 1) / 10),
+        lines: 51.5,
+        statements: 51.4,
+        functions: 48.3,
+        branches: 44.9,
       },
     },
   },

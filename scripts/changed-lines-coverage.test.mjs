@@ -9,13 +9,16 @@ const diff = [
   '@@ -1 +1,2 @@ context',
   '@@ -9,2 +10,0 @@',
   '@@ -20 +21 @@',
+  '+++ counter;',
+  '@@ -30 +31 @@',
+  'diff --git a/src/gone.ts b/src/gone.ts',
   '--- a/src/gone.ts',
   '+++ /dev/null',
   '@@ -1,3 +0,0 @@',
 ].join('\n');
 
 test('reads the added and edited lines, and nothing of deletions', () => {
-  expect(parseDiff(diff)).toEqual(new Map([['src/a.ts', [1, 2, 21]]]));
+  expect(parseDiff(diff)).toEqual(new Map([['src/a.ts', [1, 2, 21, 31]]]));
 });
 
 test('counts only executable lines of reported files', () => {
