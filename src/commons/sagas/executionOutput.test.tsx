@@ -41,7 +41,6 @@ afterEach(cleanup);
 
 type App = Awaited<ReturnType<typeof setUpWithPlayground>>;
 
-/** Runs a program that prints the lines given and ends. */
 async function printing(app: App, ...lines: string[]) {
   const worker = await app.run('program');
   lines.forEach(line => worker.print(line));
@@ -190,7 +189,6 @@ describe('output from a remote device', () => {
   });
 });
 
-/** An assessment whose one question has one test case. */
 async function withTestcase(app: App, type: 'public' | 'opaque') {
   const [{ default: WorkspaceActions }, { default: SessionActions }] = await Promise.all([
     import('../workspace/WorkspaceActions'),

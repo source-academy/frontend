@@ -46,7 +46,6 @@ export async function setUpWithPlayground() {
   const screen = () => replEntries(view.container);
   /** Output is added in batches, so it can arrive a moment after the run has ended. */
   const screenShows = (expected: string[]) => vi.waitFor(() => expect(screen()).toEqual(expected));
-  /** Leaves the page, or comes back to it. */
   const goTo = (path: string) => act(() => router.navigate(path));
 
   return { ...app, view, screen, screenShows, goTo };
