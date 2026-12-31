@@ -7,6 +7,7 @@ Use the scripts in `package.json`, not the tools directly.
 * Format: `yarn format` (oxfmt, not Prettier; `yarn format:ci` lists unformatted files)
 * Lint: `yarn lint`
 * Test: `yarn test` (Vitest, with `TZ=Asia/Singapore`), e.g. `yarn test src/features/cseMachine` for one folder
+* Coverage: `yarn test-coveralls`, then `node scripts/changed-lines-coverage.mjs origin/main`. CI fails when total coverage drops below the thresholds in `vitest.config.ts` or when changed lines are mostly untested
 * In a git worktree, run `yarn install` there first
 
 ## Comments
