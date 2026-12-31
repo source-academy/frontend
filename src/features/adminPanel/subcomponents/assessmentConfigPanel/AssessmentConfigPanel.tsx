@@ -1,6 +1,6 @@
 import { Button, H2 } from '@blueprintjs/core';
 import {
-  type CellValueChangedEvent,
+  type CellEditRequestEvent,
   type ColDef,
   type GetRowIdParams,
   type RowDragEvent,
@@ -291,9 +291,10 @@ function AssessmentConfigPanel({ configs, onChange, onHasChangesChange, initialC
   );
 
   // Only the editable `type` column needs this; everything else is dispatched
-  // directly by its cell renderer through `updateRow`.
-  const onCellValueChanged = useCallback(
-    (event: CellValueChangedEvent<AssessmentConfiguration>) => {
+  // directly by its cell renderer through `updateRow`. The grid must not write into
+  // the rows itself (`readOnlyEdit`): they are the store's objects, which are frozen.
+  const onCellEditRequest = useCallback(
+    (event: CellEditRequestEvent<AssessmentConfiguration>) => {
       if (event.colDef.field !== 'type' || event.data == null) {
         return;
       }
@@ -320,7 +321,8 @@ function AssessmentConfigPanel({ configs, onChange, onHasChangesChange, initialC
         suppressMovableColumns
         suppressPaginationPanel
         onRowDragMove={onRowDragMove}
-        onCellValueChanged={onCellValueChanged}
+        readOnlyEdit
+        onCellEditRequest={onCellEditRequest}
       />
       <div className={classes['footer-text']}>
         *If you create an assessment with these toggles enabled, they will be activated within the
