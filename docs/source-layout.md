@@ -1,14 +1,14 @@
 # Source layout
 
-Where code goes. Parts of the tree do not follow this yet: [the table below](#what-moves) says where they go. Put new code where it belongs, not beside its old neighbours.
+Where code goes. Parts of the tree do not follow this yet; [the table below](#what-moves) says which folders move. Put new code where it belongs, not beside its old neighbours.
 
 ## Folders of `src/`
 
-- `routes/`: what a URL shows. The router configuration, layouts and one module for each page, which puts features together. File names follow the URL, in kebab-case, with layout markers such as `_layout`.
+- `routes/`: what a URL shows. The router configuration, layouts and one module for each page, which puts features together. Name files after the URL, in kebab-case, with layout markers such as `_layout`. The router configuration maps each URL to its file, so look there to find one.
 - `features/<name>/`: everything about one feature, such as `achievement` or `grading`.
 - `commons/`: what knows no feature: the application store, reusable UI, hooks, navigation, permissions, the workspace and its parts.
 - `bootstrap/`: what runs once at start-up.
-- `styles/`: style sheets (see [CSS modules](css-modules.md)). They stay here.
+- `styles/`: style sheets (see [CSS modules](css-modules.md)). They stay here when a feature moves. `commons/ui/` keeps its styles beside its components, and a style sheet that already sits beside a component moves with it.
 
 ## Inside a feature
 
@@ -33,9 +33,10 @@ One folder holds the feature's components, types, actions, reducer, saga, reques
 | `pages/academy/groundControl/`, `pages/academy/teamFormation/` | `features/groundControl/`, `features/teamFormation/` |
 | `pages/academy/ragChatbot/` | `features/ragChat/` |
 | `pages/academy/academyRoutes.ts` | `routes/` |
+| `pages/githubCallback/` (the test of a route) | `routes/callback/`, beside `github.tsx` |
 | The other folders of `pages/` | the feature of the same name |
 
-Requests are still in `commons/sagas/RequestsSaga.ts`. They move to their features separately.
+The table does not remove every import from `commons` into a feature: the navigation bar is one of many files that stay and still have one. Those are removed one by one, and requests move out of `commons/sagas/RequestsSaga.ts` separately. Do not add new ones.
 
 ## Moving code
 
