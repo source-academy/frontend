@@ -7,6 +7,7 @@ import classNames from 'classnames';
 import { useEffect, useRef } from 'react';
 import AceEditor from 'react-ace';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import editorClasses from 'src/styles/Editor.module.scss';
 import classes from 'src/styles/Repl.module.scss';
 
 import { useActiveAceMode } from '../editor/useActiveAceMode';
@@ -109,7 +110,7 @@ export function ReplInput(props: ReplInputProps) {
     <>
       {!props.inputHidden && (
         <AceEditor
-          className={classNames(classes['repl-react-ace'], 'react-ace')}
+          className={classNames(classes['repl-react-ace'], editorClasses['react-ace'])}
           mode={mode}
           theme="source"
           height="1px"

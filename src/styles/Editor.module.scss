@@ -1,0 +1,62 @@
+:global(.workspace) {
+  .Editor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    padding: 0;
+    background-color: var(--cadet-color-2);
+
+    :global(.editor-react-ace) {
+      flex: 1;
+      height: 100%;
+      margin: 2px;
+    }
+
+    // The line highlight drawn from the workspace's `highlightedLines` (see Editor's getMarkers).
+    .myMarker {
+      position: absolute;
+      background-color: blue;
+    }
+
+    :global(.ace_breakpoint):before {
+      content: ' \25CF';
+      margin-left: -10px;
+      color: red;
+    }
+  }
+
+  :global(.resize-editor) .Editor {
+    flex: 1 1 auto;
+    margin: 0 0.5rem 0 0;
+    padding: 0;
+  }
+
+  // Shared by every Ace editor in a workspace, not only the main one.
+  .react-ace {
+    background-color: var(--cadet-color-2);
+    border-radius: 3px;
+
+    :global(.ace_gutter) {
+      background: var(--cadet-color-3);
+      color: rgb(128, 145, 160);
+    }
+
+    display: inline-block;
+    flex: 1;
+  }
+
+  :global(#ace-radar-view) {
+    display: inline-block;
+    max-width: 2%;
+    background: #2f3129;
+  }
+
+  :global(.ace-radar-view-cursor-indicator) {
+    display: none;
+  }
+
+  :global(.ace-radar-view-wrapper) {
+    width: 1px;
+  }
+}

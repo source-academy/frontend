@@ -25,6 +25,8 @@ import { Ace, require as acequire } from 'ace-builds';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { IAceEditorProps, IEditorProps } from 'react-ace';
 import AceEditor from 'react-ace';
+import classes from 'src/styles/Editor.module.scss';
+
 import { EditorBinding } from '../WorkspaceSettingsContext';
 import { type KeyFunction, keyBindings } from './EditorHotkeys';
 import type { AceMouseEvent, HighlightedLines, Position } from './EditorTypes';
@@ -131,7 +133,7 @@ const getMarkers = (
     startCol: 0,
     endRow: lineNums[1],
     endCol: 1,
-    className: 'myMarker',
+    className: classes['myMarker'],
     type: 'fullLine',
   }));
 };
@@ -510,7 +512,7 @@ function EditorBase({
   }, [conductorMode]);
 
   const baseEditorProps: IAceEditorProps = {
-    className: 'react-ace',
+    className: classes['react-ace'],
     editorProps: {
       $blockScrolling: Infinity,
     },
@@ -708,7 +710,7 @@ function EditorBase({
   }, []);
 
   return (
-    <Card className="Editor">
+    <Card className={classes['Editor']}>
       <div className="row editor-react-ace" data-testid="Editor" id="editor-react-ace">
         <AceEditor {...aceEditorProps} ref={reactAceRef} />
         <div id="ace-radar-view" />
