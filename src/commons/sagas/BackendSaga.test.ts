@@ -1206,9 +1206,10 @@ describe('Test CREATE_COURSE action', () => {
     },
   ];
 
-  test('created successfully', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
+  test('created successfully', async () => {
+    const navigate = vi.fn();
+    await expectSaga(BackendSaga)
+      .withState({ ...mockStates, router: { ...mockStates.router, navigate } })
       .call(postCreateCourse, mockTokens, courseConfig)
       .call(getUser, mockTokens)
       .put(SessionActions.setUser(mockUser))
@@ -1235,6 +1236,7 @@ describe('Test CREATE_COURSE action', () => {
       ])
       .dispatch({ type: AcademyActions.createCourse.type, payload: courseConfig })
       .silentRun();
+    expect(navigate).toHaveBeenCalledWith(`/courses/${courseRegistration.courseId}`);
   });
 
   test('unsuccessful', () => {
