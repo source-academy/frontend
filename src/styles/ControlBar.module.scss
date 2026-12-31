@@ -1,0 +1,22 @@
+:global(.workspace) {
+  .control-bar {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+    margin-top: 0.5rem;
+    margin-bottom: 0.6rem;
+
+    @media screen and (max-width: 768px) {
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    @media screen and (min-width: 769px) {
+      .editing-workspace-buttons {
+        width: 10%;
+      }
+    }
+  }
+}
