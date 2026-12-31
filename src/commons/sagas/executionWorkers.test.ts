@@ -291,32 +291,39 @@ describe('a connection that fails', () => {
       localMinVersion: 2,
     });
 
-  /** Selects an evaluator whose workers cannot connect, and runs a program twice. */
-  async function runTwice(code: Parameters<typeof failure>[0]) {
+  /**
+   * Selects an evaluator whose workers cannot connect, and enters two REPL lines. Gives the number
+   * of workers made by each line too.
+   */
+  async function enterTwoLines(code: Parameters<typeof failure>[0]) {
     const app = await setUp();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     app.connection.next = () => Promise.reject(failure(code));
     app.store.dispatch(app.LanguageDirectoryActions.setSelectedEvaluator(otherEvaluator(app).id));
     await newWorker(app, 1);
+    const made: number[] = [];
     for (const line of ['x', 'y']) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const before = app.workers.length;
       app.replLine(line);
       await idle(app);
       await new Promise(resolve => setTimeout(resolve, 100));
+      made.push(app.workers.length - before);
     }
-    return app;
+    return { ...app, made };
   }
 
   test('for good is not tried again', async () => {
-    const app = await runTwice('CONDUCTOR_PROTOCOL_MISMATCH');
+    const app = await enterTwoLines('CONDUCTOR_PROTOCOL_MISMATCH');
 
-    expect(app.workers).toHaveLength(2);
+    expect(app.made).toEqual([0, 0]);
     expect(app.workers[1].terminated).toBe(true);
   });
 
   test('by a timeout is tried again', async () => {
-    const app = await runTwice('CONDUCTOR_HANDSHAKE_TIMEOUT');
+    const app = await enterTwoLines('CONDUCTOR_HANDSHAKE_TIMEOUT');
 
-    expect(app.workers.length).toBeGreaterThan(2);
+    expect(app.made).toEqual([1, 1]);
   });
 
   test('after the handshake releases the worker, and the next run takes another', async () => {

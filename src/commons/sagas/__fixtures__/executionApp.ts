@@ -62,6 +62,10 @@ export class FakeWorker {
       this.terminated = true;
     },
     lookupPlugin: (id: string) => {
+      // As a real conduit does, so that a test fails if plugins are looked up too late.
+      if (this.terminated) {
+        throw new Error('this conduit has been terminated');
+      }
       const plugin = this.plugins.get(id);
       if (!plugin) {
         throw new Error(`no plugin "${id}" in this worker`);
