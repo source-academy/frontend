@@ -14,8 +14,15 @@ const MIN_LINES = 20;
 export function parseDiff(diff) {
   const changed = new Map();
   let file;
+  // An added line that starts with "++ " looks like a file header inside a hunk
+  let inHeader = false;
   for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) {
+    if (line.startsWith('diff --git ')) {
+      inHeader = true;
+    } else if (line.startsWith('@@')) {
+      inHeader = false;
+    }
+    if (inHeader && line.startsWith('+++ ')) {
       file = line.startsWith('+++ b/') ? line.slice('+++ b/'.length) : undefined;
       continue;
     }
