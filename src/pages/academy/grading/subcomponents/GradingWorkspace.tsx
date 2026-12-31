@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import {
   changeSideContentHeight,
   resetSideContent,
@@ -319,7 +320,7 @@ function GradingWorkspace(props: Props) {
      * if that question exists
      */
     if (grading.answers[questionId] === undefined) {
-      navigate(`/courses/${courseId}/grading`);
+      navigate(coursePaths(courseId).grading());
     } else {
       checkWorkspaceReset(props);
     }
@@ -435,14 +436,12 @@ function GradingWorkspace(props: Props) {
 
   /** Pre-condition: Grading has been loaded */
   const controlBarProps: (q: number) => ControlBarProps = (questionId: number) => {
-    const listingPath = `/courses/${courseId}/grading`;
-    const gradingWorkspacePath = listingPath + `/${props.submissionId}`;
+    const paths = coursePaths(courseId);
     const questionProgress: [number, number] = [questionId + 1, grading!.answers.length];
 
-    const onClickPrevious = () =>
-      navigate(gradingWorkspacePath + `/${(questionId - 1).toString()}`);
-    const onClickNext = () => navigate(gradingWorkspacePath + `/${(questionId + 1).toString()}`);
-    const onClickReturn = () => navigate(listingPath);
+    const onClickPrevious = () => navigate(paths.grading(props.submissionId, questionId - 1));
+    const onClickNext = () => navigate(paths.grading(props.submissionId, questionId + 1));
+    const onClickReturn = () => navigate(paths.grading());
 
     const nextButton = (
       <ControlBarNextButton

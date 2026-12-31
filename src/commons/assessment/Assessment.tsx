@@ -19,6 +19,7 @@ import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import { canSaveAssessment } from 'src/features/assessments/AssessmentUtils';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
@@ -119,7 +120,7 @@ function Assessment() {
     (params.assessmentId && !params.assessmentId?.match(numberRegExp)) ||
     (params.questionId && !params.questionId?.match(numberRegExp))
   ) {
-    return <Navigate to={`/courses/${courseId}/${assessmentConfigToLoad.type}`} />;
+    return <Navigate to={coursePaths(courseId).assessment(assessmentConfigToLoad.type)} />;
   }
 
   const assessmentId: number | null = convertParamToInt(params.assessmentId);

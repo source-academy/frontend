@@ -1,6 +1,7 @@
 import { Dialog, DialogBody, HTMLSelect } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useNavigate } from 'react-router';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 
 import type { UserCourse } from '../application/types/SessionTypes';
 import { permissionsFor } from '../permissions/permissions';
@@ -22,7 +23,7 @@ function DropdownCourses({ isOpen, onClose, courses, courseId }: Props) {
   }));
 
   const onChangeHandler = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    navigate(`/courses/${e.currentTarget.value}`);
+    navigate(coursePaths(e.currentTarget.value).course);
     onClose();
   };
 

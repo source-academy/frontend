@@ -1,13 +1,14 @@
 import { Fragment } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import classes from 'src/styles/Leaderboard.module.scss';
 
 function LeaderboardDropdown() {
   const enableOverallLeaderboard = useAppSelector(store => store.session.enableOverallLeaderboard);
   const enableContestLeaderboard = useAppSelector(store => store.session.enableContestLeaderboard);
   const crid = useAppSelector(store => store.session.courseId);
-  const baseLink = `/courses/${crid}/leaderboard`;
+  const paths = coursePaths(crid);
 
   // Handle Navigation to other contest leaderboards
   const navigate = useNavigate();
@@ -25,12 +26,14 @@ function LeaderboardDropdown() {
 
   return (
     <select className={classes['dropdown']} onChange={handleChange} value={currentPath}>
-      {enableOverallLeaderboard && <option value={`${baseLink}/overall`}>Overall XP</option>}
+      {enableOverallLeaderboard && <option value={paths.overallLeaderboard}>Overall XP</option>}
       {enableContestLeaderboard &&
         publishedContests.map(({ title, contest_id: id }) => (
           <Fragment key={id}>
-            <option value={`${baseLink}/contests/${id}/score`}>{title} (Score)</option>
-            <option value={`${baseLink}/contests/${id}/popularvote`}>{title} (Popular Vote)</option>
+            <option value={paths.contestLeaderboard(id, 'score')}>{title} (Score)</option>
+            <option value={paths.contestLeaderboard(id, 'popularvote')}>
+              {title} (Popular Vote)
+            </option>
           </Fragment>
         ))}
     </select>

@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import type {
   ContestLeaderboardRow,
@@ -76,7 +77,7 @@ function ContestLeaderboard({
   const navigate = useNavigate();
   const handleLinkClick = (code: string, votingId: number) => {
     dispatch(LeaderboardActions.saveCode(code));
-    navigate(`/courses/${courseID}/contests/${votingId}/0`);
+    navigate(coursePaths(courseID).assessment('Contests', votingId, 0));
   };
 
   // Define column definitions for ag-Grid

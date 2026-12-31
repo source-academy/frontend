@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import type { ProgressStatus } from 'src/commons/assessment/AssessmentTypes';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { useGradingMutations } from 'src/features/grading/hooks/useGradingMutations';
 
@@ -84,7 +85,7 @@ function GradingActions({ submissionId, style, progress, filterMode }: Props) {
       {filterMode && (
         <Tooltip position={Position.TOP} content="Grade">
           <Link
-            to={`/courses/${courseId}/grading/${submissionId}`}
+            to={coursePaths(courseId).grading(submissionId)}
             aria-label="Grade"
             className={classNames(
               Classes.BUTTON,

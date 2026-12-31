@@ -1,5 +1,6 @@
 import { type MiddlewareFunction, redirect, replace, type RouteObject } from 'react-router';
 import { store } from 'src/commons/application/store';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import Constants from 'src/commons/utils/Constants';
 import { offersNoLanguage } from 'src/features/directory/courseLanguages';
 
@@ -107,7 +108,7 @@ export const getFullAcademyRouterConfig = ({
       throw redirect('/login');
     }
     if (courseId !== null && courseId !== undefined) {
-      throw redirect(`/courses/${courseId}`);
+      throw redirect(coursePaths(courseId!).course);
     }
     return null;
   }) satisfies MiddlewareFunction;
@@ -133,7 +134,7 @@ export const getFullAcademyRouterConfig = ({
           middleware: [
             homePageRedirect,
             () => {
-              throw replace(`/courses/${courseId}`);
+              throw replace(coursePaths(courseId!).course);
             },
           ],
         },
@@ -168,7 +169,7 @@ export const getFullAcademyRouterConfig = ({
               lazy: () => import('./_chatbot/_layout'),
               children: [
                 {
-                  path: 'courses/:courseId',
+                  path: coursePaths(':courseId').course,
                   lazy: () => import('./courses/[course-id]/_layout'),
                   children: academyRoutes,
                 },
