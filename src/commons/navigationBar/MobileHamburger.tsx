@@ -3,6 +3,7 @@ import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import classes from 'src/styles/NavigationBar.module.scss';
 
 import Constants from '../utils/Constants';
@@ -30,7 +31,13 @@ function MobileHamburger({ navlinks }: Props) {
       )}
       <NavLink
         className={classes['NavigationBar__link']}
-        to={Constants.playgroundOnly ? '/' : courseId == null ? '/welcome' : `/courses/${courseId}`}
+        to={
+          Constants.playgroundOnly
+            ? '/'
+            : courseId == null
+              ? '/welcome'
+              : coursePaths(courseId).course
+        }
       >
         <NavbarHeading>
           <Button

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 
 import type { Assessment } from '../assessment/AssessmentTypes';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
-import { assessmentTypeLink } from '../utils/ParamParseHelper';
 
 type Props = {
   assessment: Assessment;
@@ -21,9 +21,7 @@ function AchievementCommentCard({ assessment, showToQuestion }: Props) {
         return;
       }
 
-      const listingPath = `/courses/${courseId}/${assessmentTypeLink(assessment?.type)}`;
-      const assessmentWorkspacePath = listingPath + `/${assessment?.id.toString()}`;
-      navigate(assessmentWorkspacePath + `/${questionId}`);
+      navigate(coursePaths(courseId).assessment(assessment?.type, assessment?.id, questionId));
     },
     [assessment?.id, assessment?.type, courseId, navigate],
   );

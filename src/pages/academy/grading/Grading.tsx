@@ -6,6 +6,7 @@ import GradingText from 'src/commons/grading/GradingText';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { getAllGradingOverviews } from 'src/commons/sagas/RequestsSaga';
 import SimpleDropdown from 'src/commons/ui/SimpleDropdown';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
@@ -118,7 +119,7 @@ function Grading() {
     (params.submissionId && !params.submissionId?.match(numberRegExp)) ||
     (params.questionId && !params.questionId?.match(numberRegExp))
   ) {
-    return <Navigate to={`/courses/${courseId}/grading`} />;
+    return <Navigate to={coursePaths(courseId).grading()} />;
   }
 
   const submissionId: number | null = convertParamToInt(params.submissionId);

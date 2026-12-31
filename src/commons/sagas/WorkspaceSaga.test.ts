@@ -1989,6 +1989,8 @@ describe('WATCH_SAVING_STATUS', () => {
       ...base,
       session: {
         ...base.session,
+        // May save whatever the close date is
+        role: Role.Staff,
         assessmentOverviews: [{ id: assessmentId, type: 'Missions', isAutosaveEnabled: true }],
       },
     };

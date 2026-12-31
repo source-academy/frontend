@@ -1,6 +1,7 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
 import { all, call, fork, put, select, take } from 'redux-saga/effects';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { permissionsFor } from 'src/commons/permissions/permissions';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
@@ -552,12 +553,9 @@ function* sendGradeAndContinue(action: ReturnType<typeof actions.submitGradingAn
    * SUBMIT_GRADING_AND_CONTINUE Redux action is currently only
    * used in the Grading Workspace
    *
-   * If the questionId is out of bounds, the componentDidUpdate callback of
-   * GradingWorkspace will cause a redirect back to '/academy/grading'
+   * If the questionId is out of bounds, GradingWorkspace redirects back to the grading overview
    */
-  yield routerNavigate(
-    `/courses/${courseId}/grading/${submissionId}/${(currentQuestion || 0) + 1}`,
-  );
+  yield routerNavigate(coursePaths(courseId).grading(submissionId, (currentQuestion || 0) + 1));
 }
 
 const newBackendSagaTwo = combineSagaHandlers({
@@ -778,7 +776,7 @@ const newBackendSagaTwo = combineSagaHandlers({
     }
 
     yield call(showSuccessMessage, 'Successfully created your new course!');
-    yield routerNavigate(`/courses/${courseRegistration.courseId}`);
+    yield routerNavigate(coursePaths(courseRegistration.courseId).course);
   },
   [AcademyActions.addNewUsersToCourse.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();

@@ -8,6 +8,7 @@ import type { User } from 'src/commons/application/types/SessionTypes';
 import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 import {
   FormContainer,
   FormField,
@@ -87,7 +88,7 @@ function TeamFormationForm() {
   };
 
   const backToTeamDashboard = () => {
-    navigate(`/courses/${courseId}/teamformation`);
+    navigate(coursePaths(courseId).teamFormation);
   };
 
   const handleAssessmentChange = (assessment: AssessmentOverview | undefined) => {
@@ -117,7 +118,7 @@ function TeamFormationForm() {
     } else {
       dispatch(SessionActions.createTeam(selectedAssessment, teams));
     }
-    navigate(`/courses/${courseId}/teamformation`);
+    navigate(coursePaths(courseId).teamFormation);
   };
 
   return (

@@ -3,11 +3,11 @@ import { type IconName, IconNames } from '@blueprintjs/icons';
 import { NavLink } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
 
 import SessionActions from '../application/actions/SessionActions';
 import { filterNotificationsByAssessment } from '../notifications/NotificationBadgeHelper';
 import Constants from '../utils/Constants';
-import { assessmentTypeLink } from '../utils/ParamParseHelper';
 import { type AssessmentOverview, AssessmentStatuses } from './AssessmentTypes';
 
 type Props = {
@@ -21,9 +21,7 @@ function AssessmentInteractButton({ overview }: Props) {
 
   return (
     <NavLink
-      to={`/courses/${courseId}/${assessmentTypeLink(overview.type)}/${overview.id.toString()}/${
-        Constants.defaultQuestionId
-      }`}
+      to={coursePaths(courseId).assessment(overview.type, overview.id, Constants.defaultQuestionId)}
     >
       <Button
         icon={icon}
