@@ -15,7 +15,6 @@ vi.mock('../utils/DialogHelper', async importOriginal => ({
 // Each test loads the application anew, which on a cold start takes longer than the default.
 vi.setConfig({ testTimeout: 30_000 });
 
-/** One worker, as far as the frontend can tell. */
 class FakeWorker {
   program?: string;
   files: Record<string, string> = {};
@@ -114,7 +113,6 @@ async function setUp() {
 
   const workspace = (location: 'playground' | 'assessment' | 'grading' = 'playground') =>
     store.getState().workspaces[location];
-  /** The REPL, one short string per entry. */
   const repl = (location?: 'playground' | 'assessment') =>
     workspace(location).output.map((entry: any) =>
       entry.type === 'errors'
@@ -129,7 +127,6 @@ async function setUp() {
             : entry.consoleLogs.join('|'),
     );
 
-  /** Presses Run and gives the worker that received the program. */
   const run = async (code: string, location: 'playground' | 'assessment' = 'playground') => {
     const before = workers.filter(w => w.program !== undefined);
     store.dispatch(WorkspaceActions.updateEditorValue(location, 0, code));
