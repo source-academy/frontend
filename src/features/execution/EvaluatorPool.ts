@@ -165,7 +165,6 @@ export class EvaluatorPool {
   }
 }
 
-/** What a session needs of a claimed worker. */
 export function toSessionWorker(worker: PreparedWorker): EvaluatorWorker {
   return {
     hostPlugin: worker.hostPlugin,

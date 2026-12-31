@@ -13,7 +13,6 @@ import type EditorCommandsPlugin from '../conductor/EditorCommandsPlugin';
 import type TypeWarningsPlugin from '../conductor/TypeWarningsPlugin';
 import { loadPlugin, type PluginUrlResolver } from './loadPlugin';
 
-/** A worker running one evaluator, with what the host holds for it. */
 export type PreparedWorker = {
   path: string;
   evaluatorUrl: string;
