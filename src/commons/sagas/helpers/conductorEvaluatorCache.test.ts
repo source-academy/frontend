@@ -147,8 +147,9 @@ describe('conductorEvaluatorCache', () => {
     const first = mockCreateConductorOnce();
 
     await runSaga(env, preloadConductorEvaluatorSaga, '/evaluator.mjs').toPromise();
-    await runSaga(env, getPreparedConductorSaga, { consume: true }).toPromise();
+    const firstRun = await runSaga(env, getPreparedConductorSaga, { consume: true }).toPromise();
     expect(first.conduit.terminate).not.toHaveBeenCalled(); // still the active, displayed conductor
+    firstRun.endUse();
 
     mockCreateConductorOnce();
     await runSaga(env, getPreparedConductorSaga, { consume: true }).toPromise();
@@ -161,6 +162,22 @@ describe('conductorEvaluatorCache', () => {
     const third = mockCreateConductorOnce();
     const thirdRun = await runSaga(env, getPreparedConductorSaga, { consume: true }).toPromise();
     expect(thirdRun.conduit).toBe(third.conduit);
+  });
+
+  test('a superseded conductor is kept while its REPL session holds it', async () => {
+    const env = makeEnv(() => 'lang-held');
+    const first = mockCreateConductorOnce();
+    await runSaga(env, preloadConductorEvaluatorSaga, '/evaluator.mjs').toPromise();
+    const firstRun = await runSaga(env, getPreparedConductorSaga, { consume: true }).toPromise();
+
+    mockCreateConductorOnce();
+    await runSaga(env, getPreparedConductorSaga, { consume: true }).toPromise();
+    expect(first.conduit.terminate).not.toHaveBeenCalled();
+
+    firstRun.endUse();
+    mockCreateConductorOnce();
+    await runSaga(env, getPreparedConductorSaga, { consume: true }).toPromise();
+    expect(first.conduit.terminate).toHaveBeenCalled();
   });
 
   test('switching language ids tears down every conductor from the old session', async () => {
