@@ -43,8 +43,9 @@ type PreparedConductor = {
   typeWarningsPlugins: TypeWarningsPlugin[];
   setFiles: (files: Record<string, string>) => void;
   // Allocation transfers the live conduit to a REPL session. It may keep executing chunks,
-  // but must never be allocated again. Tabs can outlive that session until this resource is released.
-  lifecycle: 'prepared' | 'allocated' | 'released';
+  // but must never be allocated again, nor released while the session lasts. Tabs can outlive the session,
+  // so an ended one is kept until nothing of it is shown.
+  lifecycle: 'prepared' | 'allocated' | 'ended' | 'released';
 };
 
 type GetPreparedConductorOptions = {
@@ -416,16 +417,17 @@ export function* preloadConductorEvaluatorSaga(
 }
 
 /**
- * Releases consumed conductors that no longer contribute anything to `session`: not the displayed one, and no longer
+ * Releases conductors of ended sessions that no longer contribute anything to `session`: not the displayed one, and no longer
  * the current owner of any tab they forwarded (a newer same-path instance, e.g. the post-Run warm spare, took over).
  * Without this, running the same evaluator many times in a row would accumulate dead conductors and their unrevoked
  * evaluator blob URLs until the session ends, since `session.conductors` otherwise shrinks only then. A not-yet-
- * consumed conductor is never pruned: it is still a candidate for reuse (see `ensurePreparedConductorSaga`).
+ * consumed conductor is never pruned: it is still a candidate for reuse (see `ensurePreparedConductorSaga`). Nor is
+ * one that a REPL session still holds, which may be that of another workspace.
  */
 function pruneConsumedConductors(session: ConductorSession): void {
   for (let i = session.conductors.length - 1; i >= 0; i--) {
     const conductor = session.conductors[i];
-    if (conductor === session.activeConductor || conductor.lifecycle !== 'allocated') {
+    if (conductor === session.activeConductor || conductor.lifecycle !== 'ended') {
       continue;
     }
     if (conductor.tabService.hasForwardedTabs()) {
@@ -446,6 +448,8 @@ function pruneConsumedConductors(session: ConductorSession): void {
 export function* getPreparedConductorSaga(options?: GetPreparedConductorOptions): SagaIterator<{
   hostPlugin: BrowserHostPlugin;
   conduit: IConduit;
+  /** To call once a consumed conductor's REPL session is over, so that it can be released. */
+  endUse: () => void;
 }> {
   const session: ConductorSession = yield call(ensureConductorSessionSaga);
   const path = session.currentEvaluatorPath;
@@ -476,5 +480,10 @@ export function* getPreparedConductorSaga(options?: GetPreparedConductorOptions)
   return {
     hostPlugin: prepared.hostPlugin,
     conduit: prepared.conduit,
+    endUse: () => {
+      if (prepared.lifecycle === 'allocated') {
+        prepared.lifecycle = 'ended';
+      }
+    },
   };
 }
