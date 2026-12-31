@@ -29,6 +29,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          # The changed-lines check diffs a pull request's merge commit against its first parent
+          fetch-depth: 2
       # Has to be run before actions/setup-node.
       # See: https://github.com/actions/setup-node/issues/480
       - name: Enable corepack for Yarn
@@ -51,6 +54,10 @@ jobs:
             ${{ runner.os }}-eslint-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('yarn.lock', 'eslint.config.js') }}-
       - name: Run command
         run: yarn run ${{ matrix.commands }}
+      - name: Check test coverage of changed lines
+        # Also when the total thresholds fail, to show which lines are untested
+        if: ${{ !cancelled() && matrix.commands == 'test-coveralls' && github.event_name == 'pull_request' }}
+        run: node scripts/changed-lines-coverage.mjs HEAD^1
       - name: Coveralls - Upload test coverage report
         if: matrix.commands == 'test-coveralls'
         uses: coverallsapp/github-action@v2
