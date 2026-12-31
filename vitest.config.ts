@@ -27,8 +27,8 @@ export default defineConfig({
         autoUpdate: (percent, previous) =>
           Math.max(previous ?? 0, Math.floor(percent * 10 - 1) / 10),
         lines: 61.6,
-        statements: 61.6,
-        functions: 58.5,
+        statements: 61.7,
+        functions: 58.6,
         branches: 52.5,
       },
     },

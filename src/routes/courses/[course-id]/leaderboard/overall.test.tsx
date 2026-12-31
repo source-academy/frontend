@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
-import { observeGrid } from '../../../../commons/utils/__fixtures__/gridObserver';
+import { observeDatasource } from '../../../../commons/utils/__fixtures__/gridObserver';
 import { renderAt } from '../../../../commons/utils/__fixtures__/renderAt';
 import LeaderboardActions from '../../../../features/leaderboard/LeaderboardActions';
 import { Component as OverallLeaderboard } from './overall';
@@ -13,7 +13,7 @@ test('asks for the page of the table that is shown', async () => {
   const { store } = renderAt(<OverallLeaderboard />, {
     state: { session: { courseId: 7 }, leaderboard: { paginatedUserXp: { rows: [] } } },
   });
-  const { datasource } = observeGrid.mock.calls.at(-1)![0];
+  const [datasource] = observeDatasource.mock.calls.at(-1)!;
   await datasource!.getRows({ startRow: 25, endRow: 50 } as any);
 
   expect(store.getActions()).toEqual(
