@@ -42,6 +42,7 @@ const SessionActions = createActions('session', {
   fetchTeamFormationOverviews: (filterToGroup = true) => filterToGroup,
   fetchStudents: () => ({}),
   login: (providerId: string) => providerId,
+  loginGoogle: () => ({}),
   logoutGoogle: () => ({}),
   loginGitHub: () => ({}),
   logoutGitHub: () => ({}),
@@ -54,6 +55,8 @@ const SessionActions = createActions('session', {
   setAdminPanelCourseRegistrations: (courseRegistrations: AdminPanelCourseRegistration[]) =>
     courseRegistrations,
   setGoogleUser: (user?: string) => user,
+  setGoogleAccessToken: (accessToken?: string) => accessToken,
+  removeGoogleUserAndAccessToken: () => ({}),
   setGitHubOctokitObject: (authToken?: string) => generateOctokitInstance(authToken || ''),
   setGitHubAccessToken: (authToken?: string) => authToken,
   removeGitHubOctokitObjectAndAccessToken: () => ({}),

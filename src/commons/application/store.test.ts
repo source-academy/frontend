@@ -16,6 +16,7 @@ const mockChangedStoredState: SavedState = {
     name: 'Jeff',
     userId: 1,
     githubAccessToken: 'githubAccessToken',
+    googleAccessToken: 'googleAccessToken',
   },
   playgroundIsFolderModeEnabled: true,
   playgroundActiveEditorTabIndex: {
@@ -47,6 +48,7 @@ const mockChangedState: OverallState = {
     name: 'Jeff',
     userId: 1,
     githubAccessToken: 'githubAccessToken',
+    googleAccessToken: 'googleAccessToken',
   },
   workspaces: {
     ...defaultState.workspaces,

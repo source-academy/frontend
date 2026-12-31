@@ -29,6 +29,13 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
     .addCase(SessionActions.setGoogleUser, (state, action) => {
       state.googleUser = action.payload;
     })
+    .addCase(SessionActions.setGoogleAccessToken, (state, action) => {
+      state.googleAccessToken = action.payload;
+    })
+    .addCase(SessionActions.removeGoogleUserAndAccessToken, state => {
+      state.googleUser = undefined;
+      state.googleAccessToken = undefined;
+    })
     .addCase(SessionActions.setTokens, (state, action) => {
       return { ...state, ...action.payload };
     })

@@ -1,12 +1,14 @@
-/// <reference types="gapi.auth2" />
+/// <reference types="gapi" />
 import { expectSaga } from 'redux-saga-test-plan';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import PlaygroundActions from 'src/features/playground/PlaygroundActions';
-import { assert, beforeAll, describe, expect, test, vi } from 'vitest';
+import { assert, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { actions } from '../utils/ActionsHelper';
 import { recordLegacyUsage } from '../utils/legacyUsage';
+import { BRIEF_NOTIFICATION_TIMEOUT_MS } from '../utils/notifications/notificationConstants';
+import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import PersistenceSaga from './PersistenceSaga';
 
 // mock away the store - the store can't be created in a test, it leads to
@@ -24,28 +26,41 @@ const FILE_DATA = '// Hello world';
 const LANGUAGE = 'source3';
 const EVALUATOR = 'source3Js';
 
+// What the fake Google client holds, and what the fake token client was configured with
+let currentToken: { access_token: string } | null = { access_token: 'token' };
+let tokenClientConfig: google.accounts.oauth2.TokenClientConfig;
+const requestAccessToken = vi.fn();
+let driveGranted = true;
+
+beforeEach(() => {
+  currentToken = { access_token: 'token' };
+  requestAccessToken.mockReset();
+  driveGranted = true;
+});
+
 beforeAll(() => {
-  const authInstance: gapi.auth2.GoogleAuth = {
-    signOut: () => {},
-    isSignedIn: {
-      get: () => true,
-      listen: () => {},
-    },
-    currentUser: {
-      listen: () => {},
-      get: () => ({
-        isSignedIn: () => true,
-        getBasicProfile: () => ({
-          getEmail: () => USER_EMAIL,
-        }),
-      }),
+  // Google Identity Services, which is loaded from a script tag in the real app
+  window.google = {
+    accounts: {
+      oauth2: {
+        initTokenClient: (config: google.accounts.oauth2.TokenClientConfig) => {
+          tokenClientConfig = config;
+          return { requestAccessToken: () => requestAccessToken() };
+        },
+        hasGrantedAllScopes: () => driveGranted,
+      },
     },
   } as any;
 
   window.gapi = {
     client: {
-      request: () => {},
+      // a valid token: the userinfo request used to validate it returns the user's email
+      request: () => Promise.resolve({ result: { email: USER_EMAIL } }),
       init: () => Promise.resolve(),
+      getToken: () => currentToken,
+      setToken: (token: { access_token: string } | null) => {
+        currentToken = token;
+      },
       drive: {
         files: {
           get: () => {},
@@ -54,17 +69,182 @@ beforeAll(() => {
     },
     load: (apiName: string, callbackOrConfig: gapi.CallbackOrConfig) =>
       typeof callbackOrConfig === 'function' ? callbackOrConfig() : callbackOrConfig.callback(),
-    auth2: {
-      getAuthInstance: () => authInstance,
-    },
   } as any;
 });
 
-test('LOGOUT_GOOGLE causes logout', async () => {
-  const signOut = vi.spyOn(window.gapi.auth2.getAuthInstance(), 'signOut');
+test('LOGOUT_GOOGLE clears the persistence file, the token and the user', async () => {
+  const setToken = vi.spyOn(window.gapi.client, 'setToken');
 
-  await expectSaga(PersistenceSaga).dispatch(actions.logoutGoogle()).silentRun();
-  expect(signOut).toBeCalled();
+  await expectSaga(PersistenceSaga)
+    .put(actions.playgroundUpdatePersistenceFile(undefined))
+    .put(actions.removeGoogleUserAndAccessToken())
+    .dispatch(actions.logoutGoogle())
+    .silentRun();
+  expect(setToken).toBeCalledWith(null);
+});
+
+describe('LOGIN_GOOGLE', () => {
+  const withoutNotifications = {
+    call(effect: { fn: unknown }, next: () => unknown) {
+      return effect.fn === showWarningMessage ? undefined : next();
+    },
+  };
+  const warning = (message: string) => [showWarningMessage, message, BRIEF_NOTIFICATION_TIMEOUT_MS];
+  const loggedInAs = (token: string) => {
+    currentToken = { access_token: token };
+    tokenClientConfig.callback({ access_token: token } as google.accounts.oauth2.TokenResponse);
+  };
+
+  test('stores the user when the token is accepted', async () => {
+    currentToken = null;
+    requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('new'), 0));
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .put(actions.setGoogleUser(USER_EMAIL))
+      .put(actions.setGoogleAccessToken('new'))
+      .dispatch(actions.loginGoogle())
+      .silentRun(100);
+  });
+
+  test('warns, and does not wait for ever, when the popup is closed', async () => {
+    currentToken = null;
+    requestAccessToken.mockImplementation(() =>
+      setTimeout(
+        () =>
+          tokenClientConfig.error_callback?.({
+            type: 'popup_closed',
+          } as google.accounts.oauth2.ClientConfigError),
+        0,
+      ),
+    );
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .call(...(warning('Could not log in to Google.') as [any, ...any[]]))
+      .dispatch(actions.loginGoogle())
+      .silentRun(100);
+  });
+
+  test('warns and discards the token when Google does not accept it', async () => {
+    currentToken = null;
+    requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('bad'), 0));
+    const request = vi
+      .spyOn(window.gapi.client, 'request')
+      .mockImplementation(() => Promise.reject(new Error('401')) as any);
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .put(actions.removeGoogleUserAndAccessToken())
+      .call(...(warning('Could not log in to Google.') as [any, ...any[]]))
+      .not.put(actions.setGoogleUser(USER_EMAIL))
+      .dispatch(actions.loginGoogle())
+      .silentRun(100);
+    request.mockRestore();
+  });
+
+  test('warns, and discards the token, when Drive access was not granted', async () => {
+    currentToken = null;
+    driveGranted = false;
+    requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('new'), 0));
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .call(
+        ...([
+          showWarningMessage,
+          'Could not log in to Google: access to Google Drive is needed to open and save files.',
+          BRIEF_NOTIFICATION_TIMEOUT_MS,
+        ] as [any, ...any[]]),
+      )
+      .not.put(actions.setGoogleUser(USER_EMAIL))
+      .dispatch(actions.loginGoogle())
+      .silentRun(100);
+    expect(currentToken).toBeNull();
+  });
+
+  test('a popup that completes after LOGOUT_GOOGLE does not log the user back in', async () => {
+    currentToken = null;
+    requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('late'), 40));
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .not.put(actions.setGoogleUser(USER_EMAIL))
+      .not.put(actions.setGoogleAccessToken('late'))
+      .not.call(...(warning('Could not log in to Google.') as [any, ...any[]]))
+      .dispatch(actions.loginGoogle())
+      .delay(10)
+      .dispatch(actions.logoutGoogle())
+      .silentRun(150);
+    expect(currentToken).toBeNull();
+  });
+
+  test('callers that ask while a request is out share it', async () => {
+    currentToken = null;
+    requestAccessToken.mockImplementation(() => setTimeout(() => loggedInAs('new'), 30));
+    await expectSaga(PersistenceSaga)
+      .provide(withoutNotifications)
+      .put(actions.setGoogleUser(USER_EMAIL))
+      .dispatch(actions.loginGoogle())
+      .delay(5)
+      .dispatch(actions.loginGoogle())
+      .silentRun(150);
+    expect(requestAccessToken).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PERSISTENCE_INITIALISE', () => {
+  test('validates the stored token every time, also when the client already holds one', async () => {
+    const request = vi.spyOn(window.gapi.client, 'request');
+    await expectSaga(PersistenceSaga)
+      .withState({ session: { googleAccessToken: 'token' } })
+      .put(actions.setGoogleUser(USER_EMAIL))
+      .dispatch(actions.persistenceInitialise())
+      .silentRun(100);
+    expect(request).toHaveBeenCalled();
+    request.mockRestore();
+  });
+
+  test('a profile that arrives after LOGOUT_GOOGLE does not restore the user', async () => {
+    currentToken = null;
+    let answer!: (response: unknown) => void;
+    const request = vi.spyOn(window.gapi.client, 'request').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          answer = resolve;
+        }) as any,
+    );
+    setTimeout(() => answer({ result: { email: USER_EMAIL } }), 60);
+    await expectSaga(PersistenceSaga)
+      .withState({ session: { googleAccessToken: 'stored' } })
+      .not.put(actions.setGoogleUser(USER_EMAIL))
+      .not.put(actions.setGoogleAccessToken('stored'))
+      .dispatch(actions.persistenceInitialise())
+      .delay(20)
+      .dispatch(actions.logoutGoogle())
+      .silentRun(150);
+    expect(currentToken).toBeNull();
+    request.mockRestore();
+  });
+});
+
+describe('PERSISTENCE_OPEN_PICKER with a stored token', () => {
+  test('does not wait for a slow profile before asking for a new token', async () => {
+    const request = vi
+      .spyOn(window.gapi.client, 'request')
+      .mockImplementation(() => new Promise(() => {}) as any);
+    let pickerOpened = false;
+    await expectSaga(PersistenceSaga)
+      .provide({
+        call(effect, next) {
+          if (effect.fn.name === 'pickFile') {
+            pickerOpened = true;
+            return { picked: false };
+          }
+          return next();
+        },
+      })
+      .dispatch(actions.persistenceOpenPicker())
+      .silentRun(2500);
+    expect(pickerOpened).toBe(true);
+    expect(requestAccessToken).not.toHaveBeenCalled();
+    request.mockRestore();
+  });
 });
 
 describe('PERSISTENCE_OPEN_PICKER', () => {
