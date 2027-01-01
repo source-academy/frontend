@@ -1,6 +1,15 @@
 import { apiClient, coursePath } from 'src/commons/api/apiClient';
+import type { QuestionType } from 'src/commons/assessment/AssessmentTypes';
+import { castLibrary } from 'src/commons/utils/CastBackend';
 
-import type { GradingOverview, GradingOverviews, GradingOverviewsParams } from './GradingTypes';
+import type {
+  GradingAnswer,
+  GradingOverview,
+  GradingOverviews,
+  GradingOverviewsParams,
+  GradingQuery,
+  GradingQuestion,
+} from './GradingTypes';
 import { backendParamsToProgressStatus } from './GradingUtils';
 
 export const generateComments = async (answerId: number) =>
@@ -85,3 +94,67 @@ export const publishGrading = async (submissionId: number) =>
 
 export const unpublishGrading = async (submissionId: number) =>
   apiClient.postForStatus(coursePath(`admin/grading/${submissionId}/unpublish_grades`));
+
+export async function getGrading(submissionId: number): Promise<GradingQuery> {
+  const gradingResult = await apiClient.get<any>(coursePath(`admin/grading/${submissionId}`));
+  const grading: GradingAnswer = gradingResult.answers.map((gradingQuestion: any) => {
+    const { id, student, question, grade, team } = gradingQuestion;
+    const result = {
+      id,
+      question: {
+        answer: question.answer,
+        lastModifiedAt: question.lastModifiedAt,
+        autogradingResults: question.autogradingResults || [],
+        choices: question.choices,
+        content: question.content,
+        id: question.id,
+        library: castLibrary(question.library),
+        // what the test cases run under; null for a question saved before the backend had it
+        frontendGradingLibrary: question.frontendGradingLibrary
+          ? castLibrary(question.frontendGradingLibrary)
+          : undefined,
+        solution: gradingQuestion.solution || question.solution || null,
+        solutionTemplate: question.solutionTemplate,
+        prepend: question.prepend || '',
+        postpend: question.postpend || '',
+        testcases: question.testcases || [],
+        type: question.type as QuestionType,
+        maxXp: question.maxXp,
+      },
+      student,
+      team,
+      grade: {
+        xp: grade.xp,
+        xpAdjustment: grade.xpAdjustment,
+        comments: grade.comments,
+      },
+      ai_comments: gradingQuestion.ai_comments?.response?.split('|||') || [],
+      prompts: gradingQuestion.prompts,
+    } as GradingQuestion;
+
+    if (gradingQuestion.grade.grader !== null) {
+      result.grade.grader = gradingQuestion.grade.grader;
+      result.grade.gradedAt = gradingQuestion.grade.gradedAt;
+    }
+    return result;
+  });
+
+  return {
+    enable_llm_grading: gradingResult.enable_llm_grading,
+    answers: grading,
+    assessment: gradingResult.assessment,
+  };
+}
+
+export const postGrading = async (
+  submissionId: number,
+  questionId: number,
+  xpAdjustment: number,
+  comments?: string,
+) =>
+  apiClient.postForStatus(coursePath(`admin/grading/${submissionId}/${questionId}`), {
+    grading: { xpAdjustment, comments },
+  });
+
+export const postReautogradeAnswer = async (submissionId: number, questionId: number) =>
+  apiClient.postForStatus(coursePath(`admin/grading/${submissionId}/${questionId}/autograde`));
