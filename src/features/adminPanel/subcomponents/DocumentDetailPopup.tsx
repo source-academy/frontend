@@ -15,8 +15,8 @@ import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { useState } from 'react';
 
-import type { Tokens } from '../../../commons/application/types/SessionTypes';
-import { savePixelbotDocuments } from '../../../commons/sagas/RequestsSaga';
+import { showApiError } from '../../../commons/api/showApiError';
+import { savePixelbotDocuments } from '../api';
 import classes from './DocumentDirectory.module.css';
 import type { PixelbotCategory, PixelbotDocument } from './PixelbotDocumentsTypes';
 import { type DocumentDraft, isDraftComplete } from './PixelbotDocumentsTypes';
@@ -102,20 +102,12 @@ export function DocumentFields({
 type Props = {
   document: PixelbotDocument;
   categories: PixelbotCategory[];
-  tokens: Tokens;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
   onDeleteRequested: () => void;
 };
 
-function DocumentDetailPopup({
-  document,
-  categories,
-  tokens,
-  onClose,
-  onSaved,
-  onDeleteRequested,
-}: Props) {
+function DocumentDetailPopup({ document, categories, onClose, onSaved, onDeleteRequested }: Props) {
   const [draft, setDraft] = useState<DocumentDraft>({
     title: document.title,
     description: document.description,
@@ -127,10 +119,9 @@ function DocumentDetailPopup({
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const result = await savePixelbotDocuments(
-        [{ ...draft, id: document.id, categoryId: draft.categoryId! }],
-        tokens,
-      );
+      const result = await savePixelbotDocuments([
+        { ...draft, id: document.id, categoryId: draft.categoryId! },
+      ]).catch(showApiError);
       if (result) {
         await onSaved();
         onClose();
