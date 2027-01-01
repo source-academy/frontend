@@ -1,23 +1,23 @@
 import { call, put } from 'redux-saga/effects';
-import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
+import { showApiError } from 'src/commons/api/showApiError';
+import { combineSagaHandlers } from 'src/commons/redux/utils';
+import { actions } from 'src/commons/utils/ActionsHelper';
 
-import type { Tokens } from '../application/types/SessionTypes';
-import { combineSagaHandlers } from '../redux/utils';
-import { actions } from '../utils/ActionsHelper';
-import { selectTokens } from './BackendSaga';
 import {
   getAllContests,
   getContestPopularVoteLeaderboard,
   getContestScoreLeaderboard,
   getOverallLeaderboardXP,
-} from './RequestsSaga';
+} from './api';
+import LeaderboardActions from './LeaderboardActions';
 
 const LeaderboardSaga = combineSagaHandlers({
   [LeaderboardActions.getOverallLeaderboardXP.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { page, pageSize } = action.payload;
 
-    const paginatedUsersXp = yield call(getOverallLeaderboardXP, page, pageSize, tokens);
+    const paginatedUsersXp = yield call(() =>
+      getOverallLeaderboardXP(page, pageSize).catch(showApiError),
+    );
 
     if (paginatedUsersXp) {
       yield put(actions.saveOverallLeaderboardXP(paginatedUsersXp));
@@ -25,14 +25,10 @@ const LeaderboardSaga = combineSagaHandlers({
   },
 
   [LeaderboardActions.getAllContestScores.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { assessmentId, visibleEntries } = action.payload;
 
-    const contestScores = yield call(
-      getContestScoreLeaderboard,
-      assessmentId,
-      visibleEntries,
-      tokens,
+    const contestScores = yield call(() =>
+      getContestScoreLeaderboard(assessmentId, visibleEntries).catch(showApiError),
     );
 
     if (contestScores) {
@@ -41,14 +37,10 @@ const LeaderboardSaga = combineSagaHandlers({
   },
 
   [LeaderboardActions.getAllContestPopularVotes.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { assessmentId, visibleEntries } = action.payload;
 
-    const contestPopularVotes = yield call(
-      getContestPopularVoteLeaderboard,
-      assessmentId,
-      visibleEntries,
-      tokens,
+    const contestPopularVotes = yield call(() =>
+      getContestPopularVoteLeaderboard(assessmentId, visibleEntries).catch(showApiError),
     );
     if (contestPopularVotes) {
       yield put(actions.saveAllContestPopularVotes(contestPopularVotes));
@@ -56,9 +48,7 @@ const LeaderboardSaga = combineSagaHandlers({
   },
 
   [LeaderboardActions.getContests.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const contests = yield call(getAllContests, tokens);
+    const contests = yield call(() => getAllContests().catch(showApiError));
 
     if (contests) {
       yield put(actions.saveContests(contests));

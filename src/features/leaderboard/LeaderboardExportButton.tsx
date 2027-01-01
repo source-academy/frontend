@@ -1,15 +1,16 @@
+import { showApiError } from 'src/commons/api/showApiError';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
-import { useSession } from 'src/commons/hooks/useSession';
-import {
-  getAllOverallLeaderboardXP,
-  getContestPopularVoteLeaderboard,
-  getContestScoreLeaderboard,
-} from 'src/commons/sagas/RequestsSaga';
 import type {
   ContestLeaderboardRow,
   LeaderboardRow,
 } from 'src/features/leaderboard/LeaderboardTypes';
 import classes from 'src/styles/Leaderboard.module.scss';
+
+import {
+  getAllOverallLeaderboardXP,
+  getContestPopularVoteLeaderboard,
+  getContestScoreLeaderboard,
+} from './api';
 
 type Props = {
   type: string;
@@ -18,31 +19,20 @@ type Props = {
 };
 
 function LeaderboardExportButton({ type, contest, contestID }: Props) {
-  const { accessToken, refreshToken } = useSession();
   const { canExportLeaderboard } = usePermissions();
 
   const onExportClick = async () => {
-    const tokens = { accessToken: accessToken!, refreshToken: refreshToken! };
-
-    if (type === 'overall') {
-      const resp = await getAllOverallLeaderboardXP(tokens);
-      if (resp) {
-        exportCSV(resp);
-      }
-    } else if (type === 'score') {
-      const resp = await getContestScoreLeaderboard(contestID!, Number.MAX_SAFE_INTEGER, tokens);
-      if (resp) {
-        exportCSV(resp);
-      }
-    } else if (type === 'popularvote') {
-      const resp = await getContestPopularVoteLeaderboard(
-        contestID!,
-        Number.MAX_SAFE_INTEGER,
-        tokens,
-      );
-      if (resp) {
-        exportCSV(resp);
-      }
+    const request =
+      type === 'overall'
+        ? getAllOverallLeaderboardXP()
+        : type === 'score'
+          ? getContestScoreLeaderboard(contestID!, Number.MAX_SAFE_INTEGER)
+          : type === 'popularvote'
+            ? getContestPopularVoteLeaderboard(contestID!, Number.MAX_SAFE_INTEGER)
+            : null;
+    const rows = await request?.catch(showApiError);
+    if (rows) {
+      exportCSV(rows);
     }
   };
 
