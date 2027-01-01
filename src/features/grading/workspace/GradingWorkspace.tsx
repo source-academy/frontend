@@ -13,8 +13,6 @@ import type {
 import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
-import ControlBarVersionHistoryButton from 'src/commons/controlBar/ControlBarVersionHistoryButton';
-import VersionHistoryPanel from 'src/commons/controlBar/VersionHistoryPanel';
 import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
@@ -34,14 +32,10 @@ import {
 import Markdown from 'src/commons/ui/Markdown';
 import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
 import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
+import { useVersionHistory } from 'src/commons/workspace/useVersionHistory';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
-import type {
-  CodeVersion,
-  CodeVersionMetadata,
-  WorkspaceLocation,
-  WorkspaceState,
-} from 'src/commons/workspace/WorkspaceTypes';
+import type { WorkspaceLocation, WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
 import { useReplProps } from 'src/features/execution/useReplProps';
 import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
@@ -83,6 +77,7 @@ const getDisplayName = (
 function GradingWorkspace(props: Props) {
   const navigate = useNavigate();
   const questionNavigation = useQuestionNavigation();
+  const versionHistory = useVersionHistory(workspaceLocation);
   const replProps = useReplProps(workspaceLocation);
   const { selectedTab, setSelectedTab } = useSideContent(
     workspaceLocation,
@@ -102,7 +97,6 @@ function GradingWorkspace(props: Props) {
     editorTestcases,
     currentSubmission: storedSubmissionId,
     currentQuestion: storedQuestionId,
-    versionHistory,
     programPrependValue,
   } = useAppSelector(state => state.workspaces[workspaceLocation]);
 
@@ -121,11 +115,6 @@ function GradingWorkspace(props: Props) {
     handleUpdateCurrentSubmissionId,
     handleUpdateHasUnsavedChanges,
     handlePromptAutocomplete,
-    handleFetchVersionHistory,
-    handleToggleHistoryPanel,
-    handleSelectVersion,
-    handleRestoreVersion,
-    handleNameVersion,
   } = useMemo(() => {
     return {
       handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
@@ -156,24 +145,6 @@ function GradingWorkspace(props: Props) {
         dispatch(WorkspaceActions.updateHasUnsavedChanges(workspaceLocation, unsavedChanges)),
       handlePromptAutocomplete: (row: number, col: number, callback: any) =>
         dispatch(WorkspaceActions.promptAutocomplete(workspaceLocation, row, col, callback)),
-      handleFetchVersionHistory: () =>
-        dispatch(WorkspaceActions.fetchVersionHistory(workspaceLocation)),
-      handleToggleHistoryPanel: () =>
-        dispatch(WorkspaceActions.toggleHistoryPanel(workspaceLocation)),
-      handleSelectVersion: (version: CodeVersionMetadata) =>
-        dispatch(WorkspaceActions.selectVersion(workspaceLocation, version)),
-      handleRestoreVersion: (version: CodeVersion) =>
-        dispatch(
-          WorkspaceActions.restoreVersion(
-            workspaceLocation,
-            version.id,
-            version.name,
-            version.timestamp,
-            version.code,
-          ),
-        ),
-      handleNameVersion: (versionId: string, name: string) =>
-        dispatch(WorkspaceActions.nameVersion(workspaceLocation, versionId, name)),
     };
   }, [dispatch]);
 
@@ -428,18 +399,8 @@ function GradingWorkspace(props: Props) {
       />
     );
 
-    const versionHistoryButton = (
-      <ControlBarVersionHistoryButton
-        onClick={() => {
-          handleFetchVersionHistory();
-          handleToggleHistoryPanel();
-        }}
-        key="version_history"
-      />
-    );
-
     return {
-      editorButtons: [runButton, versionHistoryButton],
+      editorButtons: [runButton, versionHistory.button],
       flowButtons: questionNavigation({
         questionId,
         questionCount: grading!.answers.length,
@@ -507,19 +468,7 @@ function GradingWorkspace(props: Props) {
   };
   return (
     <div className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}>
-      <VersionHistoryPanel
-        versions={versionHistory.versions}
-        currentCode={editorTabs[activeEditorTabIndex ?? 0]?.value ?? ''}
-        isOpen={versionHistory.isHistoryPanelOpen}
-        isLoading={versionHistory.isLoading}
-        selectedVersion={versionHistory.selectedVersion}
-        selectedVersionCode={versionHistory.selectedVersionCode}
-        isLoadingCode={versionHistory.isLoadingCode}
-        onClose={handleToggleHistoryPanel}
-        onSelectVersion={handleSelectVersion}
-        onRestore={handleRestoreVersion}
-        onRename={handleNameVersion}
-      />
+      {versionHistory.panel}
       <Workspace {...workspaceProps} />
     </div>
   );
