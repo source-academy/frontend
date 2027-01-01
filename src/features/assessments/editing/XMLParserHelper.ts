@@ -290,7 +290,7 @@ const download = (filename: string, text: string) => {
  * Whether a library says anything: it names a language (whose `chapter` is then of no account, and
  * may be -1), or it has a real chapter. `emptyLibrary()` has neither, and is left out.
  */
-const isConfigured = (library: Library | undefined): library is Library =>
+export const isConfigured = (library: Library | undefined): library is Library =>
   !!library && (library.chapter !== -1 || !!library.language);
 
 const exportLibrary = (library: Library) => {
