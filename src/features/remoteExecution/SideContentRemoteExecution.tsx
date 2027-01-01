@@ -14,13 +14,13 @@ import BrickSvg from 'src/assets/BrickSvg';
 import PortSvg from 'src/assets/PortSvg';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import { deleteDevice } from 'src/commons/sagas/RequestsSaga';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
 import classes from 'src/styles/RemoteExecution.module.scss';
 
+import { deleteDevice } from './api';
 import DeviceMenuItemButtons from './DeviceMenuItemButtons';
 import PeripheralContainer from './PeripheralContainer';
 import RemoteExecutionAddDeviceDialog from './RemoteExecutionDeviceDialog';

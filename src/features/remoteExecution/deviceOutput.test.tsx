@@ -17,7 +17,7 @@ vi.mock('@sourceacademy/sling-client', () => ({
     disconnect() {}
   },
 }));
-vi.mock('src/commons/sagas/RequestsSaga', async importOriginal => ({
+vi.mock('./api', async importOriginal => ({
   ...(await importOriginal<object>()),
   getDeviceWSEndpoint: () => ({ clientNamePrefix: 'c', thingName: 't', endpoint: 'wss://e.test' }),
 }));
