@@ -1,5 +1,6 @@
 import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
+import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
 
 import AchievementSaga from '../../features/achievement/AchievementSaga';
@@ -14,7 +15,6 @@ import LoginSaga from './LoginSaga';
 import PersistenceSaga from './PersistenceSaga';
 import PlaygroundSaga from './PlaygroundSaga';
 import PluginDirectorySaga from './PluginDirectorySaga';
-import RemoteExecutionSaga from './RemoteExecutionSaga';
 import WorkspaceSaga from './WorkspaceSaga';
 import { watchAutoSave, watchSavingStatus } from './WorkspaceSaga/helpers/versionHistory';
 

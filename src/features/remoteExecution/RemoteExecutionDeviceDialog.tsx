@@ -15,9 +15,9 @@ import { useState } from 'react';
 import { QrReader } from 'react-qr-reader';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 
-import { editDevice, registerDevice } from '../../commons/sagas/RequestsSaga';
 import { actions } from '../../commons/utils/ActionsHelper';
 import { validateNotEmpty } from '../../commons/utils/FormHelper';
+import { editDevice, registerDevice } from './api';
 import type { Device } from './RemoteExecutionTypes';
 import { deviceTypes } from './RemoteExecutionTypes';
 

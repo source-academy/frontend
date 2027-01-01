@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { editDevice, registerDevice } from '../../commons/sagas/RequestsSaga';
+import { editDevice, registerDevice } from './api';
 import RemoteExecutionDeviceDialog from './RemoteExecutionDeviceDialog';
 
 vi.mock('src/commons/hooks/useAppDispatch', () => ({ useAppDispatch: () => vi.fn() }));
-vi.mock('../../commons/sagas/RequestsSaga', () => ({
+vi.mock('./api', () => ({
   editDevice: vi.fn(),
   registerDevice: vi.fn(),
 }));
