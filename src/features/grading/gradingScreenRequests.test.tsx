@@ -6,6 +6,7 @@ import {
   sent,
   sentRequests,
   settle,
+  store,
   successes,
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
@@ -14,6 +15,7 @@ import {
   renderWithBackend,
 } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { captureDownloads } from 'src/commons/utils/__fixtures__/downloads';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { GradingOverviewsParams } from './GradingTypes';
@@ -160,6 +162,10 @@ describe('the comments on an answer', () => {
   });
 
   test('are kept as the final comment when saved', async () => {
+    // Saving the grade also writes it into the stored grading of the submission
+    store.dispatch(
+      actions.updateGrading(3, { answers: [{ question: { id: 2 }, grade: {} }] } as any),
+    );
     open();
     fireEvent.change(screen.getByRole('textbox', { name: '' }), { target: { value: 'Great' } });
     await click(button(/Save Changes/));
@@ -169,5 +175,6 @@ describe('the comments on an answer', () => {
       token: 'access',
       body: { comment: 'Great' },
     });
+    expect(store.getState().session.gradings[3].answers[0].grade.comments).toBe('Great');
   });
 });

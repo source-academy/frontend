@@ -5,16 +5,19 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { store } from './fakeBackend';
 
+type Props = React.PropsWithChildren;
+
 /** What a screen needs around it to work against `fakeBackend`. */
 export function backendWrapper() {
   const client = new QueryClient();
-  return function BackendWrapper({ children }: React.PropsWithChildren) {
+  function BackendWrapper({ children }: Props) {
     return (
       <Provider store={store}>
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       </Provider>
     );
-  };
+  }
+  return BackendWrapper;
 }
 
 /** Renders the element in the application's real store, at a URL matching the route pattern. */
