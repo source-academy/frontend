@@ -1,5 +1,6 @@
 import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
+import LeaderboardSaga from 'src/features/leaderboard/LeaderboardSaga';
 import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
 
@@ -10,7 +11,6 @@ import BackendSaga from './BackendSaga';
 import FeatureFlagSaga from './FeatureFlagSaga';
 import GitHubPersistenceSaga from './GitHubPersistenceSaga';
 import LanguageDirectorySaga from './LanguageDirectorySaga';
-import LeaderboardSaga from './LeaderboardSaga';
 import LoginSaga from './LoginSaga';
 import PersistenceSaga from './PersistenceSaga';
 import PlaygroundSaga from './PlaygroundSaga';
