@@ -14,9 +14,6 @@ import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
 import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
 import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
-import ControlBarNextButton from 'src/commons/controlBar/ControlBarNextButton';
-import ControlBarPreviousButton from 'src/commons/controlBar/ControlBarPreviousButton';
-import ControlBarQuestionViewButton from 'src/commons/controlBar/ControlBarQuestionViewButton';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarVersionHistoryButton from 'src/commons/controlBar/ControlBarVersionHistoryButton';
 import VersionHistoryPanel from 'src/commons/controlBar/VersionHistoryPanel';
@@ -38,6 +35,7 @@ import {
 } from 'src/commons/sideContent/SideContentTypes';
 import Markdown from 'src/commons/ui/Markdown';
 import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
+import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type {
@@ -86,6 +84,7 @@ const getDisplayName = (
 
 function GradingWorkspace(props: Props) {
   const navigate = useNavigate();
+  const questionNavigation = useQuestionNavigation();
   const { selectedTab, setSelectedTab } = useSideContent(
     workspaceLocation,
     SideContentType.grading,
@@ -438,32 +437,6 @@ function GradingWorkspace(props: Props) {
   /** Pre-condition: Grading has been loaded */
   const controlBarProps: (q: number) => ControlBarProps = (questionId: number) => {
     const paths = coursePaths(courseId);
-    const questionProgress: [number, number] = [questionId + 1, grading!.answers.length];
-
-    const onClickPrevious = () => navigate(paths.grading(props.submissionId, questionId - 1));
-    const onClickNext = () => navigate(paths.grading(props.submissionId, questionId + 1));
-    const onClickReturn = () => navigate(paths.grading());
-
-    const nextButton = (
-      <ControlBarNextButton
-        onClickNext={onClickNext}
-        onClickReturn={onClickReturn}
-        questionProgress={questionProgress}
-        key="next_question"
-      />
-    );
-
-    const previousButton = (
-      <ControlBarPreviousButton
-        onClick={onClickPrevious}
-        questionProgress={questionProgress}
-        key="previous_question"
-      />
-    );
-
-    const questionView = (
-      <ControlBarQuestionViewButton questionProgress={questionProgress} key="question_view" />
-    );
 
     const runButton = (
       <ControlBarRunButton
@@ -485,7 +458,12 @@ function GradingWorkspace(props: Props) {
 
     return {
       editorButtons: [runButton, versionHistoryButton],
-      flowButtons: [previousButton, questionView, nextButton],
+      flowButtons: questionNavigation({
+        questionId,
+        questionCount: grading!.answers.length,
+        questionPath: id => paths.grading(props.submissionId, id),
+        listPath: paths.grading(),
+      }),
     };
   };
 

@@ -14,7 +14,6 @@ import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import type {
   AssessmentConfiguration,
@@ -30,9 +29,6 @@ import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
 import ControlBarChapterSelect from 'src/commons/controlBar/ControlBarChapterSelect';
 import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
 import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
-import ControlBarNextButton from 'src/commons/controlBar/ControlBarNextButton';
-import ControlBarPreviousButton from 'src/commons/controlBar/ControlBarPreviousButton';
-import ControlBarQuestionViewButton from 'src/commons/controlBar/ControlBarQuestionViewButton';
 import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
@@ -68,6 +64,7 @@ import ControlButton from 'src/commons/ui/ControlButton';
 import Markdown from 'src/commons/ui/Markdown';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
+import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import {
@@ -127,7 +124,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       : SideContentType.questionOverview,
   );
 
-  const navigate = useNavigate();
+  const questionNavigation = useQuestionNavigation();
 
   const { courseId } = useAppSelector(state => state.session);
   const {
@@ -713,17 +710,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
 
     const questions = assessment!.questions;
     const question = questions[questionId];
-    const questionProgress: [number, number] = [questionId + 1, questions.length];
 
-    const onClickPrevious = () => {
-      navigate(toQuestion(questionId - 1));
-      setSelectedTab(SideContentType.questionOverview);
-    };
-    const onClickNext = () => {
-      navigate(toQuestion(questionId + 1));
-      setSelectedTab(SideContentType.questionOverview);
-    };
-    const onClickReturn = () => navigate(paths.assessment(assessment!.type));
     const onClickSubmit = () => {
       dispatch(SessionActions.submitAssessment(assessment.id));
       setIsSubmitted(true);
@@ -786,41 +773,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     // by counting the number of questions that have a non-null answer
     const blockedQuestionId = questions.filter(qn => qn.answer !== null).length - 1;
     const isBlocked = questionId >= blockedQuestionId;
-    const nextButton = (
-      <ControlBarNextButton
-        onClickNext={
-          question.blocking
-            ? onClickProgress(onClickNext, question, editorTestcases, isBlocked)
-            : onClickNext
-        }
-        onClickReturn={
-          question.blocking
-            ? onClickProgress(onClickReturn, question, editorTestcases, isBlocked)
-            : onClickReturn
-        }
-        onClickSubmit={
-          question.blocking
-            ? onClickProgress(onClickSubmit, question, editorTestcases, isBlocked)
-            : onClickSubmit
-        }
-        questionProgress={questionProgress}
-        key="next_question"
-        submitOnFinish={assessment.isMinigame}
-      />
-    );
-
-    const previousButton = (
-      <ControlBarPreviousButton
-        onClick={onClickPrevious}
-        questionProgress={questionProgress}
-        key="previous_question"
-      />
-    );
-
-    const questionView = (
-      <ControlBarQuestionViewButton questionProgress={questionProgress} key="question_view" />
-    );
-
     const resetButton =
       question.type !== QuestionTypes.mcq ? (
         <ControlBarResetButton onClick={onClickResetTemplate} key="reset_template" />
@@ -882,7 +834,17 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
               chapterSelect,
             ]
           : [saveButton, resetButton, versionHistoryButton, saveStatusIndicator],
-      flowButtons: [previousButton, questionView, nextButton],
+      flowButtons: questionNavigation({
+        questionId,
+        questionCount: questions.length,
+        questionPath: toQuestion,
+        listPath: paths.assessment(assessment!.type),
+        onChangeQuestion: () => setSelectedTab(SideContentType.questionOverview),
+        guard: question.blocking
+          ? leave => onClickProgress(leave, question, editorTestcases, isBlocked)
+          : undefined,
+        onSubmit: assessment.isMinigame ? onClickSubmit : undefined,
+      }),
     };
   };
 
