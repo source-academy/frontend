@@ -81,6 +81,20 @@ describe('the grading table', () => {
     ]);
   });
 
+  test('names every member of a team submission', async () => {
+    const [{ student, ...submission }] = submissions.data;
+    const team = { team_members: [student, { name: 'Alan', username: 'e2' }] };
+    answer(LIST, { json: { count: 1, data: [{ ...submission, team }] } });
+    const { result } = renderHook(() => useGradingOverviewsQuery(params, true), {
+      wrapper: backendWrapper(),
+    });
+    await act(settle);
+
+    expect(result.current.overviews?.data).toMatchObject([
+      { studentId: -1, studentNames: ['Ada', 'Alan'], studentUsernames: ['e1', 'e2'] },
+    ]);
+  });
+
   test.each([
     ['reautograde', 'autograde'],
     ['unsubmit', 'unsubmit'],
@@ -171,7 +185,8 @@ test('an export that the backend refuses saves nothing, and is reported', async 
   await click(button('Export to CSV'));
 
   expect(sent().at(-1)).toBe(ALL);
-  expect(downloads.names).toEqual([]);
+  // This export does not click its link, so only what it makes shows
+  expect(await downloads.contents()).toEqual([]);
   expect(warnings()).toEqual(['Error while communicating with backend: 500 ']);
 });
 
