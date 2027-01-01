@@ -1,27 +1,27 @@
 import { SlingClient } from '@sourceacademy/sling-client';
 import { pickBy } from 'lodash-es';
 import { call, put, race, select, take } from 'redux-saga/effects';
+import InterpreterActions from 'src/commons/application/actions/InterpreterActions';
+import type { OverallState } from 'src/commons/application/ApplicationTypes';
 import { store } from 'src/commons/application/store';
-import RemoteExecutionActions from 'src/features/remoteExecution/RemoteExecutionActions';
+import { errorFromException } from 'src/commons/errors/InterpreterError';
+import { combineSagaHandlers } from 'src/commons/redux/utils';
+import { fetchDevices, getDeviceWSEndpoint } from 'src/commons/sagas/RequestsSaga';
+import { actions } from 'src/commons/utils/ActionsHelper';
+
+import RemoteExecutionActions from './RemoteExecutionActions';
 import {
   type Ev3DevicePeripherals,
   type Ev3MotorData,
   Ev3MotorTypes,
   type Ev3SensorData,
   type Ev3SensorTypes,
-} from 'src/features/remoteExecution/RemoteExecutionEv3Types';
+} from './RemoteExecutionEv3Types';
 import {
   type Device,
   type DeviceSession,
   type WebSocketEndpointInformation,
-} from 'src/features/remoteExecution/RemoteExecutionTypes';
-
-import InterpreterActions from '../application/actions/InterpreterActions';
-import type { OverallState } from '../application/ApplicationTypes';
-import { errorFromException } from '../errors/InterpreterError';
-import { combineSagaHandlers } from '../redux/utils';
-import { actions } from '../utils/ActionsHelper';
-import { fetchDevices, getDeviceWSEndpoint } from './RequestsSaga';
+} from './RemoteExecutionTypes';
 
 const dummyLocation = {
   start: { line: 0, column: 0 },
