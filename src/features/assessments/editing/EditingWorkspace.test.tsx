@@ -24,7 +24,8 @@ vi.setConfig({ testTimeout: 30_000 });
 beforeEach(serveEvaluators);
 afterEach(cleanup);
 
-async function open() {
+/** `inStore` is whether the session still has the copy that the Mission Control listing puts there. */
+async function open({ questionHasLanguage = true, inStore = true } = {}) {
   const app = await setUp();
   const [
     { default: EditingWorkspace },
@@ -36,9 +37,10 @@ async function open() {
     import('src/commons/application/actions/SessionActions'),
   ]);
   const programming = mockAssessmentQuestions.find(question => question.type === 'programming')!;
+  const language = { language: app.languageId, evaluator: app.evaluatorId };
   const question = (solutionTemplate: string, extra = {}) => ({
     ...programming,
-    library: { language: app.languageId, evaluator: app.evaluatorId },
+    library: questionHasLanguage ? language : { ...mockLibrary, chapter: -1 },
     graderLibrary: { ...mockLibrary, chapter: -1 },
     prepend: '',
     postpend: '',
@@ -49,9 +51,9 @@ async function open() {
     ...extra,
   });
   storeLocalAssessment({
-    id: 1,
+    id: -1,
     type: 'Missions',
-    globalDeployment: mockLibrary,
+    globalDeployment: questionHasLanguage ? mockLibrary : { ...mockLibrary, ...language },
     graderDeployment: mockLibrary,
     longSummary: '',
     missionPDF: '',
@@ -61,13 +63,15 @@ async function open() {
       question('second template', { editorValue: 'second, as saved' }),
     ],
   } as any);
-  app.store.dispatch(SessionActions.updateAssessment({ id: 1, questions: [] } as any));
+  if (inStore) {
+    app.store.dispatch(SessionActions.updateAssessment(retrieveLocalAssessment()!));
+  }
 
   const page = (questionId: number) => (
     <Provider store={app.store}>
       <WorkspaceSettingsContext.Provider value={[{ editorBinding: EditorBinding.NONE }, () => {}]}>
         <EditingWorkspace
-          assessmentId={1}
+          assessmentId={-1}
           questionId={questionId}
           assessmentOverview={{ id: 1, maxXp: 0 } as any}
           updateAssessmentOverview={() => {}}
@@ -176,5 +180,21 @@ describe('the editing page', () => {
     fireEvent.click(await app.view.findByText('Confirm'));
 
     await vi.waitFor(() => expect(app.code()).toBe('kept'));
+  });
+
+  test.each([
+    ['as opened from the listing', {}],
+    ['after a reload', { inStore: false }],
+    ['with the language of the mission', { questionHasLanguage: false }],
+  ])('runs a test case %s', async (_, options) => {
+    const app = await open(options);
+    fireEvent.click(app.view.container.querySelector('[data-icon="airplane"]')!);
+    fireEvent.click(await app.view.findByText('New public testcase'));
+    const before = app.workers.filter(worker => worker.program !== undefined);
+
+    fireEvent.click(await app.view.findByText('Test'));
+
+    const worker = await app.started(before);
+    expect(worker.program).toContain('first template');
   });
 });
