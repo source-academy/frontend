@@ -27,7 +27,6 @@ import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton'
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
 import ControlBarToggleEditModeButton from 'src/commons/controlBar/ControlBarToggleEditModeButton';
-import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import type { SideContentProps } from 'src/commons/sideContent/SideContent';
@@ -40,6 +39,7 @@ import type { SideContentTab } from 'src/commons/sideContent/SideContentTypes';
 import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
 import ControlButton from 'src/commons/ui/ControlButton';
 import Markdown from 'src/commons/ui/Markdown';
+import { useEditorProps } from 'src/commons/workspace/useEditorProps';
 import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
@@ -85,7 +85,6 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
   const replProps = useReplProps(workspaceLocation);
 
   const {
-    isFolderModeEnabled,
     activeEditorTabIndex,
     editorTabs,
     currentAssessment: storedAssessmentId,
@@ -97,29 +96,14 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
 
   const dispatch = useAppDispatch();
   const {
-    handleEditorEval,
-    handleEditorValueChange,
-    handleEditorUpdateBreakpoints,
     handleResetWorkspace,
     handleUpdateWorkspace,
     handleSubmitAnswer,
     handleSideContentHeightChange,
     handleUpdateHasUnsavedChanges,
     handleUpdateCurrentAssessmentId,
-    handlePromptAutocomplete,
-    setActiveEditorTabIndex,
-    removeEditorTabByIndex,
   } = useMemo(() => {
     return {
-      handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
-      handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) =>
-        dispatch(
-          WorkspaceActions.updateEditorValue(workspaceLocation, editorTabIndex, newEditorValue),
-        ),
-      handleEditorUpdateBreakpoints: (editorTabIndex: number, newBreakpoints: string[]) =>
-        dispatch(
-          WorkspaceActions.setEditorBreakpoint(workspaceLocation, editorTabIndex, newBreakpoints),
-        ),
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
         dispatch(WorkspaceActions.resetWorkspace(workspaceLocation, options)),
       handleUpdateWorkspace: (options: Partial<WorkspaceState>) =>
@@ -132,16 +116,11 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
         dispatch(WorkspaceActions.updateHasUnsavedChanges(workspaceLocation, hasUnsavedChanges)),
       handleUpdateCurrentAssessmentId: (assessmentId: number, questionId: number) =>
         dispatch(WorkspaceActions.updateCurrentAssessmentId(assessmentId, questionId)),
-      handlePromptAutocomplete: (row: number, col: number, callback: any) =>
-        dispatch(WorkspaceActions.promptAutocomplete(workspaceLocation, row, col, callback)),
-      setActiveEditorTabIndex: (activeEditorTabIndex: number | null) =>
-        dispatch(
-          WorkspaceActions.updateActiveEditorTabIndex(workspaceLocation, activeEditorTabIndex),
-        ),
-      removeEditorTabByIndex: (editorTabIndex: number) =>
-        dispatch(WorkspaceActions.removeEditorTab(workspaceLocation, editorTabIndex)),
     };
   }, [dispatch]);
+
+  const editor = useEditorProps(workspaceLocation);
+  const { handleEditorEval, handleEditorValueChange } = editor;
 
   // TODO(#4763): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
   const handleFirstEditorValueChange = useCallback(
@@ -603,35 +582,24 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     editorContainerProps:
       question.type === QuestionTypes.programming
         ? {
-            editorVariant: 'normal',
-            isFolderModeEnabled,
-            activeEditorTabIndex,
-            setActiveEditorTabIndex,
-            removeEditorTabByIndex,
-            editorTabs: editorTabs
-              .map(convertEditorTabStateToProps)
-              .map((editorTabStateProps, index) => {
-                // TODO(#4763): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
-                //       Specifically, need to update questions such that they can span multiple files.
-                if (index !== 0) {
-                  return editorTabStateProps;
-                }
-                return {
-                  ...editorTabStateProps,
-                  editorValue:
-                    editorTabStateProps.editorValue ||
-                    question.editorValue ||
-                    (question as IProgrammingQuestion).solutionTemplate,
-                };
-              }),
-            editorSessionId: '',
+            ...editor,
+            editorTabs: editor.editorTabs.map((editorTabStateProps, index) => {
+              // TODO(#4763): Hardcoded to make use of the first editor tab. Rewrite after editor tabs are added.
+              //       Specifically, need to update questions such that they can span multiple files.
+              if (index !== 0) {
+                return editorTabStateProps;
+              }
+              return {
+                ...editorTabStateProps,
+                editorValue:
+                  editorTabStateProps.editorValue ||
+                  question.editorValue ||
+                  (question as IProgrammingQuestion).solutionTemplate,
+              };
+            }),
             programPrepend: programPrependValue,
-            sessionDetails: null,
             handleEditorEval: handleEval,
-            handleEditorValueChange: handleEditorValueChange,
-            handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
             handleUpdateHasUnsavedChanges: handleUpdateHasUnsavedChanges,
-            handlePromptAutocomplete: handlePromptAutocomplete,
           }
         : undefined,
     handleSideContentHeightChange: handleSideContentHeightChange,
