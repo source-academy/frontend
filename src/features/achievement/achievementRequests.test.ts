@@ -165,7 +165,6 @@ const fetches = ['GET courses/1/achievements', 'GET courses/1/self/goals'];
 const counted = (uuid: string) => ({
   request: `POST courses/1/self/goals/${uuid}/progress`,
   token: 'access',
-  // The whole goal goes as its progress
   body: { progress: { ...eventGoal(uuid), achievementUuids: [], count: 1, completed: false } },
 });
 
