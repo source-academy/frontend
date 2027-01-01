@@ -972,7 +972,6 @@ describe('Conductor errors subtract the prepend line shift (source-academy/front
   });
 });
 
-/** Stands in for the store of program output, with `entries` as what is in it. */
 function outputOf(...entries: object[]): StaticProvider {
   return [getContext('outputs'), { get: () => entries }];
 }

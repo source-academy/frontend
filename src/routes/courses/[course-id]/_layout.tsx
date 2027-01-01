@@ -6,7 +6,7 @@ import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import ResearchAgreementPrompt from 'src/commons/researchAgreementPrompt/ResearchAgreementPrompt';
 import Constants from 'src/commons/utils/Constants';
-import classes from 'src/pages/academy/Academy.module.scss';
+import classes from 'src/styles/Academy.module.scss';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import { numberRegExp } from '../../../features/academy/AcademyTypes';

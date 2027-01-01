@@ -15,20 +15,20 @@ import { useMemo, useRef, useState } from 'react';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
+import DefaultChapterSelect from 'src/features/groundControl/DefaultChapterSelect';
+import ConfigureCell from 'src/features/groundControl/GroundControlConfigureCell';
+import DeleteCell from 'src/features/groundControl/GroundControlDeleteCell';
+import Dropzone from 'src/features/groundControl/GroundControlDropzone';
+import EditCell from 'src/features/groundControl/GroundControlEditCell';
+import EditTeamSizeCell from 'src/features/groundControl/GroundControlEditTeamSizeCell';
+import PublishCell from 'src/features/groundControl/GroundControlPublishCell';
+import ReleaseGradingCell from 'src/features/groundControl/GroundControlReleaseGradingCell';
 import classes from 'src/styles/GroundControl.module.scss';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import type { AssessmentOverview } from '../../../commons/assessment/AssessmentTypes';
 import ContentDisplay from '../../../commons/ui/ContentDisplay';
 import GroundControlActions from '../../../features/groundControl/GroundControlActions';
-import DefaultChapterSelect from '../../../pages/academy/groundControl/subcomponents/DefaultChapterSelect';
-import ConfigureCell from '../../../pages/academy/groundControl/subcomponents/GroundControlConfigureCell';
-import DeleteCell from '../../../pages/academy/groundControl/subcomponents/GroundControlDeleteCell';
-import Dropzone from '../../../pages/academy/groundControl/subcomponents/GroundControlDropzone';
-import EditCell from '../../../pages/academy/groundControl/subcomponents/GroundControlEditCell';
-import EditTeamSizeCell from '../../../pages/academy/groundControl/subcomponents/GroundControlEditTeamSizeCell';
-import PublishCell from '../../../pages/academy/groundControl/subcomponents/GroundControlPublishCell';
-import ReleaseGradingCell from '../../../pages/academy/groundControl/subcomponents/GroundControlReleaseGradingCell';
 
 const defaultColumnDefs: ColDef = {
   flex: 2,

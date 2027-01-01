@@ -11,6 +11,7 @@ import { useSession } from 'src/commons/hooks/useSession';
 import Constants from 'src/commons/utils/Constants';
 import { offersTextbook } from 'src/features/directory/courseLanguages';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
+import Chatbot from 'src/features/sicp/chatbot/Chatbot';
 import type { SicpSection } from 'src/features/sicp/chatCompletion/chatCompletion';
 import { CodeSnippetProvider } from 'src/features/sicp/CodeSnippetProvider';
 import SicpErrorBoundary from 'src/features/sicp/errors/SicpErrorBoundary';
@@ -23,7 +24,6 @@ import {
   useTextbookSectionQuery,
 } from 'src/features/textbook/hooks/useTextbookSectionQuery';
 import { orBundled, type Textbook } from 'src/features/textbook/textbooks';
-import Chatbot from 'src/pages/sicp/subcomponents/chatbot/Chatbot';
 import classes from 'src/styles/Sicp.module.scss';
 
 const loadingComponent = <NonIdealState title="Loading Content" icon={<Spinner />} />;

@@ -9,7 +9,7 @@ import { type Textbook, textbookContentUrl } from 'src/features/textbook/textboo
 import { queries } from 'src/queryKeys';
 import classes from 'src/styles/Sicp.module.scss';
 
-import TextbookIndexPage from '../../pages/sicp/subcomponents/textbookIndexPage/TextbookIndexPage';
+import TextbookIndexPage from '../../features/sicp/textbookIndexPage/TextbookIndexPage';
 
 function TextbookPage() {
   const { section } = useParams<{ section: string }>();

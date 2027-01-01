@@ -20,7 +20,7 @@ function replEntries(container: HTMLElement): string[] {
 export async function setUpWithPlayground() {
   const app = await setUp();
   const [{ default: Playground }, { WorkspaceSettingsContext, EditorBinding }] = await Promise.all([
-    import('../../../pages/playground/Playground'),
+    import('src/features/playground/Playground'),
     import('../../WorkspaceSettingsContext'),
   ]);
   const router = createMemoryRouter(

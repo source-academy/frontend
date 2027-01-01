@@ -1,8 +1,8 @@
 import { NonIdealState, Spinner, SpinnerSize } from '@blueprintjs/core';
 import { useSession } from 'src/commons/hooks/useSession';
+import TeamFormationDashboard from 'src/features/teamFormation/TeamFormationDashboard';
 
 import ContentDisplay from '../../../../commons/ui/ContentDisplay';
-import TeamFormationDashboard from '../../../../pages/academy/teamFormation/subcomponents/TeamFormationDashboard';
 
 function TeamFormation() {
   const { teamFormationOverviews } = useSession();

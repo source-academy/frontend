@@ -79,8 +79,8 @@ import {
 import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
 import { useOutput } from 'src/features/execution/useOutput';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
+import { mobileOnlyTabIds } from 'src/features/playground/PlaygroundTabs';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
-import { mobileOnlyTabIds } from 'src/pages/playground/PlaygroundTabs';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 import classes from 'src/styles/AssessmentWorkspace.module.scss';
 import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
