@@ -28,9 +28,11 @@ export const apiClient = {
   post: <T>(path: string, body?: object) => request('POST', path, body).then(json<T>),
   put: <T>(path: string, body?: object) => request('PUT', path, body).then(json<T>),
   /** For an action whose reply is not read, and need not be JSON. Resolves with `true`. */
+  putForStatus: (path: string, body?: object) => request('PUT', path, body).then(() => true),
+  /** `putForStatus` with a POST. */
   postForStatus: (path: string, body?: object) => request('POST', path, body).then(() => true),
   /** Resolves with `true`, so that `.catch(showApiError)` leaves something to test. */
-  delete: (path: string) => request('DELETE', path).then(() => true),
+  delete: (path: string, body?: object) => request('DELETE', path, body).then(() => true),
 };
 
 /** The path of a request about the course that the user has selected. */
