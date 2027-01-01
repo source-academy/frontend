@@ -36,10 +36,6 @@ vi.mock('src/commons/controlBar/ControlBarShareButton', () => {
   return { default: ControlBarShareButton };
 });
 
-// Mock inspector
-(window as any).Inspector = vi.fn();
-(window as any).Inspector.highlightClean = vi.fn();
-
 // Mock BlueprintJS Slider due to a bug in initial state causing invalid CSS
 // to be generated: `style="left: calc(-0px + (% * nan));"`
 vi.mock('@blueprintjs/core', async importOriginal => ({

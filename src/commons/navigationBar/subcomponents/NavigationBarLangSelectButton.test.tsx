@@ -11,10 +11,6 @@ import { mockInitialStore } from '../../mocks/StoreMocks';
 import { renderTreeJson } from '../../utils/TestUtils';
 import NavigationBarLangSelectButton from './NavigationBarLangSelectButton';
 
-// Mock inspector
-(window as any).Inspector = vi.fn();
-(window as any).Inspector.highlightClean = vi.fn();
-
 describe('NavigationBarLangSelectButton', () => {
   it('should render correctly', async () => {
     const app = (

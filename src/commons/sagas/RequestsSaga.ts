@@ -304,7 +304,7 @@ export const getAssessment = async (
     // Make globals into an Array of (string, value)
     q.library.globals = Object.entries(q.library.globals as object).map(entry => {
       try {
-        entry[1] = (window as any).eval(entry[1]);
+        entry[1] = window.eval(entry[1]);
       } catch (e) {
         // Preserve the original value when it cannot be evaluated as JavaScript.
       }
