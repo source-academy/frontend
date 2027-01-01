@@ -12,8 +12,6 @@ import type {
 } from 'src/commons/assessment/AssessmentTypes';
 import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
-import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
-import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarVersionHistoryButton from 'src/commons/controlBar/ControlBarVersionHistoryButton';
 import VersionHistoryPanel from 'src/commons/controlBar/VersionHistoryPanel';
@@ -44,7 +42,7 @@ import type {
   WorkspaceLocation,
   WorkspaceState,
 } from 'src/commons/workspace/WorkspaceTypes';
-import { useOutput } from 'src/features/execution/useOutput';
+import { useReplProps } from 'src/features/execution/useReplProps';
 import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
 import { useSelectGradingLanguage } from '../../directory/gradingLanguage';
@@ -85,6 +83,7 @@ const getDisplayName = (
 function GradingWorkspace(props: Props) {
   const navigate = useNavigate();
   const questionNavigation = useQuestionNavigation();
+  const replProps = useReplProps(workspaceLocation);
   const { selectedTab, setSelectedTab } = useSideContent(
     workspaceLocation,
     SideContentType.grading,
@@ -101,29 +100,20 @@ function GradingWorkspace(props: Props) {
     activeEditorTabIndex,
     editorTabs,
     editorTestcases,
-    isRunning,
-    replValue,
-    replHistory,
     currentSubmission: storedSubmissionId,
     currentQuestion: storedQuestionId,
     versionHistory,
     programPrependValue,
   } = useAppSelector(state => state.workspaces[workspaceLocation]);
-  const output = useOutput(workspaceLocation);
 
   const dispatch = useAppDispatch();
   const {
-    handleBrowseHistoryDown,
-    handleBrowseHistoryUp,
     handleEditorEval,
     handleSetActiveEditorTabIndex,
     handleRemoveEditorTabByIndex,
     handleEditorValueChange,
     handleEditorUpdateBreakpoints,
     handleGradingFetch,
-    handleReplEval,
-    handleReplOutputClear,
-    handleReplValueChange,
     handleResetWorkspace,
     handleSideContentHeightChange,
     handleTestcaseEval,
@@ -138,10 +128,6 @@ function GradingWorkspace(props: Props) {
     handleNameVersion,
   } = useMemo(() => {
     return {
-      handleBrowseHistoryDown: () =>
-        dispatch(WorkspaceActions.browseReplHistoryDown(workspaceLocation)),
-      handleBrowseHistoryUp: () =>
-        dispatch(WorkspaceActions.browseReplHistoryUp(workspaceLocation)),
       handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
       handleSetActiveEditorTabIndex: (activeEditorTabIndex: number | null) =>
         dispatch(
@@ -157,10 +143,6 @@ function GradingWorkspace(props: Props) {
         ),
       handleGradingFetch: (submissionId: number) =>
         dispatch(SessionActions.fetchGrading(submissionId)),
-      handleReplEval: () => dispatch(WorkspaceActions.evalRepl(workspaceLocation)),
-      handleReplOutputClear: () => dispatch(WorkspaceActions.clearReplOutput(workspaceLocation)),
-      handleReplValueChange: (newValue: string) =>
-        dispatch(WorkspaceActions.updateReplValue(newValue, workspaceLocation)),
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
         dispatch(WorkspaceActions.resetWorkspace(workspaceLocation, options)),
       handleSideContentHeightChange: (heightChange: number) =>
@@ -467,18 +449,6 @@ function GradingWorkspace(props: Props) {
     };
   };
 
-  const replButtons = () => {
-    const clearButton = (
-      <ControlBarClearButton handleReplOutputClear={handleReplOutputClear} key="clear_repl" />
-    );
-
-    const evalButton = (
-      <ControlBarEvalButton handleReplEval={handleReplEval} isRunning={isRunning} key="eval_repl" />
-    );
-
-    return [evalButton, clearButton];
-  };
-
   const handleEval = () => {
     // Run testcases when the autograder tab is selected
     if (selectedTab === SideContentType.autograder) {
@@ -533,16 +503,7 @@ function GradingWorkspace(props: Props) {
       tabs: [],
     },
     sideContentProps: sideContentProps(props, questionId),
-    replProps: {
-      handleBrowseHistoryDown: handleBrowseHistoryDown,
-      handleBrowseHistoryUp: handleBrowseHistoryUp,
-      handleReplEval: handleReplEval,
-      handleReplValueChange: handleReplValueChange,
-      output: output,
-      replValue: replValue,
-      browseIndex: replHistory.browseIndex,
-      replButtons: replButtons(),
-    },
+    replProps,
   };
   return (
     <div className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}>

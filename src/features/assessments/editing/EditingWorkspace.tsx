@@ -23,8 +23,6 @@ import type {
 } from 'src/commons/assessment/AssessmentTypes';
 import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
-import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
-import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
 import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
@@ -46,7 +44,7 @@ import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigati
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation, WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
-import { useOutput } from 'src/features/execution/useOutput';
+import { useReplProps } from 'src/features/execution/useReplProps';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
@@ -84,32 +82,24 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     () => assessment?.questions.reduce((total, question) => total + question.maxXp, 0) ?? 0,
   );
   const questionNavigation = useQuestionNavigation();
+  const replProps = useReplProps(workspaceLocation);
 
   const {
     isFolderModeEnabled,
     activeEditorTabIndex,
     editorTabs,
-    isRunning,
-    replValue,
-    replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
     programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
-  const output = useOutput(workspaceLocation);
 
   const { selectedTab } = useSideContent(workspaceLocation);
 
   const dispatch = useAppDispatch();
   const {
-    handleBrowseHistoryDown,
-    handleBrowseHistoryUp,
     handleEditorEval,
     handleEditorValueChange,
     handleEditorUpdateBreakpoints,
-    handleReplEval,
-    handleReplOutputClear,
-    handleReplValueChange,
     handleResetWorkspace,
     handleUpdateWorkspace,
     handleSubmitAnswer,
@@ -121,10 +111,6 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     removeEditorTabByIndex,
   } = useMemo(() => {
     return {
-      handleBrowseHistoryDown: () =>
-        dispatch(WorkspaceActions.browseReplHistoryDown(workspaceLocation)),
-      handleBrowseHistoryUp: () =>
-        dispatch(WorkspaceActions.browseReplHistoryUp(workspaceLocation)),
       handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
       handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) =>
         dispatch(
@@ -134,10 +120,6 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
         dispatch(
           WorkspaceActions.setEditorBreakpoint(workspaceLocation, editorTabIndex, newBreakpoints),
         ),
-      handleReplEval: () => dispatch(WorkspaceActions.evalRepl(workspaceLocation)),
-      handleReplOutputClear: () => dispatch(WorkspaceActions.clearReplOutput(workspaceLocation)),
-      handleReplValueChange: (newValue: string) =>
-        dispatch(WorkspaceActions.updateReplValue(newValue, workspaceLocation)),
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
         dispatch(WorkspaceActions.resetWorkspace(workspaceLocation, options)),
       handleUpdateWorkspace: (options: Partial<WorkspaceState>) =>
@@ -613,18 +595,6 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     };
   };
 
-  function replButtons() {
-    const clearButton = (
-      <ControlBarClearButton handleReplOutputClear={handleReplOutputClear} key="clear_repl" />
-    );
-
-    const evalButton = (
-      <ControlBarEvalButton handleReplEval={handleReplEval} isRunning={isRunning} key="eval_repl" />
-    );
-
-    return [evalButton, clearButton];
-  }
-
   const questionId = formatedQuestionId();
   const question: Question = assessment.questions[questionId];
 
@@ -675,16 +645,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
       tabs: [],
     },
     sideContentProps: sideContentProps(props, questionId),
-    replProps: {
-      handleBrowseHistoryDown: handleBrowseHistoryDown,
-      handleBrowseHistoryUp: handleBrowseHistoryUp,
-      handleReplEval: handleReplEval,
-      handleReplValueChange: handleReplValueChange,
-      output: output,
-      replValue: replValue,
-      browseIndex: replHistory.browseIndex,
-      replButtons: replButtons(),
-    },
+    replProps,
   };
   return (
     <div className={classNames(workspaceClasses['WorkspaceParent'], Classes.DARK)}>
