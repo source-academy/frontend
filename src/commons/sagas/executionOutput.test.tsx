@@ -171,7 +171,7 @@ describe('output from a remote device', () => {
   test('is shown in the REPL', async () => {
     const app = await setUpWithPlayground();
     const [{ default: RemoteExecutionSaga }, { store }] = await Promise.all([
-      import('./RemoteExecutionSaga'),
+      import('../../features/remoteExecution/RemoteExecutionSaga'),
       import('../application/store'),
     ]);
     // The device's messages go to the application's one store, which here is the test's.

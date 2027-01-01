@@ -11,10 +11,11 @@ import {
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
-import SideContentRemoteExecution from 'src/commons/sideContent/content/remoteExecution/SideContentRemoteExecution';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import SideContentRemoteExecution from './SideContentRemoteExecution';
 
 vi.mock('src/commons/utils/Constants', async importOriginal => {
   const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');

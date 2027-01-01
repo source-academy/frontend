@@ -1,7 +1,6 @@
 import { type IconName, IconNames } from '@blueprintjs/icons';
 import type { IPluginTab } from '@sourceacademy/language-directory/dist/types';
 import type { SharedbAceUser } from '@sourceacademy/sharedb-ace/types';
-import SideContentRemoteExecution from 'src/commons/sideContent/content/remoteExecution/SideContentRemoteExecution';
 import SideContentDocumentation from 'src/commons/sideContent/content/SideContentDocumentation';
 import SideContentSessionManagement from 'src/commons/sideContent/content/SideContentSessionManagement';
 import {
@@ -11,6 +10,7 @@ import {
   SideContentType,
 } from 'src/commons/sideContent/SideContentTypes';
 import Markdown from 'src/commons/ui/Markdown';
+import SideContentRemoteExecution from 'src/features/remoteExecution/SideContentRemoteExecution';
 
 export const mobileOnlyTabIds: readonly SideContentTabId[] = [
   SideContentType.mobileEditor,
