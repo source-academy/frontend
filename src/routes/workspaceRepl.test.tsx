@@ -7,11 +7,10 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockAssessmentQuestions, mockLibrary } from 'src/commons/mocks/AssessmentMocks';
+import { serveEvaluators, setUp } from 'src/commons/sagas/__fixtures__/executionApp';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { serveEvaluators, setUp } from './__fixtures__/executionApp';
-
-vi.mock('../../features/conductor/createConductor', () => ({ createConductor: vi.fn() }));
+vi.mock('src/features/conductor/createConductor', () => ({ createConductor: vi.fn() }));
 vi.mock('@blueprintjs/core', async importOriginal => ({
   ...(await importOriginal()),
   // Its first state gives CSS that the test environment rejects.
