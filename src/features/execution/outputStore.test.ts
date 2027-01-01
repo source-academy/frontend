@@ -72,16 +72,40 @@ describe.each(locations)('the output of the %s workspace', location => {
     ]);
   });
 
-  test('can be cleared, wholly or of its last entry', () => {
-    const { store, output } = setUp(location);
-    store.dispatch(WorkspaceActions.sendReplInputToOutput('one', location));
-    store.dispatch(WorkspaceActions.sendReplInputToOutput('two', location));
-
-    store.dispatch(WorkspaceActions.clearReplOutputLast(location));
-    expect(output()).toEqual([{ type: 'code', workspaceLocation: location, value: 'one' }]);
+  test('can be cleared', () => {
+    const { store, output, print } = setUp(location);
+    print('a');
 
     store.dispatch(WorkspaceActions.clearReplOutput(location));
+
     expect(output()).toEqual([]);
+  });
+
+  test('keeps a new section apart, which can be read and dropped by itself', () => {
+    const { store, output, print } = setUp(location);
+    print('before');
+
+    store.dispatch(WorkspaceActions.startReplOutputSection(location));
+    expect(store.outputs.getSection(location)).toEqual([]);
+    print('a');
+    print('b');
+    expect(store.outputs.getSection(location)).toEqual([
+      { type: 'running', consoleLogs: ['a', 'b'] },
+    ]);
+
+    store.dispatch(WorkspaceActions.clearReplOutputSection(location));
+    expect(output()).toEqual([{ type: 'running', consoleLogs: ['before'] }]);
+  });
+
+  test('takes all that follows a clearing as part of the section', () => {
+    const { store, print } = setUp(location);
+    print('a');
+    store.dispatch(WorkspaceActions.startReplOutputSection(location));
+
+    store.dispatch(WorkspaceActions.clearReplOutput(location));
+    print('b');
+
+    expect(store.outputs.getSection(location)).toEqual([{ type: 'running', consoleLogs: ['b'] }]);
   });
 
   test('is cleared when the workspace is reset', () => {

@@ -169,10 +169,9 @@ export function* runTestCaseConductor(
   }
 
   const outputs: OutputStore = yield getContext('outputs');
-  const output: Array<{ type: string; consoleLogs?: string[]; errors?: any }> = [
-    ...outputs.get(workspaceLocation),
-  ];
-  const lastOutput = output[output.length - 1];
+  const output = outputs.getSection(workspaceLocation);
+  // Not only the last entry: output can still arrive after an error.
+  const failure = output.find(entry => entry.type === 'errors');
 
   let passed: boolean;
   if (connectionFailure) {
@@ -182,8 +181,8 @@ export function* runTestCaseConductor(
     );
     yield put(actions.evalTestcaseFailure([error], workspaceLocation, index));
     passed = false;
-  } else if (lastOutput?.type === 'errors') {
-    const errors: InterpreterError[] = lastOutput.errors;
+  } else if (failure) {
+    const errors: InterpreterError[] = failure.errors;
     const correctedErrors =
       prependLineOffset > 0
         ? errors.map(error => shiftErrorLines(error, prependLineOffset))
@@ -193,13 +192,14 @@ export function* runTestCaseConductor(
   } else {
     // The testcase's own print(...) is the last line printed, since nothing runs
     // after it in the combined file; earlier prints (if any) belong to
-    // prepend/value/postpend and aren't part of what's being graded. consoleLogs
-    // isn't guaranteed to be on the absolute last output entry - stdout and result
+    // prepend/value/postpend and aren't part of what's being graded. Stdout and result
     // messages travel on separate Conductor channels with no guaranteed relative
-    // ordering, and output is never cleared between testcase runs - so search
-    // backward for the last entry that actually carries console logs.
-    const lastLogOutput = [...output].reverse().find(entry => entry?.consoleLogs?.length);
-    const printedLines = lastLogOutput?.consoleLogs ?? [];
+    // ordering, so the lines need not be on the last entry.
+    const lastLogOutput = output.findLast(
+      entry => 'consoleLogs' in entry && entry.consoleLogs.length,
+    );
+    const printedLines =
+      lastLogOutput && 'consoleLogs' in lastLogOutput ? lastLogOutput.consoleLogs : [];
     const printedResult =
       printedLines.length > 0 ? printedLines[printedLines.length - 1].trim() : '';
     yield put(actions.evalTestcaseSuccess(printedResult, workspaceLocation, index));
@@ -207,7 +207,7 @@ export function* runTestCaseConductor(
   }
 
   if (type === TestcaseTypes.opaque) {
-    yield put(actions.clearReplOutputLast(workspaceLocation));
+    yield put(actions.clearReplOutputSection(workspaceLocation));
   }
 
   return passed;
