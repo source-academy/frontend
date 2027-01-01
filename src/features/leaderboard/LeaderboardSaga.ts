@@ -1,16 +1,16 @@
 import { call, put } from 'redux-saga/effects';
-import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
-
-import type { Tokens } from '../application/types/SessionTypes';
-import { combineSagaHandlers } from '../redux/utils';
-import { actions } from '../utils/ActionsHelper';
-import { selectTokens } from './BackendSaga';
+import type { Tokens } from 'src/commons/application/types/SessionTypes';
+import { combineSagaHandlers } from 'src/commons/redux/utils';
+import { selectTokens } from 'src/commons/sagas/BackendSaga';
 import {
   getAllContests,
   getContestPopularVoteLeaderboard,
   getContestScoreLeaderboard,
   getOverallLeaderboardXP,
-} from './RequestsSaga';
+} from 'src/commons/sagas/RequestsSaga';
+import { actions } from 'src/commons/utils/ActionsHelper';
+
+import LeaderboardActions from './LeaderboardActions';
 
 const LeaderboardSaga = combineSagaHandlers({
   [LeaderboardActions.getOverallLeaderboardXP.type]: function* (action) {
