@@ -80,10 +80,13 @@ const commonAcademyRoutes: RouteObject[] = [
   {
     path: coursePages.achievements,
     children: [
-      { index: true, lazy: () => import('../achievement/subcomponents/AchievementDashboard') },
+      {
+        index: true,
+        lazy: () => import('../../features/achievement/dashboard/AchievementDashboard'),
+      },
       {
         path: 'control',
-        lazy: () => import('../achievement/control/AchievementControl'),
+        lazy: () => import('../../features/achievement/control/AchievementControl'),
         middleware: [ensurePermission('canManageAchievements')],
       },
     ],

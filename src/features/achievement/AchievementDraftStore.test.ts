@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import { achievementTemplate } from '../../commons/achievement/control/achievementEditor/AchievementTemplate';
 import AchievementDraftStore from './AchievementDraftStore';
 import { type AchievementGoal, GoalType } from './AchievementTypes';
+import { achievementTemplate } from './control/achievementEditor/AchievementTemplate';
 
 const achievement = { ...achievementTemplate, uuid: 'achievement', title: 'Original' };
 const goal: AchievementGoal = {

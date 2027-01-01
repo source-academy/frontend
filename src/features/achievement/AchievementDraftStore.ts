@@ -1,8 +1,8 @@
 import { cloneDeep, isEqual } from 'lodash-es';
 import { v4 } from 'uuid';
 
-import AchievementInferencer from '../../commons/achievement/utils/AchievementInferencer';
 import type { AchievementGoal, AchievementItem, GoalDefinition } from './AchievementTypes';
+import AchievementInferencer from './utils/AchievementInferencer';
 
 type AchievementDraftSnapshot = {
   readonly inferencer: AchievementInferencer;

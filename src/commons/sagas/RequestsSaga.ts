@@ -15,6 +15,12 @@ import type {
   GoalDefinition,
   GoalProgress,
 } from '../../features/achievement/AchievementTypes';
+import {
+  backendifyAchievementItem,
+  backendifyGoalDefinition,
+  frontendifyAchievementGoal,
+  frontendifyAchievementItem,
+} from '../../features/achievement/utils/AchievementBackender';
 import type { UsernameRoleGroup } from '../../features/adminPanel/subcomponents/AddUserPanel';
 import type {
   PixelbotCategory,
@@ -35,12 +41,6 @@ import type {
   WebSocketEndpointInformation,
 } from '../../features/remoteExecution/RemoteExecutionTypes';
 import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
-import {
-  backendifyAchievementItem,
-  backendifyGoalDefinition,
-  frontendifyAchievementGoal,
-  frontendifyAchievementItem,
-} from '../achievement/utils/AchievementBackender';
 import { Role } from '../application/ApplicationTypes';
 import { store } from '../application/store';
 import type {

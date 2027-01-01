@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
-import { achievementTemplate } from '../../commons/achievement/control/achievementEditor/AchievementTemplate';
 import type { AchievementGoal } from './AchievementTypes';
+import { achievementTemplate } from './control/achievementEditor/AchievementTemplate';
 import { useAchievementDraft } from './useAchievementDraft';
 
 test('subscribers update on repeated edits and a source refresh cannot discard the draft', () => {

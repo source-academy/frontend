@@ -1,0 +1,28 @@
+import { Icon, type IconName } from '@blueprintjs/core';
+import classes from 'src/styles/AchievementDashboard.module.scss';
+
+import { getFilterColor } from '../AchievementConstants';
+import { FilterStatus } from '../AchievementTypes';
+
+type Props = {
+  filterState: [FilterStatus, any];
+  icon: IconName;
+  ownStatus: FilterStatus;
+};
+
+function AchievementFilter({ filterState, icon, ownStatus }: Props) {
+  const [globalStatus, setGlobalStatus] = filterState;
+
+  return (
+    <div
+      className={classes['filter']}
+      onClick={() => setGlobalStatus(ownStatus)}
+      style={{ color: getFilterColor(globalStatus, ownStatus) }}
+    >
+      <Icon icon={icon} size={30} />
+      <p>{ownStatus}</p>
+    </div>
+  );
+}
+
+export default AchievementFilter;
