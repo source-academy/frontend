@@ -14,7 +14,7 @@ import {
   leaderboardLoader,
 } from '../leaderboard/subcomponents/LeaderboardUtils';
 
-const Assessment = () => import('../../commons/assessment/Assessment');
+const Assessment = () => import('../../features/assessments/overview/Assessment');
 const Game = () => import('../../routes/courses/[course-id]/game');
 const OverallLeaderboard = () => import('../../routes/courses/[course-id]/leaderboard/overall');
 const ContestLeaderboardWrapper = () =>

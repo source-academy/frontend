@@ -1,11 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import { mockAssessments } from 'src/commons/mocks/AssessmentMocks';
+import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { expect, test, vi } from 'vitest';
 
-import { mockAssessments } from '../mocks/AssessmentMocks';
-import { renderAt } from '../utils/__fixtures__/renderAt';
 import AssessmentWorkspace from './AssessmentWorkspace';
 
-vi.mock('../workspace/Workspace', () => ({
+vi.mock('src/commons/workspace/Workspace', () => ({
   default: ({ controlBarProps }: any) => controlBarProps.flowButtons,
 }));
 

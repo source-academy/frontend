@@ -15,27 +15,7 @@ import classNames from 'classnames';
 import { isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import { useResponsive } from 'src/commons/hooks/useResponsive';
-import { coursePaths } from 'src/commons/navigation/coursePaths';
-import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
-import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
-import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
-import Messages, { sendToWebview } from 'src/features/vscode/messages';
-import { mobileOnlyTabIds } from 'src/pages/playground/PlaygroundTabs';
-import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
-import classes from 'src/styles/AssessmentWorkspace.module.scss';
-import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
-
-import { initSession, log } from '../../features/eventLogging';
-import type {
-  CodeDelta,
-  Input,
-  SelectionRange,
-} from '../../features/eventLogging/EventLoggingTypes';
-import { KeyboardCommand } from '../../features/eventLogging/EventLoggingTypes';
-import SessionActions from '../application/actions/SessionActions';
+import SessionActions from 'src/commons/application/actions/SessionActions';
 import type {
   AssessmentConfiguration,
   AutogradingResult,
@@ -44,48 +24,69 @@ import type {
   IMCQQuestion,
   IProgrammingQuestion,
   Testcase,
-} from '../assessment/AssessmentTypes';
-import { QuestionTypes } from '../assessment/AssessmentTypes';
-import type { ControlBarProps } from '../controlBar/ControlBar';
-import ControlBarChapterSelect from '../controlBar/ControlBarChapterSelect';
-import ControlBarClearButton from '../controlBar/ControlBarClearButton';
-import ControlBarEvalButton from '../controlBar/ControlBarEvalButton';
-import ControlBarNextButton from '../controlBar/ControlBarNextButton';
-import ControlBarPreviousButton from '../controlBar/ControlBarPreviousButton';
-import ControlBarQuestionViewButton from '../controlBar/ControlBarQuestionViewButton';
-import ControlBarResetButton from '../controlBar/ControlBarResetButton';
-import ControlBarRunButton from '../controlBar/ControlBarRunButton';
-import ControlBarSaveButton from '../controlBar/ControlBarSaveButton';
-import ControlBarSaveStatusIndicator from '../controlBar/ControlBarSaveStatusIndicator';
-import ControlBarVersionHistoryButton from '../controlBar/ControlBarVersionHistoryButton';
-import VersionHistoryPanel from '../controlBar/VersionHistoryPanel';
-import { type NormalEditorContainerProps } from '../editor/EditorContainer';
-import { convertEditorTabStateToProps } from '../editor/editorTabs';
-import type { MobileSideContentProps } from '../mobileWorkspace/mobileSideContent/MobileSideContent';
-import MobileWorkspace, { type MobileWorkspaceProps } from '../mobileWorkspace/MobileWorkspace';
-import SideContentAutograder from '../sideContent/content/SideContentAutograder';
-import SideContentContestLeaderboard from '../sideContent/content/SideContentContestLeaderboard';
-import SideContentContestVotingContainer from '../sideContent/content/SideContentContestVotingContainer';
-import SideContentDocumentation from '../sideContent/content/SideContentDocumentation';
-import type { SideContentProps } from '../sideContent/SideContent';
-import { changeSideContentHeight, resetSideContent } from '../sideContent/SideContentActions';
-import { useSideContent } from '../sideContent/SideContentHelper';
+} from 'src/commons/assessment/AssessmentTypes';
+import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
+import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
+import ControlBarChapterSelect from 'src/commons/controlBar/ControlBarChapterSelect';
+import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
+import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
+import ControlBarNextButton from 'src/commons/controlBar/ControlBarNextButton';
+import ControlBarPreviousButton from 'src/commons/controlBar/ControlBarPreviousButton';
+import ControlBarQuestionViewButton from 'src/commons/controlBar/ControlBarQuestionViewButton';
+import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton';
+import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
+import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
+import ControlBarSaveStatusIndicator from 'src/commons/controlBar/ControlBarSaveStatusIndicator';
+import ControlBarVersionHistoryButton from 'src/commons/controlBar/ControlBarVersionHistoryButton';
+import VersionHistoryPanel from 'src/commons/controlBar/VersionHistoryPanel';
+import { type NormalEditorContainerProps } from 'src/commons/editor/EditorContainer';
+import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { useResponsive } from 'src/commons/hooks/useResponsive';
+import type { MobileSideContentProps } from 'src/commons/mobileWorkspace/mobileSideContent/MobileSideContent';
+import MobileWorkspace, {
+  type MobileWorkspaceProps,
+} from 'src/commons/mobileWorkspace/MobileWorkspace';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
+import SideContentAutograder from 'src/commons/sideContent/content/SideContentAutograder';
+import SideContentContestLeaderboard from 'src/commons/sideContent/content/SideContentContestLeaderboard';
+import SideContentContestVotingContainer from 'src/commons/sideContent/content/SideContentContestVotingContainer';
+import SideContentDocumentation from 'src/commons/sideContent/content/SideContentDocumentation';
+import type { SideContentProps } from 'src/commons/sideContent/SideContent';
+import {
+  changeSideContentHeight,
+  resetSideContent,
+} from 'src/commons/sideContent/SideContentActions';
+import { useSideContent } from 'src/commons/sideContent/SideContentHelper';
 import {
   type SideContentTab,
   type SideContentTabId,
   SideContentType,
-} from '../sideContent/SideContentTypes';
-import ControlButton from '../ui/ControlButton';
-import Markdown from '../ui/Markdown';
-import { assertType } from '../utils/TypeHelper';
-import Workspace, { type WorkspaceProps } from '../workspace/Workspace';
-import WorkspaceActions from '../workspace/WorkspaceActions';
+} from 'src/commons/sideContent/SideContentTypes';
+import ControlButton from 'src/commons/ui/ControlButton';
+import Markdown from 'src/commons/ui/Markdown';
+import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
+import { assertType } from 'src/commons/utils/TypeHelper';
+import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import {
   type CodeVersion,
   type CodeVersionMetadata,
   type WorkspaceLocation,
   type WorkspaceState,
-} from '../workspace/WorkspaceTypes';
+} from 'src/commons/workspace/WorkspaceTypes';
+import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
+import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
+import Messages, { sendToWebview } from 'src/features/vscode/messages';
+import { mobileOnlyTabIds } from 'src/pages/playground/PlaygroundTabs';
+import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
+import classes from 'src/styles/AssessmentWorkspace.module.scss';
+import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
+
+import { initSession, log } from '../../eventLogging';
+import type { CodeDelta, Input, SelectionRange } from '../../eventLogging/EventLoggingTypes';
+import { KeyboardCommand } from '../../eventLogging/EventLoggingTypes';
 import AssessmentWorkspaceGradingResult from './AssessmentWorkspaceGradingResult';
 
 const SAVE_BUTTON_RESET_DELAY_MS = 3_000;

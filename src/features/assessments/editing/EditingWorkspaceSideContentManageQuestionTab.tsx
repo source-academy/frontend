@@ -2,12 +2,11 @@ import { Button, Dialog, DialogBody, DialogFooter, Intent } from '@blueprintjs/c
 import { IconNames } from '@blueprintjs/icons';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import type { Assessment } from 'src/commons/assessment/AssessmentTypes';
+import { mcqTemplate, programmingTemplate } from 'src/commons/assessment/AssessmentTypes';
+import ControlButton from 'src/commons/ui/ControlButton';
+import Markdown from 'src/commons/ui/Markdown';
 import classes from 'src/styles/AssessmentDialogs.module.scss';
-
-import type { Assessment } from '../assessment/AssessmentTypes';
-import { mcqTemplate, programmingTemplate } from '../assessment/AssessmentTypes';
-import ControlButton from '../ui/ControlButton';
-import Markdown from '../ui/Markdown';
 
 type Props = {
   updateAssessment: (assessment: Assessment) => void;

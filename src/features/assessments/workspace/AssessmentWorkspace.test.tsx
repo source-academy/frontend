@@ -2,13 +2,13 @@ import { render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { mockAssessments } from 'src/commons/mocks/AssessmentMocks';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { assertType } from 'src/commons/utils/TypeHelper';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
 import classes from 'src/styles/Autograder.module.scss';
 import { describe, expect, test, vi } from 'vitest';
 
-import { mockAssessments } from '../mocks/AssessmentMocks';
 import AssessmentWorkspace, { type AssessmentWorkspaceProps } from './AssessmentWorkspace';
 
 const defaultProps = assertType<AssessmentWorkspaceProps>()({

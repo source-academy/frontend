@@ -1,8 +1,7 @@
 import { H4, Icon, Intent, Position, Text, Tooltip } from '@blueprintjs/core';
 import { type IconName, IconNames } from '@blueprintjs/icons';
+import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
 import classes from 'src/styles/Assessment.module.scss';
-
-import type { AssessmentOverview } from '../AssessmentTypes';
 
 type Props = {
   overview: AssessmentOverview;

@@ -1,10 +1,10 @@
 import { Card } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
+import type { Assessment, IMCQQuestion } from 'src/commons/assessment/AssessmentTypes';
+import ControlButton from 'src/commons/ui/ControlButton';
 import classes from 'src/styles/McqChooser.module.scss';
 
-import type { Assessment, IMCQQuestion } from '../assessment/AssessmentTypes';
-import ControlButton from '../ui/ControlButton';
 import { limitNumberRange } from './EditingWorkspaceSideContentHelper';
 import TextAreaContent from './EditingWorkspaceSideContentTextAreaContent';
 

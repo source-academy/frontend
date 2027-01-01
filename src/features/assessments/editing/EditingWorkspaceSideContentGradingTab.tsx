@@ -1,4 +1,5 @@
-import type { Assessment } from '../assessment/AssessmentTypes';
+import type { Assessment } from 'src/commons/assessment/AssessmentTypes';
+
 import { limitNumberRange } from './EditingWorkspaceSideContentHelper';
 import TextAreaContent from './EditingWorkspaceSideContentTextAreaContent';
 

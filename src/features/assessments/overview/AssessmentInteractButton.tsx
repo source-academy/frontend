@@ -1,14 +1,16 @@
 import { Button } from '@blueprintjs/core';
 import { type IconName, IconNames } from '@blueprintjs/icons';
 import { NavLink } from 'react-router';
+import SessionActions from 'src/commons/application/actions/SessionActions';
+import {
+  type AssessmentOverview,
+  AssessmentStatuses,
+} from 'src/commons/assessment/AssessmentTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
-
-import SessionActions from '../application/actions/SessionActions';
-import { filterNotificationsByAssessment } from '../notifications/NotificationBadgeHelper';
-import Constants from '../utils/Constants';
-import { type AssessmentOverview, AssessmentStatuses } from './AssessmentTypes';
+import { filterNotificationsByAssessment } from 'src/commons/notifications/NotificationBadgeHelper';
+import Constants from 'src/commons/utils/Constants';
 
 type Props = {
   overview: AssessmentOverview;

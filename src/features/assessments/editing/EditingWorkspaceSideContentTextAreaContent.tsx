@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import Textarea from 'react-textarea-autosize';
+import type { Assessment } from 'src/commons/assessment/AssessmentTypes';
+import Markdown from 'src/commons/ui/Markdown';
 import classes from 'src/styles/EditingTextarea.module.scss';
 
-import type { Assessment } from '../assessment/AssessmentTypes';
-import Markdown from '../ui/Markdown';
 import { assignToPath, getValueFromPath } from './EditingWorkspaceSideContentHelper';
 
 type Props = {

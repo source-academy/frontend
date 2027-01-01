@@ -1,16 +1,16 @@
 import { Card, Elevation, H6, Icon, Text, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
+import defaultCoverImage from 'src/assets/default_cover_image.jpg';
+import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
+import { filterNotificationsByAssessment } from 'src/commons/notifications/NotificationBadgeHelper';
+import NotificationBadge from 'src/commons/notifications/SessionNotificationBadge';
+import Markdown from 'src/commons/ui/Markdown';
+import { beforeNow, getPrettyDate, getPrettyDateAfterHours } from 'src/commons/utils/DateHelper';
 import classes from 'src/styles/Assessment.module.scss';
 
-import defaultCoverImage from '../../../assets/default_cover_image.jpg';
-import { filterNotificationsByAssessment } from '../../notifications/NotificationBadgeHelper';
-import NotificationBadge from '../../notifications/SessionNotificationBadge';
-import Markdown from '../../ui/Markdown';
-import { beforeNow, getPrettyDate, getPrettyDateAfterHours } from '../../utils/DateHelper';
 import AssessmentInteractButton from '../AssessmentInteractButton';
-import type { AssessmentOverview } from '../AssessmentTypes';
 import AssessmentOverviewCardTitle from './AssessmentOverviewCardTitle';
 
 type Props = {

@@ -13,12 +13,7 @@ import classNames from 'classnames';
 import { cloneDeep } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
-import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
-
-import SessionActions from '../application/actions/SessionActions';
+import SessionActions from 'src/commons/application/actions/SessionActions';
 import type {
   Assessment,
   AssessmentOverview,
@@ -26,41 +21,49 @@ import type {
   IProgrammingQuestion,
   Question,
   Testcase,
-} from '../assessment/AssessmentTypes';
-import { QuestionTypes } from '../assessment/AssessmentTypes';
-import type { ControlBarProps } from '../controlBar/ControlBar';
-import ControlBarClearButton from '../controlBar/ControlBarClearButton';
-import ControlBarEvalButton from '../controlBar/ControlBarEvalButton';
-import ControlBarNextButton from '../controlBar/ControlBarNextButton';
-import ControlBarPreviousButton from '../controlBar/ControlBarPreviousButton';
-import ControlBarQuestionViewButton from '../controlBar/ControlBarQuestionViewButton';
-import ControlBarResetButton from '../controlBar/ControlBarResetButton';
-import ControlBarRunButton from '../controlBar/ControlBarRunButton';
-import ControlBarSaveButton from '../controlBar/ControlBarSaveButton';
-import ControlBarToggleEditModeButton from '../controlBar/ControlBarToggleEditModeButton';
-import { AutograderTab } from '../editingWorkspaceSideContent/EditingWorkspaceSideContentAutograderTab';
-import DeploymentTab from '../editingWorkspaceSideContent/EditingWorkspaceSideContentDeploymentTab';
-import GradingTab from '../editingWorkspaceSideContent/EditingWorkspaceSideContentGradingTab';
-import ManageQuestionTab from '../editingWorkspaceSideContent/EditingWorkspaceSideContentManageQuestionTab';
-import MCQQuestionTemplateTab from '../editingWorkspaceSideContent/EditingWorkspaceSideContentMcqQuestionTemplateTab';
-import ProgrammingQuestionTemplateTab from '../editingWorkspaceSideContent/EditingWorkspaceSideContentProgrammingQuestionTemplateTab';
-import TextAreaContent from '../editingWorkspaceSideContent/EditingWorkspaceSideContentTextAreaContent';
-import { convertEditorTabStateToProps } from '../editor/editorTabs';
-import type { SideContentProps } from '../sideContent/SideContent';
-import { changeSideContentHeight, resetSideContent } from '../sideContent/SideContentActions';
-import { useSideContent } from '../sideContent/SideContentHelper';
-import type { SideContentTab } from '../sideContent/SideContentTypes';
-import { SideContentType } from '../sideContent/SideContentTypes';
-import ControlButton from '../ui/ControlButton';
-import Markdown from '../ui/Markdown';
-import Workspace, { type WorkspaceProps } from '../workspace/Workspace';
-import WorkspaceActions from '../workspace/WorkspaceActions';
-import type { WorkspaceLocation, WorkspaceState } from '../workspace/WorkspaceTypes';
+} from 'src/commons/assessment/AssessmentTypes';
+import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
+import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
+import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
+import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
+import ControlBarNextButton from 'src/commons/controlBar/ControlBarNextButton';
+import ControlBarPreviousButton from 'src/commons/controlBar/ControlBarPreviousButton';
+import ControlBarQuestionViewButton from 'src/commons/controlBar/ControlBarQuestionViewButton';
+import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton';
+import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
+import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
+import ControlBarToggleEditModeButton from 'src/commons/controlBar/ControlBarToggleEditModeButton';
+import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import type { SideContentProps } from 'src/commons/sideContent/SideContent';
+import {
+  changeSideContentHeight,
+  resetSideContent,
+} from 'src/commons/sideContent/SideContentActions';
+import { useSideContent } from 'src/commons/sideContent/SideContentHelper';
+import type { SideContentTab } from 'src/commons/sideContent/SideContentTypes';
+import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
+import ControlButton from 'src/commons/ui/ControlButton';
+import Markdown from 'src/commons/ui/Markdown';
+import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
+import type { WorkspaceLocation, WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
+import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
+import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
+
+import { AutograderTab } from './EditingWorkspaceSideContentAutograderTab';
+import DeploymentTab from './EditingWorkspaceSideContentDeploymentTab';
+import GradingTab from './EditingWorkspaceSideContentGradingTab';
+import ManageQuestionTab from './EditingWorkspaceSideContentManageQuestionTab';
+import MCQQuestionTemplateTab from './EditingWorkspaceSideContentMcqQuestionTemplateTab';
+import ProgrammingQuestionTemplateTab from './EditingWorkspaceSideContentProgrammingQuestionTemplateTab';
+import TextAreaContent from './EditingWorkspaceSideContentTextAreaContent';
 import {
   retrieveLocalAssessment,
   storeLocalAssessment,
   storeLocalAssessmentOverview,
-} from '../XMLParser/XMLParserHelper';
+} from './XMLParserHelper';
 
 export type EditingWorkspaceProps = {
   assessmentId: number;
