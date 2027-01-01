@@ -1,11 +1,9 @@
 import { Card, Elevation, Pre } from '@blueprintjs/core';
 import { Resizable } from 're-resizable';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
-import ControlBar from 'src/commons/controlBar/ControlBar';
-import ControlBarCloseButton from 'src/commons/controlBar/ControlBarCloseButton';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
-import Playground from 'src/features/playground/Playground';
+import SnippetEditor from 'src/features/sicp/SnippetEditor';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
 import { useCodeSnippetContext } from 'src/features/sicp/useCodeSnippetContext';
 import classes from 'src/styles/Sicp.module.scss';
@@ -58,43 +56,28 @@ function CodeSnippet({
     context.setActive('0');
   }, [context]);
 
-  const WorkspaceProps = {
-    initialEditorValueHash,
-    prependLength,
-    isSicpEditor: true,
-
-    handleCloseEditor: handleClose,
-  };
-
-  const closeButton = useMemo(
-    () => <ControlBarCloseButton key="close" handleClose={handleClose} />,
-    [handleClose],
-  );
-
-  const controlBarProps = {
-    editorButtons: [],
-    flowButtons: [],
-    editingWorkspaceButtons: [closeButton],
-  };
-
   return (
     <div className={classes['sicp-code-snippet']}>
       {context.active === id ? (
         <div className={classes['sicp-code-snippet-open']}>
-          <ControlBar {...controlBarProps} />
-          {isMobileBreakpoint ? (
-            <div className={classes['sicp-workspace-container-container']}>
-              <Playground {...WorkspaceProps} />
-            </div>
-          ) : (
-            <div className={classes['sicp-code-snippet-desktop-open']}>
-              <Resizable {...resizableProps}>
-                <div className={classes['sicp-workspace-container-container']}>
-                  <Playground {...WorkspaceProps} />
+          <SnippetEditor
+            initialEditorValueHash={initialEditorValueHash}
+            prependLength={prependLength}
+            onClose={handleClose}
+          >
+            {editor => {
+              const workspace = (
+                <div className={classes['sicp-workspace-container-container']}>{editor}</div>
+              );
+              return isMobileBreakpoint ? (
+                workspace
+              ) : (
+                <div className={classes['sicp-code-snippet-desktop-open']}>
+                  <Resizable {...resizableProps}>{workspace}</Resizable>
                 </div>
-              </Resizable>
-            </div>
-          )}
+              );
+            }}
+          </SnippetEditor>
         </div>
       ) : (
         <Card className={classes['sicp-code-snippet-closed']} interactive elevation={Elevation.TWO}>

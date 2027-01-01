@@ -82,7 +82,6 @@ type Props = {
   isSicpEditor?: boolean;
   initialEditorValueHash?: string;
   prependLength?: number;
-  handleCloseEditor?: () => void;
 };
 
 // Stable empty-array identity for the `conductorEvaluators` selector's not-a-conductor-language

@@ -2,11 +2,9 @@ import { Card, Elevation, Overlay2 } from '@blueprintjs/core';
 import { compressToEncodedURIComponent } from 'lz-string';
 import { useCallback } from 'react';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
-import ControlBar from 'src/commons/controlBar/ControlBar';
-import ControlBarCloseButton from 'src/commons/controlBar/ControlBarCloseButton';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
-import Playground from 'src/features/playground/Playground';
+import SnippetEditor from 'src/features/sicp/SnippetEditor';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
 
 import classes from './ChatbotCodeSnippet.module.css';
@@ -52,21 +50,6 @@ function ChatbotCodeSnippet({
     setActiveSnippet('');
   }, [setActiveSnippet]);
 
-  const workspaceProps = {
-    initialEditorValueHash,
-    prependLength: undefined,
-    isSicpEditor: true,
-    handleCloseEditor: handleClose,
-  };
-
-  const closeButton = <ControlBarCloseButton key="close" handleClose={handleClose} />;
-
-  const controlBarProps = {
-    editorButtons: [],
-    flowButtons: [],
-    editingWorkspaceButtons: [closeButton],
-  };
-
   return (
     <>
       <Overlay2
@@ -78,12 +61,13 @@ function ChatbotCodeSnippet({
         }}
       >
         <div className={classes['snippet-open']}>
-          <ControlBar {...controlBarProps} />
-          <div className={classes['desktop-open']}>
-            <div className={classes['workspace-container']}>
-              <Playground {...workspaceProps} />
-            </div>
-          </div>
+          <SnippetEditor initialEditorValueHash={initialEditorValueHash} onClose={handleClose}>
+            {editor => (
+              <div className={classes['desktop-open']}>
+                <div className={classes['workspace-container']}>{editor}</div>
+              </div>
+            )}
+          </SnippetEditor>
         </div>
       </Overlay2>
       <Card
