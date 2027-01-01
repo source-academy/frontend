@@ -18,7 +18,9 @@ import classNames from 'classnames';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 
-import type { Tokens } from '../../../commons/application/types/SessionTypes';
+import { showApiError } from '../../../commons/api/showApiError';
+import { showSimpleConfirmDialog } from '../../../commons/utils/DialogHelper';
+import { showDangerMessage } from '../../../commons/utils/notifications/NotificationsHelper';
 import {
   createPixelbotCategory,
   deletePixelbotCategory,
@@ -26,9 +28,7 @@ import {
   getPixelbotDocumentMapPreview,
   getPixelbotDocuments,
   renamePixelbotCategory,
-} from '../../../commons/sagas/RequestsSaga';
-import { showSimpleConfirmDialog } from '../../../commons/utils/DialogHelper';
-import { showDangerMessage } from '../../../commons/utils/notifications/NotificationsHelper';
+} from '../api';
 import AddDocumentsModal from './AddDocumentsModal';
 import DocumentDetailPopup from './DocumentDetailPopup';
 import classes from './DocumentDirectory.module.css';
@@ -49,11 +49,8 @@ const inlineInputKeys = (cancel: () => void) => (e: React.KeyboardEvent) => {
 };
 
 function PixelbotDocumentsPanel() {
-  const accessToken = useAppSelector(state => state.session.accessToken);
-  const refreshToken = useAppSelector(state => state.session.refreshToken);
-  const tokens = useMemo(
-    () => ({ accessToken, refreshToken }) as Tokens,
-    [accessToken, refreshToken],
+  const isLoggedIn = useAppSelector(
+    state => !!state.session.accessToken && !!state.session.refreshToken,
   );
 
   const [categories, setCategories] = useState<PixelbotCategory[]>([]);
@@ -70,10 +67,10 @@ function PixelbotDocumentsPanel() {
   const [detailId, setDetailId] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!tokens.accessToken || !tokens.refreshToken) {
+    if (!isLoggedIn) {
       return;
     }
-    const data = await getPixelbotDocuments(tokens);
+    const data = await getPixelbotDocuments().catch(showApiError);
     if (data) {
       setCategories(data.categories);
       setDocuments(data.documents);
@@ -81,29 +78,31 @@ function PixelbotDocumentsPanel() {
     } else {
       setLoadError('Failed to load pixelbot documents.');
     }
-  }, [tokens]);
+  }, [isLoggedIn]);
 
   useEffect(() => {
-    if (!tokens.accessToken || !tokens.refreshToken) {
+    if (!isLoggedIn) {
       return;
     }
     let cancelled = false;
-    void getPixelbotDocuments(tokens).then(data => {
-      if (cancelled) {
-        return;
-      }
-      if (data) {
-        setCategories(data.categories);
-        setDocuments(data.documents);
-        setLoadError('');
-      } else {
-        setLoadError('Failed to load pixelbot documents.');
-      }
-    });
+    void getPixelbotDocuments()
+      .catch(showApiError)
+      .then(data => {
+        if (cancelled) {
+          return;
+        }
+        if (data) {
+          setCategories(data.categories);
+          setDocuments(data.documents);
+          setLoadError('');
+        } else {
+          setLoadError('Failed to load pixelbot documents.');
+        }
+      });
     return () => {
       cancelled = true;
     };
-  }, [tokens]);
+  }, [isLoggedIn]);
 
   const documentsByCategory = useMemo(() => {
     const map = new Map<number, PixelbotDocument[]>();
@@ -124,7 +123,11 @@ function PixelbotDocumentsPanel() {
     const name = renameDraft.trim();
     const categoryId = renamingCategoryId;
     setRenamingCategoryId(null);
-    if (categoryId !== null && name && (await renamePixelbotCategory(categoryId, name, tokens))) {
+    if (
+      categoryId !== null &&
+      name &&
+      (await renamePixelbotCategory(categoryId, name).catch(showApiError))
+    ) {
       await refresh();
     }
   };
@@ -132,7 +135,7 @@ function PixelbotDocumentsPanel() {
   const commitNewCategory = async () => {
     const name = newCategoryName?.trim();
     setNewCategoryName(null);
-    if (name && (await createPixelbotCategory(name, tokens))) {
+    if (name && (await createPixelbotCategory(name).catch(showApiError))) {
       await refresh();
     }
   };
@@ -147,7 +150,7 @@ function PixelbotDocumentsPanel() {
       );
       return;
     }
-    if (await deletePixelbotCategory(category.id, tokens)) {
+    if (await deletePixelbotCategory(category.id).catch(showApiError)) {
       await refresh();
     }
   };
@@ -161,7 +164,7 @@ function PixelbotDocumentsPanel() {
       positiveIntent: Intent.DANGER,
       negativeLabel: 'Cancel',
     });
-    if (confirmed && (await deletePixelbotDocument(doc.id, tokens))) {
+    if (confirmed && (await deletePixelbotDocument(doc.id).catch(showApiError))) {
       setDetailId(prev => (prev === doc.id ? null : prev));
       await refresh();
     }
@@ -169,7 +172,7 @@ function PixelbotDocumentsPanel() {
 
   const handleOpenMapPreview = async () => {
     setMapPreview('');
-    const data = await getPixelbotDocumentMapPreview(tokens);
+    const data = await getPixelbotDocumentMapPreview().catch(showApiError);
     setMapPreview(data ? JSON.stringify(data, null, 2) : 'Failed to load document map.');
   };
 
@@ -335,7 +338,6 @@ function PixelbotDocumentsPanel() {
       <AddDocumentsModal
         isOpen={addModalOpen}
         categories={categories}
-        tokens={tokens}
         onClose={() => setAddModalOpen(false)}
         onSaved={refresh}
       />
@@ -345,7 +347,6 @@ function PixelbotDocumentsPanel() {
           key={detailDocument.id}
           document={detailDocument}
           categories={categories}
-          tokens={tokens}
           onClose={() => setDetailId(null)}
           onSaved={refresh}
           onDeleteRequested={() => handleDeleteDocument(detailDocument)}

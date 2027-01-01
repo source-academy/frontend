@@ -27,6 +27,10 @@ One folder holds the feature's components, types, actions, reducer, saga, reques
 
 `commons` still imports from features in places, such as the navigation bar. Those imports are removed one by one, and requests move out of `commons/sagas/RequestsSaga.ts` separately. Do not add new ones.
 
+## Backend requests
+
+A feature's requests go in its `api.ts` and use `apiClient` from `commons/api/`, which handles the tokens and rejects with typed errors. `.catch(showApiError)` tells the user about a failure.
+
 ## Moving code
 
 Move in one pull request and change in another, so that a reviewer can see that a move is only a move. The tests of what moves should pass with nothing changed but import paths.
