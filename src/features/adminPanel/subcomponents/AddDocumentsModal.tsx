@@ -13,12 +13,9 @@ import classNames from 'classnames';
 import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 
-import type { Tokens } from '../../../commons/application/types/SessionTypes';
-import {
-  savePixelbotDocuments,
-  uploadPixelbotDocuments,
-} from '../../../commons/sagas/RequestsSaga';
+import { showApiError } from '../../../commons/api/showApiError';
 import { showDangerMessage } from '../../../commons/utils/notifications/NotificationsHelper';
+import { savePixelbotDocuments, uploadPixelbotDocuments } from '../api';
 import { DocumentFields } from './DocumentDetailPopup';
 import classes from './DocumentDirectory.module.css';
 import type { DocumentDraft } from './PixelbotDocumentsTypes';
@@ -51,12 +48,11 @@ const nid = () => `f-${++uid}`;
 type Props = {
   isOpen: boolean;
   categories: PixelbotCategory[];
-  tokens: Tokens;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 };
 
-function AddDocumentsModal({ isOpen, categories, tokens, onClose, onSaved }: Props) {
+function AddDocumentsModal({ isOpen, categories, onClose, onSaved }: Props) {
   const [batch, setBatch] = useState<BatchFile[]>([]);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -67,10 +63,10 @@ function AddDocumentsModal({ isOpen, categories, tokens, onClose, onSaved }: Pro
     if (files.length === 0) {
       return;
     }
-    const entries = await uploadPixelbotDocuments(
-      files.map(f => f.file),
-      tokens,
-    ).catch(() => null);
+    const entries = await uploadPixelbotDocuments(files.map(f => f.file))
+      .catch(showApiError)
+      // An answer that cannot be read fails the upload too
+      .catch(() => null);
     setBatch(prev =>
       prev.map(file => {
         const index = files.findIndex(uploaded => uploaded.id === file.id);
@@ -168,7 +164,7 @@ function AddDocumentsModal({ isOpen, categories, tokens, onClose, onSaved }: Pro
       mediaType: f.mediaType,
     }));
     try {
-      const result = await savePixelbotDocuments(entries, tokens);
+      const result = await savePixelbotDocuments(entries).catch(showApiError);
       if (result) {
         await onSaved();
         handleClose();
