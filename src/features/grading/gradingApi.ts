@@ -1,24 +1,28 @@
+import { ApiError } from 'src/commons/api/errors';
+import { showApiError } from 'src/commons/api/showApiError';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
 import { mockFetchGradingOverview, mockGradingOverviews } from 'src/commons/mocks/GradingMocks';
+import Constants from 'src/commons/utils/Constants';
+import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
+
+import type { Tokens } from '../../commons/application/types/SessionTypes';
 import {
   getGradingOverviews,
   postReautogradeSubmission,
   postUnsubmit,
   publishGrading,
   unpublishGrading,
-} from 'src/commons/sagas/RequestsSaga';
-import Constants from 'src/commons/utils/Constants';
-
-import type { Tokens } from '../../commons/application/types/SessionTypes';
+} from './api';
 import type { GradingOverviews, GradingOverviewsParams } from './GradingTypes';
 
 // The grading requests of the overviews table, or their mocks when there is no backend.
 
 export async function fetchGradingOverviews(
   tokens: Tokens,
-  { group, publishedFilter, pageParams, filterParams, sortedBy }: GradingOverviewsParams,
+  params: GradingOverviewsParams,
 ): Promise<GradingOverviews> {
   if (!Constants.useBackend) {
+    const { group, pageParams, filterParams, sortedBy } = params;
     // The mock does no paging, filtering or sorting
     const data = mockFetchGradingOverview(
       tokens.accessToken,
@@ -30,14 +34,7 @@ export async function fetchGradingOverviews(
     // Copies, so that a later change to the mock data does not also change what was fetched before
     return { count: data?.length ?? 0, data: data?.map(overview => ({ ...overview })) ?? [] };
   }
-  const overviews = await getGradingOverviews(
-    tokens,
-    group,
-    publishedFilter,
-    pageParams,
-    filterParams,
-    sortedBy,
-  );
+  const overviews = await getGradingOverviews(params).catch(showApiError);
   if (!overviews) {
     // The request has already warned the user
     throw new Error('Failed to fetch the grading overviews');
@@ -54,14 +51,24 @@ function mockUnsubmit(submissionId: number): Response {
   return new Response();
 }
 
-export const unsubmitSubmission = async (submissionId: number, tokens: Tokens) =>
-  Constants.useBackend ? postUnsubmit(submissionId, tokens) : mockUnsubmit(submissionId);
+/** The row actions read what the backend says to a conflict, so it is returned like a success. */
+const toResponse = (request: Promise<unknown>) =>
+  request.then(
+    () => new Response(),
+    error =>
+      error instanceof ApiError && error.status === HTTP_STATUS.CONFLICT
+        ? error.response
+        : showApiError(error),
+  );
 
-export const publishSubmissionGrading = async (submissionId: number, tokens: Tokens) =>
-  Constants.useBackend ? publishGrading(submissionId, tokens) : null;
+export const unsubmitSubmission = async (submissionId: number) =>
+  Constants.useBackend ? toResponse(postUnsubmit(submissionId)) : mockUnsubmit(submissionId);
 
-export const unpublishSubmissionGrading = async (submissionId: number, tokens: Tokens) =>
-  Constants.useBackend ? unpublishGrading(submissionId, tokens) : null;
+export const publishSubmissionGrading = async (submissionId: number) =>
+  Constants.useBackend ? toResponse(publishGrading(submissionId)) : null;
 
-export const reautogradeSubmission = async (submissionId: number, tokens: Tokens) =>
-  Constants.useBackend ? postReautogradeSubmission(submissionId, tokens) : null;
+export const unpublishSubmissionGrading = async (submissionId: number) =>
+  Constants.useBackend ? toResponse(unpublishGrading(submissionId)) : null;
+
+export const reautogradeSubmission = async (submissionId: number) =>
+  Constants.useBackend ? toResponse(postReautogradeSubmission(submissionId)) : null;

@@ -2,16 +2,16 @@ import { Button, Icon, NonIdealState, Position, Spinner, SpinnerSize } from '@bl
 import { IconNames } from '@blueprintjs/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { showApiError } from 'src/commons/api/showApiError';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
-import { getAllGradingOverviews } from 'src/commons/sagas/RequestsSaga';
 import ContentDisplay from 'src/commons/ui/ContentDisplay';
 import Flex from 'src/commons/ui/Flex';
 import SimpleDropdown from 'src/commons/ui/SimpleDropdown';
 import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
+import { getAllGradingOverviews } from 'src/features/grading/api';
 import { GRADING_PAGE_SIZES } from 'src/features/grading/gradingTableParams';
 import GradingText from 'src/features/grading/GradingText';
 import type { ColumnFilter, GradingOverview } from 'src/features/grading/GradingTypes';
@@ -64,9 +64,6 @@ function Grading() {
   // Text typed into the floating filters of the table
   const [cellFilters, setCellFilters] = useState<ColumnFilter[]>([]);
   const [animateRefresh, setAnimateRefresh] = useState(false); // for animation (becomes false on animation end)
-
-  const accessToken = useAppSelector(state => state.session.accessToken);
-  const refreshToken = useAppSelector(state => state.session.refreshToken);
 
   // Converts the filters into backend query parameters.
   const filterParams = useMemo(
@@ -164,11 +161,9 @@ function Grading() {
                   variant="minimal"
                   icon={IconNames.EXPORT}
                   onClick={() => {
-                    const tokens = {
-                      accessToken: accessToken!,
-                      refreshToken: refreshToken!,
-                    };
-                    getAllGradingOverviews(tokens).then(resp => exportGradingCSV(resp?.data));
+                    getAllGradingOverviews()
+                      .catch(showApiError)
+                      .then(resp => exportGradingCSV(resp?.data));
                   }}
                   className={classes['export-csv-btn']}
                 >

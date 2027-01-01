@@ -25,7 +25,7 @@ test('unsubmitting a mock submission leaves what was fetched before as it was', 
     (await fetchGradingOverviews(tokens, params)).data.find(o => o.submissionId === submissionId)!;
   const before = await find();
 
-  await unsubmitSubmission(submissionId, tokens);
+  await unsubmitSubmission(submissionId);
 
   expect(before.progress).toBe(ProgressStatuses.submitted);
   expect((await find()).progress).toBe(ProgressStatuses.attempted);
