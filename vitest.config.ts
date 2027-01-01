@@ -26,10 +26,10 @@ export default defineConfig({
       thresholds: {
         autoUpdate: (percent, previous) =>
           Math.max(previous ?? 0, Math.floor(percent * 10 - 1) / 10),
-        lines: 71.1,
-        statements: 71.2,
-        functions: 69.3,
-        branches: 62.1,
+        lines: 71.3,
+        statements: 71.3,
+        functions: 69.5,
+        branches: 62.3,
       },
     },
   },
