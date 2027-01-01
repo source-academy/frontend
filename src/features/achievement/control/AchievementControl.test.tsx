@@ -4,7 +4,7 @@ import { createStore } from 'src/commons/application/store';
 import { expect, test, vi } from 'vitest';
 
 import AchievementActions from '../AchievementActions';
-import { Component as AchievementControl } from './AchievementControl';
+import AchievementControl from './AchievementControl';
 import { achievementTemplate } from './achievementEditor/AchievementTemplate';
 
 vi.mock('src/commons/navigation/NavigationPrompt', async () => ({

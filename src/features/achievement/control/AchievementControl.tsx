@@ -55,4 +55,4 @@ function AchievementControl() {
   );
 }
 
-export const Component = AchievementControl;
+export default AchievementControl;

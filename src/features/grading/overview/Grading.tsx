@@ -232,6 +232,4 @@ function Grading() {
   );
 }
 
-export const Component = Grading;
-
 export default Grading;

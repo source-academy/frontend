@@ -6,7 +6,7 @@ import { expect, test, vi } from 'vitest';
 
 import AchievementActions from '../AchievementActions';
 import { observe } from './__fixtures__/achievementObserver';
-import { Component as AchievementDashboard } from './AchievementDashboard';
+import AchievementDashboard from './AchievementDashboard';
 
 vi.mock('./AchievementOverview', () => import('./__fixtures__/AchievementOverviewProbe'));
 vi.mock('./AchievementView', () => import('src/commons/utils/__fixtures__/EmptyComponent'));

@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import AchievementActions from '../AchievementActions';
 import { type AchievementItem, GoalType } from '../AchievementTypes';
 import { achievementTemplate } from '../control/achievementEditor/AchievementTemplate';
-import { Component as AchievementDashboard } from './AchievementDashboard';
+import AchievementDashboard from './AchievementDashboard';
 
 vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
   showSuccessMessage: vi.fn(),

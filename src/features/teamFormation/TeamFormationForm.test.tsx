@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
 import { renderAt } from '../../commons/utils/__fixtures__/renderAt';
-import { Component as TeamFormationForm } from './TeamFormationForm';
+import TeamFormationForm from './TeamFormationForm';
 
 const state = {
   session: {

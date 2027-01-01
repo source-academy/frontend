@@ -79,7 +79,7 @@ import {
   mobileOnlyTabIds,
 } from './PlaygroundTabs';
 
-export type PlaygroundProps = {
+type Props = {
   isSicpEditor?: boolean;
   initialEditorValueHash?: string;
   prependLength?: number;
@@ -91,7 +91,7 @@ export type PlaygroundProps = {
 // render (it compares by reference), forcing this component to re-render in a loop.
 const EMPTY_EVALUATORS: readonly IEvaluatorDefinition[] = [];
 
-function Playground(props: PlaygroundProps) {
+function Playground(props: Props) {
   const { isSicpEditor } = props;
   const workspaceLocation: WorkspaceLocation = isSicpEditor ? 'sicp' : 'playground';
   // sideContentManager only shows tabs registered for whichever workspace it currently thinks is
@@ -931,7 +931,5 @@ function Playground(props: PlaygroundProps) {
     </div>
   );
 }
-
-export const Component = Playground;
 
 export default Playground;
