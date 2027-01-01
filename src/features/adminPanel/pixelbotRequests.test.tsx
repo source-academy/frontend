@@ -160,32 +160,66 @@ test('the document map is fetched when asked for', async () => {
   expect(screen.getByDisplayValue(/"streams"/)).toBeInTheDocument();
 });
 
-test('added files are uploaded, then saved as documents', async () => {
-  answer('POST courses/1/admin/pixelbot_documents/upload', {
-    json: {
-      entries: [
-        {
-          status: 'ready',
-          s3Key: 's3/new',
-          filename: 'new.pdf',
-          mediaType: 'application/pdf',
-          title: 'Trees',
-          description: 'About trees',
-          releaseDate: '2026-02-01',
-        },
-      ],
-    },
-  });
-  await open();
+const addFile = async () => {
   await click(button('Add documents'));
   const file = new File(['%PDF'], 'new.pdf', { type: 'application/pdf' });
-  fireEvent.drop(document.querySelector('input[type="file"]')!, {
-    target: { files: [file] },
-  });
+  fireEvent.drop(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
   await act(settle);
+  return file;
+};
+const UPLOAD = 'POST courses/1/admin/pixelbot_documents/upload';
+const uploaded = {
+  status: 'ready',
+  s3Key: 's3/new',
+  filename: 'new.pdf',
+  mediaType: 'application/pdf',
+  title: 'Trees',
+  description: 'About trees',
+  releaseDate: '2026-02-01',
+};
+
+test('a failed upload is reported, and can be retried', async () => {
+  answer(UPLOAD, { status: 500 }, { json: { entries: [uploaded] } });
+  await open();
+  await addFile();
+
+  expect(screen.getByText('Upload failed. Please retry.')).toBeInTheDocument();
+  expect(warnings()).not.toEqual([]);
+
+  await click(button('Retry processing'));
+
+  expect(screen.getByDisplayValue('Trees')).toBeInTheDocument();
+});
+
+test('documents that cannot be saved stay in the dialog', async () => {
+  answer(UPLOAD, { json: { entries: [uploaded] } });
+  answer('PUT courses/1/admin/pixelbot_documents', { status: 500 });
+  await open();
+  await addFile();
+  fireEvent.change(screen.getByLabelText('Category *'), { target: { value: '3' } });
+  await click(button(/Save all documents/));
+
+  expect(warnings()).not.toEqual([]);
+  expect(screen.getByDisplayValue('Trees')).toBeInTheDocument();
+  expect(sent().filter(request => request === INDEX)).toHaveLength(1);
+});
+
+test('a document map that cannot be fetched is reported', async () => {
+  answer(`${INDEX}/map_preview`, { status: 500 });
+  await open();
+  await click(button('View document map'));
+
+  expect(screen.getByDisplayValue('Failed to load document map.')).toBeInTheDocument();
+  expect(warnings()).not.toEqual([]);
+});
+
+test('added files are uploaded, then saved as documents', async () => {
+  answer(UPLOAD, { json: { entries: [uploaded] } });
+  await open();
+  const file = await addFile();
 
   const [upload] = changes();
-  expect(upload.request).toBe('POST courses/1/admin/pixelbot_documents/upload');
+  expect(upload.request).toBe(UPLOAD);
   expect((upload.body as FormData).getAll('files[]')).toEqual([file]);
 
   fireEvent.change(screen.getByLabelText('Category *'), { target: { value: '3' } });
