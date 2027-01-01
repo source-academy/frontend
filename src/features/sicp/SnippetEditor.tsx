@@ -1,6 +1,6 @@
 import ControlBar from 'src/commons/controlBar/ControlBar';
 import ControlBarCloseButton from 'src/commons/controlBar/ControlBarCloseButton';
-import Playground from 'src/features/playground/Playground';
+import SnippetPlayground from 'src/features/sicp/SnippetPlayground';
 
 type Props = {
   initialEditorValueHash: string;
@@ -19,8 +19,7 @@ function SnippetEditor({ initialEditorValueHash, prependLength, onClose, childre
         editingWorkspaceButtons={[<ControlBarCloseButton key="close" handleClose={onClose} />]}
       />
       {children(
-        <Playground
-          isSicpEditor
+        <SnippetPlayground
           initialEditorValueHash={initialEditorValueHash}
           prependLength={prependLength}
         />,
