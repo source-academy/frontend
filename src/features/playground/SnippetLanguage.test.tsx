@@ -17,9 +17,8 @@ import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSe
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import PluginDirectoryActions from 'src/features/directory/PluginDirectoryActions';
 import { initSession } from 'src/features/eventLogging';
+import SnippetPlayground from 'src/features/sicp/SnippetPlayground';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-
-import Playground from './Playground';
 
 // The event-log sessions are started and checked here, not sent.
 vi.mock('src/features/eventLogging', async importOriginal => ({
@@ -67,7 +66,7 @@ describe('a snippet of the textbook', () => {
               <WorkspaceSettingsContext.Provider
                 value={[{ editorBinding: EditorBinding.NONE }, vi.fn()]}
               >
-                <Playground isSicpEditor initialEditorValueHash={hash} />
+                <SnippetPlayground initialEditorValueHash={hash} />
               </WorkspaceSettingsContext.Provider>
             </Provider>
           ),

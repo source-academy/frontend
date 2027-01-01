@@ -18,6 +18,7 @@ import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { EditorBinding, WorkspaceSettingsContext } from 'src/commons/WorkspaceSettingsContext';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import PluginDirectoryActions from 'src/features/directory/PluginDirectoryActions';
+import SnippetPlayground from 'src/features/sicp/SnippetPlayground';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import Playground from './Playground';
@@ -210,7 +211,7 @@ describe('Playground tests', () => {
             <WorkspaceSettingsContext.Provider
               value={[{ editorBinding: EditorBinding.NONE }, vi.fn()]}
             >
-              <Playground isSicpEditor initialEditorValueHash="" />
+              <SnippetPlayground initialEditorValueHash="" />
             </WorkspaceSettingsContext.Provider>
           </Provider>
         ),
