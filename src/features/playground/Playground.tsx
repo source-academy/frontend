@@ -33,6 +33,7 @@ import {
 } from 'src/features/directory/courseLanguages';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import { tabBehaviour, toolTabsOf } from 'src/features/directory/toolTabs';
+import { useReplProps } from 'src/features/execution/useReplProps';
 import GithubActions from 'src/features/github/GitHubActions';
 import PersistenceActions from 'src/features/persistence/PersistenceActions';
 import {
@@ -46,8 +47,6 @@ import classes from 'src/styles/Playground.module.scss';
 import { type OverallState } from '../../commons/application/ApplicationTypes';
 import ControlBarAutorunButtons from '../../commons/controlBar/ControlBarAutorunButtons';
 import ControlBarChapterSelect from '../../commons/controlBar/ControlBarChapterSelect';
-import ControlBarClearButton from '../../commons/controlBar/ControlBarClearButton';
-import ControlBarEvalButton from '../../commons/controlBar/ControlBarEvalButton';
 import ControlBarGoogleDriveButtons from '../../commons/controlBar/ControlBarGoogleDriveButtons';
 import ControlBarSessionButtons from '../../commons/controlBar/ControlBarSessionButton';
 import ControlBarShareButton from '../../commons/controlBar/ControlBarShareButton';
@@ -66,7 +65,6 @@ import { DEFAULT_WELCOME_TEXT } from '../../commons/utils/IntroductionHelper';
 import Workspace, { type WorkspaceProps } from '../../commons/workspace/Workspace';
 import { initSession, log } from '../eventLogging';
 import type { CodeDelta, Input, SelectionRange } from '../eventLogging/EventLoggingTypes';
-import { useOutput } from '../execution/useOutput';
 import { hashNamesLanguage, languageOfSnippetAt } from '../sicp/snippetLanguage';
 import { snippetShareHash } from '../sicp/snippetShareHash';
 import { handleHash } from './playgroundHash';
@@ -123,13 +121,10 @@ function Playground(props: Props) {
     editorSessionId,
     sessionDetails,
     isRunning,
-    replValue,
-    replHistory,
     sharedbConnected,
     isFolderModeEnabled,
     activeEditorTabIndex,
   } = useAppSelector(state => state.workspaces[workspaceLocation]);
-  const output = useOutput(workspaceLocation);
   // The selected language's 1-based position in the language directory (0 if none).
   const languagePosition = useAppSelector(state => {
     const { languages, selectedLanguageId } = state.languageDirectory;
@@ -143,13 +138,9 @@ function Playground(props: Props) {
     state => state.session,
   );
 
+  const sharedReplProps = useReplProps(workspaceLocation);
   const dispatch = useAppDispatch();
-  const {
-    handleEditorValueChange,
-    handleSetEditorBreakpoints,
-    handleReplEval,
-    handleReplOutputClear,
-  } = useMemo(() => {
+  const { handleEditorValueChange, handleSetEditorBreakpoints } = useMemo(() => {
     return {
       handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) =>
         dispatch(
@@ -159,8 +150,6 @@ function Playground(props: Props) {
         dispatch(
           WorkspaceActions.setEditorBreakpoint(workspaceLocation, editorTabIndex, newBreakpoints),
         ),
-      handleReplEval: () => dispatch(WorkspaceActions.evalRepl(workspaceLocation)),
-      handleReplOutputClear: () => dispatch(WorkspaceActions.clearReplOutput(workspaceLocation)),
     };
   }, [dispatch, workspaceLocation]);
 
@@ -323,18 +312,6 @@ function Playground(props: Props) {
       />
     );
   }, [activeEditorTabIndex, isRunning, autorunButtonHandlers]);
-
-  const clearButton = useMemo(
-    () => <ControlBarClearButton handleReplOutputClear={handleReplOutputClear} key="clear_repl" />,
-    [handleReplOutputClear],
-  );
-
-  const evalButton = useMemo(
-    () => (
-      <ControlBarEvalButton handleReplEval={handleReplEval} isRunning={isRunning} key="eval_repl" />
-    ),
-    [handleReplEval, isRunning],
-  );
 
   // Compute this here to avoid re-rendering the button every keystroke
   const persistenceIsDirty =
@@ -807,27 +784,10 @@ function Playground(props: Props) {
     setUsers,
   };
 
-  const replHandlers = useMemo(() => {
-    return {
-      handleBrowseHistoryDown: () =>
-        dispatch(WorkspaceActions.browseReplHistoryDown(workspaceLocation)),
-      handleBrowseHistoryUp: () =>
-        dispatch(WorkspaceActions.browseReplHistoryUp(workspaceLocation)),
-      handleReplValueChange: (newValue: string) =>
-        dispatch(WorkspaceActions.updateReplValue(newValue, workspaceLocation)),
-    };
-  }, [dispatch, workspaceLocation]);
   const replProps = {
-    output,
-    replValue,
-    browseIndex: replHistory.browseIndex,
-    handleReplEval,
-    handleBrowseHistoryDown: replHandlers.handleBrowseHistoryDown,
-    handleBrowseHistoryUp: replHandlers.handleBrowseHistoryUp,
-    handleReplValueChange: replHandlers.handleReplValueChange,
+    ...sharedReplProps,
     // A plugin's tab can hide the REPL (its `hidesRepl` in the plugin directory).
     hidden: selectedTabBehaviour.hidesRepl,
-    replButtons: [evalButton, clearButton],
     disableScrolling: isSicpEditor,
   };
 

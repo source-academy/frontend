@@ -27,8 +27,6 @@ import type {
 import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
 import ControlBarChapterSelect from 'src/commons/controlBar/ControlBarChapterSelect';
-import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
-import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
 import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
@@ -74,7 +72,7 @@ import {
   type WorkspaceState,
 } from 'src/commons/workspace/WorkspaceTypes';
 import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
-import { useOutput } from 'src/features/execution/useOutput';
+import { useReplProps } from 'src/features/execution/useReplProps';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import { mobileOnlyTabIds } from 'src/features/playground/PlaygroundTabs';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
@@ -125,6 +123,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   );
 
   const questionNavigation = useQuestionNavigation();
+  const replProps = useReplProps(workspaceLocation);
 
   const { courseId } = useAppSelector(state => state.session);
   const {
@@ -134,16 +133,12 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     autogradingResults,
     editorTestcases,
     hasUnsavedChanges,
-    isRunning,
-    replValue,
-    replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
     versionHistory,
     saveStatus,
     programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
-  const output = useOutput(workspaceLocation);
 
   const dispatch = useAppDispatch();
   const {
@@ -156,7 +151,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     handleAssessmentFetch,
     handleEditorValueChange,
     handleEditorUpdateBreakpoints,
-    handleReplEval,
     handleSave,
     handleCheckLastModifiedAt,
     handleUpdateHasUnsavedChanges,
@@ -189,7 +183,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         dispatch(
           WorkspaceActions.setEditorBreakpoint(workspaceLocation, editorTabIndex, newBreakpoints),
         ),
-      handleReplEval: () => dispatch(WorkspaceActions.evalRepl(workspaceLocation)),
       handleCheckLastModifiedAt: (id: number, lastModifiedAt: string, saveAnswer: Function) =>
         dispatch(SessionActions.checkAnswerLastModifiedAt(id, lastModifiedAt, saveAnswer)),
       handleSave: (id: number, answer: number | string | ContestEntry[]) =>
@@ -877,20 +870,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     };
   };
 
-  const replButtons = useMemo(() => {
-    const clearButton = (
-      <ControlBarClearButton
-        handleReplOutputClear={() => dispatch(WorkspaceActions.clearReplOutput(workspaceLocation))}
-        key="clear_repl"
-      />
-    );
-    const evalButton = (
-      <ControlBarEvalButton handleReplEval={handleReplEval} isRunning={isRunning} key="eval_repl" />
-    );
-
-    return [evalButton, clearButton];
-  }, [dispatch, isRunning, handleReplEval]);
-
   const editorContainerHandlers = useMemo(() => {
     return {
       setActiveEditorTabIndex: (activeEditorTabIndex: number | null) =>
@@ -901,17 +880,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         dispatch(WorkspaceActions.removeEditorTab(workspaceLocation, editorTabIndex)),
       handlePromptAutocomplete: (row: number, col: number, callback: any) =>
         dispatch(WorkspaceActions.promptAutocomplete(workspaceLocation, row, col, callback)),
-    };
-  }, [dispatch]);
-
-  const replHandlers = useMemo(() => {
-    return {
-      handleBrowseHistoryDown: () =>
-        dispatch(WorkspaceActions.browseReplHistoryDown(workspaceLocation)),
-      handleBrowseHistoryUp: () =>
-        dispatch(WorkspaceActions.browseReplHistoryUp(workspaceLocation)),
-      handleReplValueChange: (newValue: string) =>
-        dispatch(WorkspaceActions.updateReplValue(newValue, workspaceLocation)),
     };
   }, [dispatch]);
 
@@ -1036,16 +1004,6 @@ It is safe to close this window.`}
   const mcqProps = {
     mcq: question as IMCQQuestion,
     handleMCQSubmit: (option: number) => handleSave(assessment!.questions[questionId].id, option),
-  };
-  const replProps = {
-    handleBrowseHistoryDown: replHandlers.handleBrowseHistoryDown,
-    handleBrowseHistoryUp: replHandlers.handleBrowseHistoryUp,
-    handleReplEval: handleReplEval,
-    handleReplValueChange: replHandlers.handleReplValueChange,
-    output: output,
-    replValue: replValue,
-    browseIndex: replHistory.browseIndex,
-    replButtons: replButtons,
   };
   const sideBarProps = {
     tabs: [],
