@@ -2,13 +2,15 @@ import {
   answer,
   dispatch,
   resetBackend,
+  sent,
   sentRequests,
   store,
   successes,
+  warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { type ChangeCase, testChanges } from 'src/commons/sagas/__fixtures__/requestCases';
 import { actions } from 'src/commons/utils/ActionsHelper';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import GroundControlActions from './GroundControlActions';
 
@@ -23,6 +25,7 @@ beforeEach(() => {
 });
 
 const overviews = ['GET courses/1/assessments'];
+const refused = 'Error while communicating with backend: 400 ';
 const update = (name: string, action: { type: string }, body: unknown): ChangeCase => ({
   name,
   action,
@@ -84,4 +87,36 @@ test.each([
   expect(form.get('assessmentConfigId')).toBe('3');
   expect(form.get('assessment[file]')).toMatchObject({ name: 'mission.xml' });
   expect(successes()).toEqual([message]);
+});
+
+const mission = () => new File(['<xml/>'], 'mission.xml');
+
+describe.each([
+  ...announced,
+  {
+    name: 'uploading an assessment',
+    action: GroundControlActions.uploadAssessment(mission(), false, 3),
+    request: 'POST courses/1/admin/assessments',
+  },
+])('$name', ({ action, request }) => {
+  test.each([
+    [400, '', [refused, "Couldn't reach our servers. Are you online?"]],
+    [409, 'Taken', ['Taken']],
+  ])('answered with %i says so, and nothing else happens', async (status, text, messages) => {
+    answer(request, { status, text });
+    await dispatch(action);
+
+    expect(sent()).toEqual([request]);
+    expect(warnings()).toEqual(messages);
+    expect(successes()).toEqual([]);
+  });
+});
+
+test('an upload answered with anything else only fetches the assessments again', async () => {
+  answer('POST courses/1/admin/assessments', { text: 'Skipped' });
+  await dispatch(GroundControlActions.uploadAssessment(mission(), false, 3));
+
+  expect(sent()).toEqual(['POST courses/1/admin/assessments', ...overviews]);
+  expect(successes()).toEqual([]);
+  expect(warnings()).toEqual([]);
 });
