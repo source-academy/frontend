@@ -30,7 +30,6 @@ import type {
   GradingQuery,
   GradingQuestion,
 } from '../../features/grading/GradingTypes';
-import type {} from '../../features/remoteExecution/RemoteExecutionTypes';
 import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
 import { Role } from '../application/ApplicationTypes';
 import { store } from '../application/store';

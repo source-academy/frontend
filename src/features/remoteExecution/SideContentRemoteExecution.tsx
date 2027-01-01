@@ -14,21 +14,21 @@ import BrickSvg from 'src/assets/BrickSvg';
 import PortSvg from 'src/assets/PortSvg';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
-import { deleteDevice } from 'src/features/remoteExecution/api';
-import PeripheralContainer from 'src/features/remoteExecution/PeripheralContainer';
-import RemoteExecutionAddDeviceDialog from 'src/features/remoteExecution/RemoteExecutionDeviceDialog';
+import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
+import classes from 'src/styles/RemoteExecution.module.scss';
+
+import { deleteDevice } from './api';
+import DeviceMenuItemButtons from './DeviceMenuItemButtons';
+import PeripheralContainer from './PeripheralContainer';
+import RemoteExecutionAddDeviceDialog from './RemoteExecutionDeviceDialog';
 import {
   ev3PeripheralToComponentMap,
   ev3SensorModeToValueTransformerMap,
-} from 'src/features/remoteExecution/RemoteExecutionEv3Types';
-import type { Device, DeviceSession } from 'src/features/remoteExecution/RemoteExecutionTypes';
-import classes from 'src/styles/RemoteExecution.module.scss';
-
-import { actions } from '../../../utils/ActionsHelper';
-import type { WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
-import DeviceMenuItemButtons from './DeviceMenuItemButtons';
+} from './RemoteExecutionEv3Types';
+import type { Device, DeviceSession } from './RemoteExecutionTypes';
 
 interface SideContentRemoteExecutionProps {
   workspace: WorkspaceLocation;
