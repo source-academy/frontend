@@ -1391,36 +1391,6 @@ export const removeAssessmentConfig = async (
 };
 
 /**
- * POST /courses/{courseId}/admin/generate-comments/{answer_id}/
- */
-export const postGenerateComments = async (
-  tokens: Tokens,
-  answer_id: number,
-): Promise<{ comments: string[] } | null> => {
-  const resp = await request(`${courseId()}/admin/generate-comments/${answer_id}`, 'POST', {
-    ...tokens,
-  });
-  if (!resp || !resp.ok) {
-    return null;
-  }
-
-  return await resp.json();
-};
-
-export const saveFinalComment = async (
-  tokens: Tokens,
-  answer_id: number,
-  comment: string,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/save-final-comment/${answer_id}`, 'POST', {
-    body: { comment: comment },
-    ...tokens,
-  });
-
-  return resp;
-};
-
-/**
  * GET /courses/{courseId}/admin/users
  */
 export const getUserCourseRegistrations = async (

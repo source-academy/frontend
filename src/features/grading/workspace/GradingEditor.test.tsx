@@ -1,17 +1,17 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import SessionActions from 'src/commons/application/actions/SessionActions';
-import { postGenerateComments, saveFinalComment } from 'src/commons/sagas/RequestsSaga';
 import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { generateComments, saveFinalComment } from '../api';
 import GradingEditor from './GradingEditor';
 
-vi.mock('src/commons/sagas/RequestsSaga', () => ({
-  postGenerateComments: vi.fn(),
-  saveFinalComment: vi.fn(),
+vi.mock('../api', () => ({
+  generateComments: vi.fn(async () => ({ comments: [] })),
+  saveFinalComment: vi.fn(async () => true),
 }));
 vi.mock('src/commons/utils/DialogHelper', () => ({ showSimpleConfirmDialog: vi.fn() }));
 vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
@@ -68,7 +68,7 @@ describe('the grading editor', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '' }), { target: { value: 'Great' } });
     await click(new RegExp(button));
 
-    expect(saveFinalComment).toHaveBeenCalledWith(expect.anything(), 9, 'Great');
+    expect(saveFinalComment).toHaveBeenCalledWith(9, 'Great');
     expect(store.getActions()).toContainEqual(action(3, 2, 50, 'Great'));
   });
 
@@ -109,7 +109,7 @@ describe('the grading editor', () => {
   });
 
   test('offers generated comments for an answer graded with a language model', async () => {
-    vi.mocked(postGenerateComments).mockResolvedValue({ comments: ['Well structured'] });
+    vi.mocked(generateComments).mockResolvedValue({ comments: ['Well structured'] });
     open({ is_llm: true, comments: '' });
     await click('Generate Comments');
     fireEvent.click(screen.getByText('Well structured'));

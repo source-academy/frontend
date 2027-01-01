@@ -14,12 +14,11 @@ import { IconNames } from '@blueprintjs/icons';
 import { useMemo, useState } from 'react';
 import type { ReactMdeProps } from 'react-mde';
 import ReactMde from 'react-mde';
+import { showApiError } from 'src/commons/api/showApiError';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import type { AutogradingResult, LLMPrompt } from 'src/commons/assessment/AssessmentTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useTokens } from 'src/commons/hooks/useTokens';
 import NavigationPrompt from 'src/commons/navigation/NavigationPrompt';
-import { postGenerateComments, saveFinalComment } from 'src/commons/sagas/RequestsSaga';
 import ControlButton from 'src/commons/ui/ControlButton';
 import Markdown from 'src/commons/ui/Markdown';
 import { getPrettyDate } from 'src/commons/utils/DateHelper';
@@ -32,6 +31,7 @@ import {
 import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
 import classes from 'src/styles/GradingEditor.module.scss';
 
+import { generateComments, saveFinalComment } from '../api';
 import GradingCommentSelector from './GradingCommentSelector';
 
 type GradingSaveFunction = (
@@ -66,7 +66,6 @@ const gradingEditorButtonClass = classes['grading-editor-button'];
 
 function GradingEditor(props: Props) {
   const dispatch = useAppDispatch();
-  const tokens = useTokens();
   const { handleGradingSave, handleGradingSaveAndContinue, handleReautogradeAnswer } = useMemo(
     () =>
       ({
@@ -113,7 +112,7 @@ function GradingEditor(props: Props) {
   const [currentlySaving, setCurrentlySaving] = useState(false);
 
   const getCommentSuggestions = async () => {
-    const resp = await postGenerateComments(tokens, props.answer_id);
+    const resp = await generateComments(props.answer_id).catch(showApiError);
     return resp;
   };
 
@@ -126,7 +125,7 @@ function GradingEditor(props: Props) {
   };
 
   const postSaveFinalComment = async (comment: string) => {
-    const resp = await saveFinalComment(tokens, props.answer_id, comment);
+    const resp = await saveFinalComment(props.answer_id, comment).catch(showApiError);
     return resp;
   };
 
