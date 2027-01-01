@@ -1,23 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { getGradingOverviews, publishGrading } from 'src/commons/sagas/RequestsSaga';
 import {
   showSuccessMessage,
   showWarningMessage,
 } from 'src/commons/utils/notifications/NotificationsHelper';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { fetchGradingOverviews, publishSubmissionGrading } from '../gradingApi';
 import type { GradingOverviewsParams } from '../GradingTypes';
 import { useGradingMutations } from './useGradingMutations';
 import { useGradingOverviewsQuery } from './useGradingOverviewsQuery';
 
-vi.mock('src/commons/utils/Constants', async importActual => {
-  const actual = await importActual<{ default: object }>();
-  return { default: { ...actual.default, useBackend: true } };
-});
-vi.mock('src/commons/sagas/RequestsSaga', () => ({
-  getGradingOverviews: vi.fn(),
-  publishGrading: vi.fn(),
+vi.mock('../gradingApi', () => ({
+  fetchGradingOverviews: vi.fn(),
+  publishSubmissionGrading: vi.fn(),
+  reautogradeSubmission: vi.fn(),
+  unpublishSubmissionGrading: vi.fn(),
+  unsubmitSubmission: vi.fn(),
 }));
 vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
   showSuccessMessage: vi.fn(),
@@ -59,7 +58,7 @@ describe('grading overviews', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     session.role = 'staff';
-    vi.mocked(getGradingOverviews).mockResolvedValue(overviews(1));
+    vi.mocked(fetchGradingOverviews).mockResolvedValue(overviews(1));
   });
   afterEach(cleanup);
 
@@ -68,20 +67,16 @@ describe('grading overviews', () => {
     const { result } = renderGrading();
 
     expect(result.current.query.isFetching).toBe(false);
-    expect(getGradingOverviews).not.toHaveBeenCalled();
+    expect(fetchGradingOverviews).not.toHaveBeenCalled();
   });
 
   test('are requested with the parameters of the table', async () => {
     const { result } = renderGrading();
 
     await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(1)));
-    expect(getGradingOverviews).toHaveBeenCalledExactlyOnceWith(
+    expect(fetchGradingOverviews).toHaveBeenCalledExactlyOnceWith(
       { accessToken: 'access', refreshToken: 'refresh' },
-      true,
-      {},
-      { offset: 0, pageSize: 10 },
-      { title: 'Runes' },
-      { sortBy: '', sortDirection: '' },
+      paramsOfPage(0),
     );
   });
 
@@ -89,13 +84,13 @@ describe('grading overviews', () => {
     const { result, rerender } = renderGrading();
     await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(1)));
 
-    let resolve!: (value: null) => void;
-    vi.mocked(getGradingOverviews).mockReturnValue(new Promise(r => (resolve = r)));
+    let reject!: (error: Error) => void;
+    vi.mocked(fetchGradingOverviews).mockReturnValue(new Promise((_, r) => (reject = r)));
     rerender({ page: 1 });
     expect(result.current.query.isFetching).toBe(true);
     expect(result.current.query.overviews).toEqual(overviews(1));
 
-    await act(async () => resolve(null));
+    await act(async () => reject(new Error('Refused')));
     await waitFor(() => expect(result.current.query.isError).toBe(true));
     expect(result.current.query.overviews).toEqual(overviews(1));
   });
@@ -103,36 +98,36 @@ describe('grading overviews', () => {
   test('are requested again when the list is shown again', async () => {
     const { result, rerender } = renderGrading();
     await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(1)));
-    vi.mocked(getGradingOverviews).mockResolvedValue(overviews(2));
+    vi.mocked(fetchGradingOverviews).mockResolvedValue(overviews(2));
 
     rerender({ page: 0, isShown: false });
-    expect(getGradingOverviews).toHaveBeenCalledTimes(1);
+    expect(fetchGradingOverviews).toHaveBeenCalledTimes(1);
     rerender({ page: 0, isShown: true });
 
     await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(2)));
   });
 
   test('are requested again after a row action', async () => {
-    vi.mocked(publishGrading).mockResolvedValue(new Response());
+    vi.mocked(publishSubmissionGrading).mockResolvedValue(new Response());
     const { result } = renderGrading();
     await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(1)));
-    vi.mocked(getGradingOverviews).mockResolvedValue(overviews(2));
+    vi.mocked(fetchGradingOverviews).mockResolvedValue(overviews(2));
 
     act(() => result.current.mutations.publish(7));
 
     await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(2)));
-    expect(publishGrading).toHaveBeenCalledWith(7, expect.anything());
+    expect(vi.mocked(publishSubmissionGrading).mock.calls[0][0]).toBe(7);
     expect(showSuccessMessage).toHaveBeenCalledWith('Publish grading successful', 2000);
   });
 
   test('are not requested again after a row action which failed', async () => {
-    vi.mocked(publishGrading).mockResolvedValue(null);
+    vi.mocked(publishSubmissionGrading).mockResolvedValue(null);
     const { result } = renderGrading();
     await waitFor(() => expect(result.current.query.overviews).toEqual(overviews(1)));
 
     act(() => result.current.mutations.publish(7));
 
     await waitFor(() => expect(showWarningMessage).toHaveBeenCalled());
-    expect(getGradingOverviews).toHaveBeenCalledTimes(1);
+    expect(fetchGradingOverviews).toHaveBeenCalledTimes(1);
   });
 });

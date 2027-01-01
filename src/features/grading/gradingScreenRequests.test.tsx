@@ -107,8 +107,72 @@ describe('the grading table', () => {
 
     expect(sent()).toEqual([LIST, 'POST courses/1/admin/grading/5/unsubmit']);
     expect(successes()).toEqual([]);
-    expect(warnings()).not.toEqual([]);
+    expect(warnings()).toEqual([
+      'Error while communicating with backend: 400 ',
+      "Couldn't reach our servers. Are you online?",
+    ]);
   });
+
+  test.each(['unsubmit', 'publish', 'unpublish'] as const)(
+    '%s in conflict is reported with what the backend says',
+    async name => {
+      const path = {
+        unsubmit: 'unsubmit',
+        publish: 'publish_grades',
+        unpublish: 'unpublish_grades',
+      };
+      answer(`POST courses/1/admin/grading/5/${path[name]}`, { status: 409, text: 'Taken' });
+      const { result } = await open();
+      await act(async () => {
+        result.current.actions[name](5);
+        await settle();
+      });
+
+      expect(warnings()).toEqual(['Taken']);
+    },
+  );
+
+  test('a refused reautograde is reported', async () => {
+    answer('POST courses/1/admin/grading/5/autograde', { status: 400 });
+    const { result } = await open();
+    await act(async () => {
+      result.current.actions.reautograde(5);
+      await settle();
+    });
+
+    expect(warnings()).toEqual([
+      'Error while communicating with backend: 400 ',
+      'Failed to queue autograde job.',
+    ]);
+  });
+
+  test('that cannot be fetched is reported', async () => {
+    answer(LIST, { status: 500 });
+    const { result } = renderHook(() => useGradingOverviewsQuery(params, true), {
+      wrapper: backendWrapper(),
+    });
+    await act(settle);
+
+    expect(result.current.isError).toBe(true);
+    expect(warnings()).toEqual(['Error while communicating with backend: 500 ']);
+  });
+});
+
+test('an export that the backend refuses saves nothing, and is reported', async () => {
+  const downloads = captureDownloads();
+  const ALL = 'GET courses/1/admin/grading/all_submissions';
+  answer(
+    'GET courses/1/admin/grading?offset=0&pageSize=10&status=submitted&isManuallyGraded=true&isGradingPublished=false&sortBy=&sortDirection=&group=false',
+    { json: submissions },
+  );
+  answer(ALL, { status: 500 });
+  renderWithBackend(<Grading />, '/courses/1/grading', '/courses/:courseId/grading');
+  await act(settle);
+  await click(button('Export to CSV'));
+
+  expect(sent().at(-1)).toBe(ALL);
+  expect(downloads.names).toEqual([]);
+  expect(warnings()).toEqual(['Error while communicating with backend: 500 ']);
 });
 
 test('exporting the gradings saves all submissions', async () => {
