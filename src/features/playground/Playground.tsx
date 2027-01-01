@@ -53,7 +53,6 @@ import ControlBarShareButton from '../../commons/controlBar/ControlBarShareButto
 import ControlBarToggleFolderModeButton from '../../commons/controlBar/ControlBarToggleFolderModeButton';
 import ControlBarGitHubButtons from '../../commons/controlBar/github/ControlBarGitHubButtons';
 import { type NormalEditorContainerProps } from '../../commons/editor/EditorContainer';
-import { convertEditorTabStateToProps } from '../../commons/editor/editorTabs';
 import FileSystemView from '../../commons/fileSystemView/FileSystemView';
 import MobileWorkspace, {
   type MobileWorkspaceProps,
@@ -62,6 +61,7 @@ import { type SideContentTab, SideContentType } from '../../commons/sideContent/
 import type { SideBarTab } from '../../commons/ui/sideBar/SideBar';
 import Constants, { Links } from '../../commons/utils/Constants';
 import { DEFAULT_WELCOME_TEXT } from '../../commons/utils/IntroductionHelper';
+import { useEditorProps } from '../../commons/workspace/useEditorProps';
 import Workspace, { type WorkspaceProps } from '../../commons/workspace/Workspace';
 import { initSession, log } from '../eventLogging';
 import type { CodeDelta, Input, SelectionRange } from '../eventLogging/EventLoggingTypes';
@@ -140,18 +140,8 @@ function Playground(props: Props) {
 
   const sharedReplProps = useReplProps(workspaceLocation);
   const dispatch = useAppDispatch();
-  const { handleEditorValueChange, handleSetEditorBreakpoints } = useMemo(() => {
-    return {
-      handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) =>
-        dispatch(
-          WorkspaceActions.updateEditorValue(workspaceLocation, editorTabIndex, newEditorValue),
-        ),
-      handleSetEditorBreakpoints: (editorTabIndex: number, newBreakpoints: string[]) =>
-        dispatch(
-          WorkspaceActions.setEditorBreakpoint(workspaceLocation, editorTabIndex, newBreakpoints),
-        ),
-    };
-  }, [dispatch, workspaceLocation]);
+  const editor = useEditorProps(workspaceLocation);
+  const { handleEditorValueChange } = editor;
 
   // Hide search query from URL to maintain an illusion of security. The device secret
   // is still exposed via the 'Referer' header when requesting external content (e.g. Google API fonts)
@@ -729,13 +719,6 @@ function Playground(props: Props) {
     [pushLog],
   );
 
-  const handleEditorUpdateBreakpoints = useCallback(
-    (editorTabIndex: number, breakpoints: string[]) => {
-      handleSetEditorBreakpoints(editorTabIndex, breakpoints);
-    },
-    [handleSetEditorBreakpoints],
-  );
-
   // Unlike the other remote-execution disables above (chapter/language switching, visualizer tabs -
   // things that genuinely don't apply mid-session), the REPL itself is fine to leave enabled while
   // connected to a device: WorkspaceSaga's evalRepl handler now ships a REPL line to the connected
@@ -745,32 +728,17 @@ function Playground(props: Props) {
 
   const editorContainerHandlers = useMemo(() => {
     return {
-      handlePromptAutocomplete: (row: number, col: number, callback: any) =>
-        dispatch(WorkspaceActions.promptAutocomplete(workspaceLocation, row, col, callback)),
       handleSendReplInputToOutput: (code: string) =>
         dispatch(WorkspaceActions.sendReplInputToOutput(code, workspaceLocation)),
       handleSetSharedbConnected: (connected: boolean) =>
         dispatch(setSharedbConnected(workspaceLocation, connected)),
-      setActiveEditorTabIndex: (activeEditorTabIndex: number | null) =>
-        dispatch(
-          WorkspaceActions.updateActiveEditorTabIndex(workspaceLocation, activeEditorTabIndex),
-        ),
-      removeEditorTabByIndex: (editorTabIndex: number) =>
-        dispatch(WorkspaceActions.removeEditorTab(workspaceLocation, editorTabIndex)),
     };
   }, [dispatch, workspaceLocation]);
   const editorContainerProps: NormalEditorContainerProps = {
+    ...editor,
     editorSessionId,
     sessionDetails,
-    editorVariant: 'normal',
     baseFilePath: WORKSPACE_BASE_PATHS[workspaceLocation],
-    isFolderModeEnabled,
-    activeEditorTabIndex,
-    setActiveEditorTabIndex: editorContainerHandlers.setActiveEditorTabIndex,
-    removeEditorTabByIndex: editorContainerHandlers.removeEditorTabByIndex,
-    editorTabs: editorTabs.map(convertEditorTabStateToProps),
-    handleEditorEval: autorunButtonHandlers.handleEditorEval,
-    handlePromptAutocomplete: editorContainerHandlers.handlePromptAutocomplete,
     handleSendReplInputToOutput: editorContainerHandlers.handleSendReplInputToOutput,
     handleSetSharedbConnected: editorContainerHandlers.handleSetSharedbConnected,
     onChange: onChangeMethod,
@@ -780,7 +748,6 @@ function Playground(props: Props) {
     handleEditorValueChange: onEditorValueChange,
     // On a mobile layout the Share button sits in the closed cog menu, so there is no popover to open
     handleEditorShare: !isVscode && isMobileBreakpoint ? undefined : handleEditorShare,
-    handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
     setUsers,
   };
 
