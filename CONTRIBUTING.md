@@ -6,11 +6,7 @@ To start contributing, create a fork from our repo and send a PR. Refer to [this
 
 ## Application Structure
 
-1. `assets` contains static assets.
-1. `commons` contains components or other code common to more than one page.
-1. `features` contains action creators, reducers and type declarations for specific functions.
-1. `pages` contains pages and components used only in one page; its layout should mirror the actual routes.
-1. `styles` contains all SCSS styles.
+Each feature has a folder in `src/features/`, `src/routes/` has a module for each page, and `src/commons/` holds what knows no feature. See [Source layout](docs/source-layout.md).
 
 ## Testing
 
@@ -19,7 +15,7 @@ The frontend comes with an extensive test suite. To run the tests after you made
 
 On commit, the `pre-commit` git hook runs `lint-staged` (`oxfmt --write` and `eslint`) only on staged files under `src/`. The `pre-push` hook is intentionally minimal and does not run `tsc` or the full test suite; CI runs `tsc`, `format:ci`, `lint`, `knip`, `build`, and `test`.
 
-The regression tests are generated using `vitest` and stored as snapshots in `src/\_\_tests\_\_`. After modifying the frontend, carefully inspect any failing regression tests reported in red in the command line. If you are convinced that the regression tests and not your changes are at fault, you can update the regression tests by running:
+The regression tests are generated using `vitest` and stored as snapshots in the `__snapshots__` folders beside the tests. After modifying the frontend, carefully inspect any failing regression tests reported in red in the command line. If you are convinced that the regression tests and not your changes are at fault, you can update the regression tests by running:
 
 ```bash
 yarn test --update
