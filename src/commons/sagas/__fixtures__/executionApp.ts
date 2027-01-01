@@ -168,18 +168,20 @@ export async function setUp() {
   const workspace = (location: 'playground' | 'assessment' | 'grading' = 'playground') =>
     store.getState().workspaces[location];
   const repl = (location?: 'playground' | 'assessment') =>
-    workspace(location).output.map((entry: any) =>
-      entry.type === 'errors'
-        ? [
-            ...entry.consoleLogs,
-            `error ${entry.errors[0].location.start.line}: ${entry.errors[0].explain()}`,
-          ].join('|')
-        : entry.type === 'code'
-          ? `> ${entry.value}`
-          : entry.type === 'result'
-            ? `= ${entry.value ?? ''}${entry.consoleLogs?.join('|') ?? ''}`
-            : entry.consoleLogs.join('|'),
-    );
+    store.outputs
+      .get(location ?? 'playground')
+      .map((entry: any) =>
+        entry.type === 'errors'
+          ? [
+              ...entry.consoleLogs,
+              `error ${entry.errors[0].location.start.line}: ${entry.errors[0].explain()}`,
+            ].join('|')
+          : entry.type === 'code'
+            ? `> ${entry.value}`
+            : entry.type === 'result'
+              ? `= ${entry.value ?? ''}${entry.consoleLogs?.join('|') ?? ''}`
+              : entry.consoleLogs.join('|'),
+      );
 
   const run = async (code: string, location: 'playground' | 'assessment' = 'playground') => {
     const before = workers.filter(w => w.program !== undefined);

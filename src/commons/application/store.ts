@@ -3,6 +3,7 @@ import { throttle } from 'lodash-es';
 import createSagaMiddleware, { type Saga } from 'redux-saga';
 import type { SourceActionType } from 'src/commons/utils/ActionsHelper';
 
+import { outputMiddleware, OutputStore } from '../../features/execution/outputStore';
 import { generateOctokitInstance } from '../utils/GitHubPersistenceHelper';
 import { defaultState, type OverallState } from './ApplicationTypes';
 import rootReducer from './reducers/RootReducer';
@@ -14,8 +15,9 @@ const DEVTOOLS_HISTORY_LIMIT = 300;
 export const store = createStore();
 
 export function createStore(rootSaga?: Saga) {
-  const sagaMiddleware = createSagaMiddleware();
-  const middleware = [sagaMiddleware];
+  const outputs = new OutputStore();
+  const sagaMiddleware = createSagaMiddleware({ context: { outputs } });
+  const middleware = [sagaMiddleware, outputMiddleware(outputs)];
   const initialStore = loadStore(loadStoredState()) || defaultState;
 
   const createdStore = configureStore<OverallState, SourceActionType>({
@@ -40,7 +42,7 @@ export function createStore(rootSaga?: Saga) {
     }, STORED_STATE_THROTTLE_MS),
   );
 
-  return Object.assign(createdStore, { runSaga: sagaMiddleware.run });
+  return Object.assign(createdStore, { runSaga: sagaMiddleware.run, outputs });
 }
 
 function loadStore(loadedStore: SavedState | undefined) {

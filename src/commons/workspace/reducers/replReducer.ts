@@ -1,6 +1,5 @@
 import type { ActionReducerMapBuilder } from '@reduxjs/toolkit';
 
-import type { CodeOutput, InterpreterOutput } from '../../application/ApplicationTypes';
 import Constants from '../../utils/Constants';
 import WorkspaceActions from '../WorkspaceActions';
 import { getWorkspaceLocation } from '../workspaceLocation';
@@ -72,21 +71,8 @@ export const handleReplActions = (builder: ActionReducerMapBuilder<WorkspaceMana
       const workspaceLocation = getWorkspaceLocation(action);
       state[workspaceLocation].replValue = '';
     })
-    .addCase(WorkspaceActions.clearReplOutputLast, (state, action) => {
-      const workspaceLocation = getWorkspaceLocation(action);
-      state[workspaceLocation].output.pop();
-    })
-    .addCase(WorkspaceActions.clearReplOutput, (state, action) => {
-      const workspaceLocation = getWorkspaceLocation(action);
-      state[workspaceLocation].output = [];
-    })
     .addCase(WorkspaceActions.sendReplInputToOutput, (state, action) => {
       const workspaceLocation = getWorkspaceLocation(action);
-      // CodeOutput properties exist in parallel with workspaceLocation
-      const newOutput: InterpreterOutput[] = state[workspaceLocation].output.concat(
-        action.payload as CodeOutput,
-      );
-
       let newReplHistoryRecords: string[];
       if (action.payload.value !== '') {
         newReplHistoryRecords = [action.payload.value].concat(
@@ -99,7 +85,6 @@ export const handleReplActions = (builder: ActionReducerMapBuilder<WorkspaceMana
         newReplHistoryRecords.pop();
       }
 
-      state[workspaceLocation].output = newOutput;
       state[workspaceLocation].replHistory.records = newReplHistoryRecords;
     })
     .addCase(WorkspaceActions.evalRepl, (state, action) => {

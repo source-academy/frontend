@@ -7,14 +7,7 @@ import {
 } from 'src/commons/collabEditing/CollabEditingActions';
 import { describe, expect, test } from 'vitest';
 
-import {
-  type CodeOutput,
-  createDefaultWorkspace,
-  defaultWorkspaceManager,
-  type InterpreterOutput,
-  type ResultOutput,
-  type RunningOutput,
-} from '../application/ApplicationTypes';
+import { createDefaultWorkspace, defaultWorkspaceManager } from '../application/ApplicationTypes';
 import { type Testcase, TestcaseTypes } from '../assessment/AssessmentTypes';
 import type { HighlightedLines, Position } from '../editor/EditorTypes';
 import { errorFromException } from '../errors/InterpreterError';
@@ -213,57 +206,6 @@ describe('CLEAR_REPL_INPUT', () => {
   });
 });
 
-describe('CLEAR_REPL_OUTPUT', () => {
-  test('clears output', () => {
-    const output: InterpreterOutput[] = [{ type: 'code', value: 'test repl input' }];
-    const clearReplDefaultState: WorkspaceManagerState = generateDefaultWorkspace({ output });
-    const actions = generateActions(WorkspaceActions.clearReplOutput);
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(clearReplDefaultState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...clearReplDefaultState,
-        [location]: {
-          ...clearReplDefaultState[location],
-          output: [],
-        },
-      });
-    });
-  });
-});
-
-describe('CLEAR_REPL_OUTPUT_LAST', () => {
-  test('removes the last entry from the REPL', () => {
-    const output: InterpreterOutput[] = [
-      {
-        type: 'result',
-        value: 'undefined',
-        consoleLogs: ['hello', 'world'],
-      },
-      {
-        type: 'result',
-        value: '420',
-        consoleLogs: ['these', 'are', 'display', 'calls'],
-      },
-    ];
-    const clearReplLastPriorState: WorkspaceManagerState = generateDefaultWorkspace({ output });
-    const actions = generateActions(WorkspaceActions.clearReplOutputLast);
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(clearReplLastPriorState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...clearReplLastPriorState,
-        [location]: {
-          ...clearReplLastPriorState[location],
-          output: [output[0]],
-        },
-      });
-    });
-  });
-});
-
 describe('END_INTERRUPT_EXECUTION', () => {
   test('sets isRunning', () => {
     const isRunning = true;
@@ -305,179 +247,33 @@ describe('EVAL_EDITOR', () => {
   });
 });
 
-// Test data for EVAL_INTERPRETER_ERROR, EVAL_INTERPRETER_SUCCESS, EVAL_TESTCASE_SUCCESS and HANDLE_CONSOLE_OUTPUT
-const outputWithRunningOutput: RunningOutput[] = [
-  { type: 'running', consoleLogs: ['console-log-test'] },
-  { type: 'running', consoleLogs: ['console-log-test-2'] },
-];
-
-const outputWithRunningAndCodeOutput: InterpreterOutput[] = [
-  { type: 'running', consoleLogs: ['console-log-test'] },
-  { type: 'code', value: 'sample code' },
-];
-
 describe('EVAL_INTERPRETER_ERROR', () => {
-  test('works correctly with RunningOutput', () => {
-    const isRunning = true;
-
-    const evalEditorDefaultState: WorkspaceManagerState = generateDefaultWorkspace({
-      output: outputWithRunningOutput,
-      isRunning,
-    });
+  test('sets isRunning to false', () => {
+    const priorState: WorkspaceManagerState = generateDefaultWorkspace({ isRunning: true });
     const actions = generateActions(l => InterpreterActions.evalInterpreterError([], l));
 
     actions.forEach(action => {
-      const result = WorkspaceReducer(evalEditorDefaultState, action);
+      const result = WorkspaceReducer(priorState, action);
       const location: WorkspaceLocation = action.payload.workspaceLocation;
       expect(result).toEqual({
-        ...evalEditorDefaultState,
-        [location]: {
-          ...evalEditorDefaultState[location],
-          isRunning: false,
-          output: [
-            { ...outputWithRunningOutput[0] },
-            { type: 'errors', errors: [], consoleLogs: ['console-log-test-2'] },
-          ],
-        },
-      });
-    });
-  });
-
-  test('keeps a result that contains itself, as text', () => {
-    const circular: unknown[] = [];
-    circular[0] = circular;
-
-    const state: WorkspaceManagerState = generateDefaultWorkspace({ output: [] });
-    const actions = generateActions(l => InterpreterActions.appendInterpreterResult(circular, l));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(state, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result[location].output).toEqual([
-        { type: 'result', consoleLogs: [], value: '[...<circular>]' },
-      ]);
-    });
-  });
-
-  test('works correctly with other outputs', () => {
-    const isRunning = true;
-    const evalEditorDefaultState: WorkspaceManagerState = generateDefaultWorkspace({
-      output: outputWithRunningAndCodeOutput,
-      isRunning,
-    });
-
-    const actions = generateActions(l => InterpreterActions.evalInterpreterError([], l));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(evalEditorDefaultState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...evalEditorDefaultState,
-        [location]: {
-          ...evalEditorDefaultState[location],
-          isRunning: false,
-          output: [
-            { ...outputWithRunningAndCodeOutput[0] },
-            { ...outputWithRunningAndCodeOutput[1] },
-            { type: 'errors', errors: [], consoleLogs: [] },
-          ],
-        },
+        ...priorState,
+        [location]: { ...priorState[location], isRunning: false },
       });
     });
   });
 });
 
 describe('EVAL_INTERPRETER_SUCCESS', () => {
-  test('works correctly with RunningOutput', () => {
-    const isRunning = true;
-    const breakpoints = ['1', '2'];
-    const highlightedLines = [[3], [5]];
-
-    const evalEditorDefaultState: WorkspaceManagerState = generateDefaultWorkspace({
-      output: outputWithRunningOutput,
-      isRunning,
-      editorTabs: [{ highlightedLines, breakpoints }],
-    });
-
-    const actions = generateActions(l => InterpreterActions.evalInterpreterSuccess(undefined, l));
+  test('sets isRunning to false', () => {
+    const priorState: WorkspaceManagerState = generateDefaultWorkspace({ isRunning: true });
+    const actions = generateActions(l => InterpreterActions.evalInterpreterSuccess('value', l));
 
     actions.forEach(action => {
-      const result = WorkspaceReducer(evalEditorDefaultState, action);
+      const result = WorkspaceReducer(priorState, action);
       const location: WorkspaceLocation = action.payload.workspaceLocation;
       expect(result).toEqual({
-        ...evalEditorDefaultState,
-        [location]: {
-          ...evalEditorDefaultState[location],
-          isRunning: false,
-          output: [
-            { ...outputWithRunningOutput[0] },
-            { type: 'result', consoleLogs: ['console-log-test-2'], value: 'undefined' },
-          ],
-        },
-      });
-    });
-  });
-
-  test('works correctly with other outputs', () => {
-    const isRunning = true;
-    const breakpoints = ['1', '2'];
-    const highlightedLines = [[3], [5]];
-
-    const evalEditorDefaultState: WorkspaceManagerState = generateDefaultWorkspace({
-      output: outputWithRunningAndCodeOutput,
-      isRunning,
-      editorTabs: [{ highlightedLines, breakpoints }],
-    });
-
-    const expectedOutput: ResultOutput = {
-      type: 'result',
-      consoleLogs: [],
-      value: 'undefined',
-    };
-
-    const actions = generateActions(l => InterpreterActions.evalInterpreterSuccess(undefined, l));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(evalEditorDefaultState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...evalEditorDefaultState,
-        [location]: {
-          ...evalEditorDefaultState[location],
-          isRunning: false,
-          output: [
-            { ...outputWithRunningAndCodeOutput[0] },
-            { ...outputWithRunningAndCodeOutput[1] },
-            expectedOutput,
-          ],
-        },
-      });
-    });
-  });
-});
-
-describe('APPEND_INTERPRETER_RESULT', () => {
-  test('updates output without changing isRunning', () => {
-    const evalEditorDefaultState: WorkspaceManagerState = generateDefaultWorkspace({
-      output: outputWithRunningOutput,
-      isRunning: true,
-    });
-
-    const actions = generateActions(l => InterpreterActions.appendInterpreterResult(undefined, l));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(evalEditorDefaultState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...evalEditorDefaultState,
-        [location]: {
-          ...evalEditorDefaultState[location],
-          isRunning: true,
-          output: [
-            { ...outputWithRunningOutput[0] },
-            { type: 'result', consoleLogs: ['console-log-test-2'], value: 'undefined' },
-          ],
-        },
+        ...priorState,
+        [location]: { ...priorState[location], isRunning: false },
       });
     });
   });
@@ -521,45 +317,7 @@ describe('SET_IS_RUNNING', () => {
   });
 });
 
-describe('APPEND_INTERPRETER_ERROR', () => {
-  test('updates output without changing isRunning', () => {
-    const evalEditorDefaultState: WorkspaceManagerState = generateDefaultWorkspace({
-      output: outputWithRunningAndCodeOutput,
-      isRunning: true,
-    });
-
-    const actions = generateActions(l => InterpreterActions.appendInterpreterError([], l));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(evalEditorDefaultState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...evalEditorDefaultState,
-        [location]: {
-          ...evalEditorDefaultState[location],
-          isRunning: true,
-          output: [
-            { ...outputWithRunningAndCodeOutput[0] },
-            { ...outputWithRunningAndCodeOutput[1] },
-            { type: 'errors', errors: [], consoleLogs: [] },
-          ],
-        },
-      });
-    });
-  });
-});
-
 // Test data for EVAL_TESTCASE_FAILURE and EVAL_TESTCASE_SUCCESS
-const outputWithCodeAndRunningOutput: InterpreterOutput[] = [
-  { type: 'code', value: 'sample code' },
-  { type: 'running', consoleLogs: ['console-log-test'] },
-];
-
-const outputWithCodeOutput: CodeOutput[] = [
-  { type: 'code', value: 'code 1' },
-  { type: 'code', value: 'code 2' },
-];
-
 const editorTestcases: Testcase[] = [
   {
     type: TestcaseTypes.public,
@@ -601,11 +359,10 @@ describe('EVAL_TESTCASE_FAILURE', () => {
 });
 
 describe('EVAL_TESTCASE_SUCCESS', () => {
-  test('works correctly on RunningOutput and CodeOutput', () => {
+  test('records the result of the second testcase', () => {
     const isRunning = true;
-    const value = (outputWithCodeAndRunningOutput[0] as CodeOutput).value;
+    const value = 'printed-value';
     const testcaseSuccessDefaultState = generateDefaultWorkspace({
-      output: outputWithCodeAndRunningOutput,
       isRunning,
       editorTestcases,
     });
@@ -620,7 +377,6 @@ describe('EVAL_TESTCASE_SUCCESS', () => {
         [location]: {
           ...testcaseSuccessDefaultState[location],
           isRunning: false,
-          output: outputWithCodeAndRunningOutput,
           editorTestcases: [
             { ...editorTestcases[0] },
             { ...editorTestcases[1], result: value, errors: undefined },
@@ -630,11 +386,10 @@ describe('EVAL_TESTCASE_SUCCESS', () => {
     });
   });
 
-  test('works correctly on other output', () => {
+  test('records the result of the first testcase', () => {
     const isRunning = true;
-    const value = (outputWithCodeAndRunningOutput[0] as CodeOutput).value;
+    const value = 'printed-value';
     const testcaseSuccessDefaultState = generateDefaultWorkspace({
-      output: outputWithCodeOutput,
       isRunning,
       editorTestcases,
     });
@@ -649,80 +404,10 @@ describe('EVAL_TESTCASE_SUCCESS', () => {
         [location]: {
           ...testcaseSuccessDefaultState[location],
           isRunning: false,
-          output: outputWithCodeOutput,
           editorTestcases: [
             { ...editorTestcases[0], result: value, errors: undefined },
             { ...editorTestcases[1] },
           ],
-        },
-      });
-    });
-  });
-});
-
-describe('HANDLE_CONSOLE_LOG', () => {
-  test('works correctly with RunningOutput', () => {
-    const logString = 'test-log-string';
-    const consoleLogDefaultState = generateDefaultWorkspace({ output: outputWithRunningOutput });
-    const actions = generateActions(l => InterpreterActions.handleConsoleLog(l, logString));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(cloneDeep(consoleLogDefaultState), action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-
-      expect(result).toEqual({
-        ...consoleLogDefaultState,
-        [location]: {
-          ...consoleLogDefaultState[location],
-          output: [
-            { ...outputWithRunningOutput[0] },
-            {
-              ...outputWithRunningOutput[1],
-              consoleLogs: outputWithRunningOutput[1].consoleLogs.concat(logString),
-            },
-          ],
-        },
-      });
-    });
-  });
-
-  test('works correctly with other output', () => {
-    const logString = 'test-log-string-2';
-    const consoleLogDefaultState = generateDefaultWorkspace({
-      output: outputWithRunningAndCodeOutput,
-    });
-    const actions = generateActions(l => InterpreterActions.handleConsoleLog(l, logString));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(consoleLogDefaultState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...consoleLogDefaultState,
-        [location]: {
-          ...consoleLogDefaultState[location],
-          output: outputWithRunningAndCodeOutput.concat({
-            type: 'running',
-            consoleLogs: [logString],
-          }),
-        },
-      });
-    });
-  });
-
-  test('works correctly with empty output', () => {
-    const logString = 'test-log-string-3';
-    const consoleLogDefaultState = generateDefaultWorkspace({ output: [] });
-
-    const actions = generateActions(l => InterpreterActions.handleConsoleLog(l, logString));
-
-    actions.forEach(action => {
-      const result = WorkspaceReducer(consoleLogDefaultState, action);
-      const location: WorkspaceLocation = action.payload.workspaceLocation;
-      expect(result).toEqual({
-        ...consoleLogDefaultState,
-        [location]: {
-          ...consoleLogDefaultState[location],
-          output: [{ type: 'running', consoleLogs: [logString] }],
         },
       });
     });
@@ -851,13 +536,6 @@ describe('SEND_REPL_INPUT_TO_OUTPUT', () => {
         ...inputToOutputDefaultState,
         [location]: {
           ...inputToOutputDefaultState[location],
-          output: [
-            {
-              type: 'code',
-              workspaceLocation: location,
-              value: newOutput,
-            },
-          ],
           replHistory: {
             ...replHistory,
             records: newArray,
@@ -886,7 +564,6 @@ describe('SEND_REPL_INPUT_TO_OUTPUT', () => {
         ...inputToOutputDefaultState,
         [location]: {
           ...inputToOutputDefaultState[location],
-          output: [{ type: 'code', workspaceLocation: location, value: newOutput }],
           replHistory,
         },
       });

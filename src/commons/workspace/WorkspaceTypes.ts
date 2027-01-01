@@ -1,6 +1,5 @@
 import type { CollabEditingAccess } from '@sourceacademy/sharedb-ace/types';
 
-import type { InterpreterOutput } from '../application/ApplicationTypes';
 import type { AutogradingResult, Testcase } from '../assessment/AssessmentTypes';
 import type { HighlightedLines, Position } from '../editor/EditorTypes';
 
@@ -76,7 +75,6 @@ export type WorkspaceState = {
   readonly editorTestcases: Testcase[];
   readonly isRunning: boolean;
   readonly isWaitingForInput: boolean;
-  readonly output: InterpreterOutput[];
   readonly replHistory: ReplHistory;
   readonly replValue: string;
   readonly hasTokenCounter: boolean;

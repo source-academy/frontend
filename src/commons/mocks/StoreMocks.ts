@@ -2,6 +2,7 @@ import type { Store } from '@reduxjs/toolkit';
 import { isObject, mergeWith } from 'lodash-es';
 import mockStore from 'redux-mock-store';
 
+import { OutputStore } from '../../features/execution/outputStore';
 import {
   defaultAchievement,
   defaultDashboard,
@@ -50,5 +51,7 @@ export function mockInitialStore(
     }
   };
 
-  return createStore(mergeWith(state, overrides, lodashMergeCustomizer));
+  return Object.assign(createStore(mergeWith(state, overrides, lodashMergeCustomizer)), {
+    outputs: new OutputStore(),
+  });
 }

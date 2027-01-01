@@ -77,6 +77,7 @@ import {
   type WorkspaceState,
 } from 'src/commons/workspace/WorkspaceTypes';
 import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
+import { useOutput } from 'src/features/execution/useOutput';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import { mobileOnlyTabIds } from 'src/features/playground/PlaygroundTabs';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
@@ -137,7 +138,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     editorTestcases,
     hasUnsavedChanges,
     isRunning,
-    output,
     replValue,
     replHistory,
     currentAssessment: storedAssessmentId,
@@ -146,6 +146,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     saveStatus,
     programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
+  const output = useOutput(workspaceLocation);
 
   const dispatch = useAppDispatch();
   const {

@@ -46,6 +46,7 @@ import type {
   WorkspaceLocation,
   WorkspaceState,
 } from 'src/commons/workspace/WorkspaceTypes';
+import { useOutput } from 'src/features/execution/useOutput';
 import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
 import { useSelectGradingLanguage } from '../../directory/gradingLanguage';
@@ -102,7 +103,6 @@ function GradingWorkspace(props: Props) {
     editorTabs,
     editorTestcases,
     isRunning,
-    output,
     replValue,
     replHistory,
     currentSubmission: storedSubmissionId,
@@ -110,6 +110,7 @@ function GradingWorkspace(props: Props) {
     versionHistory,
     programPrependValue,
   } = useAppSelector(state => state.workspaces[workspaceLocation]);
+  const output = useOutput(workspaceLocation);
 
   const dispatch = useAppDispatch();
   const {

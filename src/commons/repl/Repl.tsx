@@ -9,7 +9,7 @@ import { ReplInput } from './ReplInput';
 import type { OutputProps } from './ReplTypes';
 
 export type ReplProps = {
-  output: InterpreterOutput[];
+  output: readonly InterpreterOutput[];
   replValue: string;
   browseIndex: number | null;
   hidden?: boolean;

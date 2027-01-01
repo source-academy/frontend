@@ -1,30 +1,21 @@
 import { createReducer, type Reducer } from '@reduxjs/toolkit';
-import { castDraft, type Draft } from 'immer';
+import { castDraft } from 'immer';
 
 import { logOut } from '../application/actions/CommonsActions';
 import InterpreterActions from '../application/actions/InterpreterActions';
-import {
-  createDefaultWorkspace,
-  defaultWorkspaceManager,
-  type ErrorOutput,
-  type InterpreterOutput,
-  type NotificationOutput,
-  type ResultOutput,
-} from '../application/ApplicationTypes';
+import { createDefaultWorkspace, defaultWorkspaceManager } from '../application/ApplicationTypes';
 import {
   setEditorSessionId,
   setSessionDetails,
   setSharedbConnected,
   setUpdateUserRoleCallback,
 } from '../collabEditing/CollabEditingActions';
-import { type InterpreterError } from '../errors/InterpreterError';
 import type { SourceActionType } from '../utils/ActionsHelper';
-import { formatValue } from '../utils/formatValue';
 import { handleEditorActions } from './reducers/editorReducer';
 import { handleReplActions } from './reducers/replReducer';
 import WorkspaceActions from './WorkspaceActions';
 import { getWorkspaceLocation } from './workspaceLocation';
-import type { WorkspaceLocation, WorkspaceManagerState } from './WorkspaceTypes';
+import type { WorkspaceManagerState } from './WorkspaceTypes';
 
 /**
  * Takes in a IWorkspaceManagerState and maps it to a new state. The
@@ -47,109 +38,10 @@ const newWorkspaceReducer = createReducer(defaultWorkspaceManager, builder => {
   handleEditorActions(builder);
   handleReplActions(builder);
 
-  function applyInterpreterResultOutput(
-    state: Draft<WorkspaceManagerState>,
-    workspaceLocation: WorkspaceLocation,
-    value: unknown,
-    shouldStopRunning: boolean,
-  ) {
-    const tokens = state[workspaceLocation].tokenCount;
-    const newOutputEntry: Partial<ResultOutput> = {
-      type: 'result',
-      value: formatValue(value),
-    };
-
-    const lastOutput: InterpreterOutput = state[workspaceLocation].output.slice(-1)[0];
-    let newOutput: InterpreterOutput[];
-
-    if (lastOutput !== undefined && lastOutput.type === 'running') {
-      const newOutputEntryWithLogs = {
-        consoleLogs: lastOutput.consoleLogs,
-        ...newOutputEntry,
-      } as ResultOutput;
-      const notificationOutputs: NotificationOutput[] = [];
-      if (state[workspaceLocation].hasTokenCounter) {
-        notificationOutputs.push({
-          consoleLog: `This program has ${tokens} tokens.`,
-          type: 'notification',
-        });
-      }
-      newOutput = state[workspaceLocation].output
-        .slice(0, -1)
-        .concat([...notificationOutputs, newOutputEntryWithLogs]);
-    } else {
-      newOutput = state[workspaceLocation].output.concat({
-        consoleLogs: [],
-        ...newOutputEntry,
-      } as ResultOutput);
-    }
-
-    state[workspaceLocation].output = newOutput;
-    if (shouldStopRunning) {
-      state[workspaceLocation].isRunning = false;
-    }
-  }
-
-  function applyInterpreterErrorOutput(
-    state: Draft<WorkspaceManagerState>,
-    workspaceLocation: WorkspaceLocation,
-    errors: InterpreterError[],
-    shouldStopRunning: boolean,
-  ) {
-    const lastOutput: InterpreterOutput = state[workspaceLocation].output.slice(-1)[0];
-    let newOutput: InterpreterOutput[];
-
-    if (lastOutput !== undefined && lastOutput.type === 'running') {
-      newOutput = state[workspaceLocation].output.slice(0, -1).concat({
-        type: 'errors',
-        errors,
-        consoleLogs: lastOutput.consoleLogs,
-      } as ErrorOutput);
-    } else {
-      newOutput = state[workspaceLocation].output.concat({
-        type: 'errors',
-        errors,
-        consoleLogs: [],
-      } as ErrorOutput);
-    }
-
-    state[workspaceLocation].output = newOutput;
-    if (shouldStopRunning) {
-      state[workspaceLocation].isRunning = false;
-    }
-  }
-
   builder
     .addCase(WorkspaceActions.setTokenCount, (state, action) => {
       const workspaceLocation = getWorkspaceLocation(action);
       state[workspaceLocation].tokenCount = action.payload.tokenCount;
-    })
-    .addCase(InterpreterActions.handleConsoleLog, (state, action) => {
-      const workspaceLocation = getWorkspaceLocation(action);
-      /* Possible cases:
-       * (1) state[workspaceLocation].output === [], i.e. state[workspaceLocation].output[-1] === undefined
-       * (2) state[workspaceLocation].output[-1] is not RunningOutput
-       * (3) state[workspaceLocation].output[-1] is RunningOutput */
-      const lastOutput: InterpreterOutput =
-        state[workspaceLocation].output[state[workspaceLocation].output.length - 1];
-      let newOutput: InterpreterOutput[];
-
-      if (lastOutput === undefined || lastOutput.type !== 'running') {
-        // New block of output.
-        newOutput = state[workspaceLocation].output.concat({
-          type: 'running',
-          consoleLogs: [...action.payload.logString],
-        });
-      } else {
-        const updatedLastOutput = {
-          type: lastOutput.type,
-          consoleLogs: lastOutput.consoleLogs.concat(action.payload.logString),
-        };
-        newOutput = state[workspaceLocation].output.slice(0, -1);
-        newOutput.push(updatedLastOutput);
-      }
-
-      state[workspaceLocation].output = newOutput;
     })
     .addCase(logOut, (state, action) => {
       // Preserve the playground workspace even after log out
@@ -171,13 +63,8 @@ const newWorkspaceReducer = createReducer(defaultWorkspaceManager, builder => {
       const workspaceLocation = getWorkspaceLocation(action);
       state[workspaceLocation].isRunning = true;
     })
-    .addCase(InterpreterActions.appendInterpreterResult, (state, action) => {
-      const workspaceLocation = getWorkspaceLocation(action);
-      applyInterpreterResultOutput(state, workspaceLocation, action.payload.value, false);
-    })
     .addCase(InterpreterActions.evalInterpreterSuccess, (state, action) => {
-      const workspaceLocation = getWorkspaceLocation(action);
-      applyInterpreterResultOutput(state, workspaceLocation, action.payload.value, true);
+      state[getWorkspaceLocation(action)].isRunning = false;
     })
     .addCase(InterpreterActions.evalTestcaseSuccess, (state, action) => {
       const workspaceLocation = getWorkspaceLocation(action);
@@ -192,13 +79,8 @@ const newWorkspaceReducer = createReducer(defaultWorkspaceManager, builder => {
       testcase.result = undefined;
       testcase.errors = action.payload.value;
     })
-    .addCase(InterpreterActions.appendInterpreterError, (state, action) => {
-      const workspaceLocation = getWorkspaceLocation(action);
-      applyInterpreterErrorOutput(state, workspaceLocation, action.payload.errors, false);
-    })
     .addCase(InterpreterActions.evalInterpreterError, (state, action) => {
-      const workspaceLocation = getWorkspaceLocation(action);
-      applyInterpreterErrorOutput(state, workspaceLocation, action.payload.errors, true);
+      state[getWorkspaceLocation(action)].isRunning = false;
     })
     .addCase(InterpreterActions.setIsRunning, (state, action) => {
       const workspaceLocation = getWorkspaceLocation(action);
