@@ -12,7 +12,6 @@ import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { cloneDeep } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import type {
   Assessment,
@@ -26,9 +25,6 @@ import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
 import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
 import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
-import ControlBarNextButton from 'src/commons/controlBar/ControlBarNextButton';
-import ControlBarPreviousButton from 'src/commons/controlBar/ControlBarPreviousButton';
-import ControlBarQuestionViewButton from 'src/commons/controlBar/ControlBarQuestionViewButton';
 import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
@@ -46,6 +42,7 @@ import type { SideContentTab } from 'src/commons/sideContent/SideContentTypes';
 import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
 import ControlButton from 'src/commons/ui/ControlButton';
 import Markdown from 'src/commons/ui/Markdown';
+import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation, WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
@@ -86,7 +83,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
   const [originalMaxXp, setOriginalMaxXp] = useState(
     () => assessment?.questions.reduce((total, question) => total + question.maxXp, 0) ?? 0,
   );
-  const navigate = useNavigate();
+  const questionNavigation = useQuestionNavigation();
 
   const {
     isFolderModeEnabled,
@@ -571,37 +568,10 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
   const controlBarProps: (q: number) => ControlBarProps = (questionId: number) => {
     const listingPath = '/mission-control';
     const assessmentWorkspacePath = listingPath + `/${assessment!.id.toString()}`;
-    const questionProgress: [number, number] = [questionId + 1, assessment!.questions.length];
-
-    const onClickPrevious = () =>
-      navigate(assessmentWorkspacePath + `/${(questionId - 1).toString()}`);
-    const onClickNext = () => navigate(assessmentWorkspacePath + `/${(questionId + 1).toString()}`);
-    const onClickReturn = () => navigate(listingPath);
 
     const onClickResetTemplate = () => {
       setShowResetTemplateOverlay(() => hasUnsavedChanges);
     };
-
-    const nextButton = (
-      <ControlBarNextButton
-        onClickNext={onClickNext}
-        onClickReturn={onClickReturn}
-        questionProgress={questionProgress}
-        key="next_question"
-      />
-    );
-
-    const previousButton = (
-      <ControlBarPreviousButton
-        onClick={onClickPrevious}
-        questionProgress={questionProgress}
-        key="previous_question"
-      />
-    );
-
-    const questionView = (
-      <ControlBarQuestionViewButton questionProgress={questionProgress} key="question_view" />
-    );
 
     const resetButton = (
       <ControlBarResetButton onClick={onClickResetTemplate} key="reset_template" />
@@ -633,7 +603,12 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
 
     return {
       editorButtons: [runButton, saveButton, resetButton],
-      flowButtons: [previousButton, questionView, nextButton],
+      flowButtons: questionNavigation({
+        questionId,
+        questionCount: assessment!.questions.length,
+        questionPath: id => `${assessmentWorkspacePath}/${id}`,
+        listPath: listingPath,
+      }),
       editingWorkspaceButtons: [toggleEditModeButton],
     };
   };
