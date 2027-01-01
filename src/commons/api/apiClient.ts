@@ -27,6 +27,8 @@ export const apiClient = {
   get: <T>(path: string) => request('GET', path).then(json<T>),
   post: <T>(path: string, body?: object) => request('POST', path, body).then(json<T>),
   put: <T>(path: string, body?: object) => request('PUT', path, body).then(json<T>),
+  /** For an action whose reply is not read, and need not be JSON. Resolves with `true`. */
+  postForStatus: (path: string) => request('POST', path).then(() => true),
   /** Resolves with `true`, so that `.catch(showApiError)` leaves something to test. */
   delete: (path: string) => request('DELETE', path).then(() => true),
 };
