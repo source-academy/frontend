@@ -6,6 +6,7 @@ import {
   sentRequests,
   settle,
   store,
+  warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { captureDownloads } from 'src/commons/utils/__fixtures__/downloads';
@@ -30,16 +31,43 @@ const click = async (name: string) => {
   await act(settle);
 };
 
-test.each([
+const scoring = [
   [CalculateContestScoreButton, 'Calculate Contest Score', 'contest_calculate_score'],
   [DispatchContestXpButton, 'Dispatch Contest XP', 'contest_dispatch_xp'],
-])('%o asks the backend', async (Button, label, path) => {
+] as const;
+
+test.each(scoring)(
+  '%o asks the backend, whose reply need not be JSON',
+  async (Button, label, path) => {
+    const request = `POST courses/1/admin/assessments/4/${path}`;
+    answer(request, { text: 'OK' });
+    renderWithBackend(<Button assessmentId={4} />);
+    await click(label);
+
+    expect(sentRequests()).toEqual([{ request, token: 'access' }]);
+    expect(warnings()).toEqual([]);
+  },
+);
+
+test.each(scoring)('%o reports a refusal', async (Button, label, path) => {
+  answer(`POST courses/1/admin/assessments/4/${path}`, { status: 500 });
   renderWithBackend(<Button assessmentId={4} />);
   await click(label);
 
-  expect(sentRequests()).toEqual([
-    { request: `POST courses/1/admin/assessments/4/${path}`, token: 'access' },
-  ]);
+  expect(warnings()).toHaveLength(1);
+});
+
+test.each([
+  [ExportScoreLeaderboardButton, 'Export Score Leaderboard', 'contest_score_leaderboard'],
+  [ExportVoteLeaderboardButton, 'Export Popular Vote Leaderboard', 'contest_popular_leaderboard'],
+])('%o reports a leaderboard that cannot be fetched', async (Button, label, path) => {
+  store.dispatch(actions.setCourseConfiguration({ topContestLeaderboardDisplay: 3 }));
+  captureDownloads();
+  answer(`GET courses/1/assessments/4/${path}?count=3`, { status: 500 });
+  renderWithBackend(<Button assessmentId={4} />);
+  await click(label);
+
+  expect(warnings()).toHaveLength(1);
 });
 
 test.each([
