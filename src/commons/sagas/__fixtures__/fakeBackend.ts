@@ -22,11 +22,13 @@ const replies = new Map<string, Reply[]>();
 let open = 0;
 
 async function fakeFetch(url: string, init: RequestInit): Promise<Response> {
-  if (!url.startsWith(`${BACKEND}/v2/`)) {
+  // The backend's address alone is the health check
+  if (url !== BACKEND && !url.startsWith(`${BACKEND}/v2/`)) {
     // Directories and the like, which are not the subject here
     return new Promise(() => {});
   }
-  const request = `${init.method} ${url.slice(`${BACKEND}/v2/`.length)}`;
+  const path = url === BACKEND ? '/' : url.slice(`${BACKEND}/v2/`.length);
+  const request = `${init.method} ${path}`;
   const token = new Headers(init.headers).get('Authorization')?.replace('Bearer ', '');
   const body = typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? undefined);
   requests.push({ request, ...(body !== undefined && { body }), ...(token && { token }) });
@@ -54,8 +56,8 @@ const shown = (intent: string) =>
 export const warnings = () => shown('warning');
 export const successes = () => shown('success');
 
-/** Waits until the sagas have nothing more to send or to do with an answer. */
-async function settle() {
+/** Waits until there is nothing more to send, or to do with an answer. */
+export async function settle() {
   let quiet = 0;
   let seen = -1;
   while (quiet < 5) {
