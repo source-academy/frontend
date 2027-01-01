@@ -2,12 +2,12 @@ import { Blockquote, Code, H1, H2, H4, OL, Pre, UL } from '@blueprintjs/core';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
+import SicpExercise from 'src/features/sicp/SicpExercise';
+import SicpLatex from 'src/features/sicp/SicpLatex';
 import { SourceTheme } from 'src/features/sicp/SourceTheme';
-import SicpExercise from 'src/pages/sicp/subcomponents/SicpExercise';
-import SicpLatex from 'src/pages/sicp/subcomponents/SicpLatex';
 import classes from 'src/styles/Sicp.module.scss';
 
-import CodeSnippet from '../../../pages/sicp/subcomponents/CodeSnippet';
+import CodeSnippet from '../CodeSnippet';
 import AnchorLink from './AnchorLink';
 
 // Custom error class for errors when parsing JSON files.

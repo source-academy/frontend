@@ -2,7 +2,7 @@ import { Outlet, useMatches } from 'react-router';
 import { useSession } from 'src/commons/hooks/useSession';
 import Constants from 'src/commons/utils/Constants';
 import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
-import RagChatbot from 'src/pages/academy/ragChatbot/RagChatbot';
+import RagChatbot from 'src/features/ragChat/RagChatbot';
 
 // Checks the URL to see which assesment the user is looking at.
 function useCurrentAssessment() {

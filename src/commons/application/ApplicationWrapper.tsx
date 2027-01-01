@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
-import { academyRoutes } from 'src/pages/academy/academyRoutes';
+import { academyRoutes } from 'src/routes/academyRoutes';
 
 import { getFullAcademyRouterConfig, playgroundOnlyRouterConfig } from '../../routes/router-config';
 import { getHealth } from '../sagas/RequestsSaga';

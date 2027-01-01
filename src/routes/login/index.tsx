@@ -8,7 +8,7 @@ import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import classes from 'src/styles/Login.module.scss';
 
 import Constants from '../../commons/utils/Constants';
-import LoginButton from '../../pages/login/loginButton/LoginButton';
+import LoginButton from '../../features/login/LoginButton';
 
 const providers = [...Constants.defaultAuthProviders.entries()].map(([id, { name }]) => ({
   id,

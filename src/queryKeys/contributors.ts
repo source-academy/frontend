@@ -1,10 +1,7 @@
 import { createQueryKeys } from '@lukemorales/query-key-factory';
 
+import { fetchContributors, fetchRepos } from '../features/contributors/ContributorsGithubApi';
 import type { Contributor, Repo } from '../features/contributors/ContributorsTypes';
-import {
-  fetchContributors,
-  fetchRepos,
-} from '../pages/contributors/subcomponents/ContributorsGithubApi';
 
 export const contributors = createQueryKeys('contributors', {
   repos: {

@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { expect, test } from 'vitest';
 
-import { academyRoutes } from '../pages/academy/academyRoutes';
+import { academyRoutes } from './academyRoutes';
 import { getFullAcademyRouterConfig, playgroundOnlyRouterConfig } from './router-config';
 
 const lazyRoutes = (routes: RouteObject[], above = ''): [string, () => Promise<any>][] =>
