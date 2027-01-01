@@ -267,4 +267,62 @@ describe('a test case', () => {
     await vi.waitFor(() => expect(verdict().result).toBe('secret'));
     await app.shows(['= 1mine'], 'assessment');
   });
+
+  test('that prints nothing has no result, whatever was printed before it', async () => {
+    const app = await setUpWithPlayground();
+    const before = await app.run('program', 'assessment');
+    before.print('left over');
+    before.done();
+    await idle(app, 'assessment');
+    const { run, verdict } = await withTestcase(app, 'public');
+    const worker = await run();
+
+    worker.done();
+
+    await vi.waitFor(() => expect(verdict().result).toBe(''));
+    await app.shows(['left over'], 'assessment');
+  });
+
+  test('that is opaque leaves alone what an earlier run left open', async () => {
+    const app = await setUpWithPlayground();
+    const before = await app.run('program', 'assessment');
+    before.print('mine');
+    before.done();
+    await idle(app, 'assessment');
+    const { run, verdict } = await withTestcase(app, 'opaque');
+    const worker = await run();
+
+    worker.print('secret');
+    worker.done();
+
+    await vi.waitFor(() => expect(verdict().result).toBe('secret'));
+    await app.shows(['mine'], 'assessment');
+  });
+
+  test('fails on an error that more output follows', async () => {
+    const app = await setUpWithPlayground();
+    const { run, verdict } = await withTestcase(app, 'public');
+    const worker = await run();
+
+    worker.error({ line: 1, column: 0, message: 'boom' });
+    worker.print('late');
+    worker.done();
+
+    await vi.waitFor(() => expect(verdict().errors).toHaveLength(1));
+    expect(verdict().result).toBeUndefined();
+  });
+
+  test('is not judged by what the run before it still had to show', async () => {
+    const app = await setUpWithPlayground();
+    const before = await app.run('program', 'assessment');
+    const { run, verdict } = await withTestcase(app, 'public');
+
+    const started = run();
+    before.print('left over');
+    const worker = await started;
+    worker.done();
+
+    await vi.waitFor(() => expect(verdict().result).toBe(''));
+    await app.shows(['left over'], 'assessment');
+  });
 });

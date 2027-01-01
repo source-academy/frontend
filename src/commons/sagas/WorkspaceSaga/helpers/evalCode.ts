@@ -34,7 +34,7 @@ import { type SideContentTabId, SideContentType } from '../../../sideContent/Sid
 import { actions } from '../../../utils/ActionsHelper';
 import { closeDialog, showSimplePromptDialog } from '../../../utils/DialogHelper';
 import WorkspaceActions from '../../../workspace/WorkspaceActions';
-import type { WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
+import { EVAL_SILENT, type WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
 import {
   getPreparedConductorSaga,
   preloadConductorEvaluatorSaga,
@@ -399,6 +399,11 @@ export function* evalCodeConductorSaga(
   // (conductor sends it only between REPL chunks), so nothing else would show the Stop button.
   const generation = nextRunGeneration(workspaceLocation);
   yield* endReplSessionSaga(workspaceLocation);
+  // A testcase is judged by its own section of the output. It starts only now, because the session
+  // just ended could still have output to show.
+  if (actionType === EVAL_SILENT) {
+    yield put(actions.startReplOutputSection(workspaceLocation));
+  }
   if (isReplChunk || actionType === WorkspaceActions.evalEditor.type) {
     yield put(actions.setIsRunning(true, workspaceLocation));
   }

@@ -973,7 +973,7 @@ describe('Conductor errors subtract the prepend line shift (source-academy/front
 });
 
 function outputOf(...entries: object[]): StaticProvider {
-  return [getContext('outputs'), { get: () => entries }];
+  return [getContext('outputs'), { getSection: () => entries }];
 }
 
 describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
