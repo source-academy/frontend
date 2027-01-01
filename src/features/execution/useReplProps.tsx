@@ -8,7 +8,6 @@ import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
 
 import { useOutput } from './useOutput';
 
-/** What a page gives to the REPL of its workspace. */
 export function useReplProps(location: WorkspaceLocation) {
   const dispatch = useAppDispatch();
   const output = useOutput(location);
