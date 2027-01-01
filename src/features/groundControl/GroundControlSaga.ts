@@ -1,32 +1,32 @@
 import type { SagaIterator } from 'redux-saga';
 import { call, put } from 'redux-saga/effects';
-import type { Tokens } from 'src/commons/application/types/SessionTypes';
-import { selectTokens } from 'src/commons/sagas/BackendSaga';
-import {
-  deleteAssessment,
-  handleResponseError,
-  publishGradingAll,
-  unpublishGradingAll,
-  updateAssessment,
-  uploadAssessment,
-} from 'src/commons/sagas/RequestsSaga';
+import { toResponse } from 'src/commons/api/toResponse';
+import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
 import { safeTakeEvery as takeEvery } from 'src/commons/sagas/SafeEffects';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import { showSuccessMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 
+import {
+  deleteAssessment,
+  publishGradingAll,
+  unpublishGradingAll,
+  updateAssessment,
+  uploadAssessment,
+} from './api';
 import GroundControlActions from './GroundControlActions';
 
 function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.changeDateAssessment.type,
     function* (action: ReturnType<typeof actions.changeDateAssessment>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload.id;
       const closeAt = action.payload.closeAt;
       const openAt = action.payload.openAt;
 
-      const resp: Response | null = yield updateAssessment(id, { openAt, closeAt }, tokens);
+      const resp: Response | null = yield call(() =>
+        toResponse(updateAssessment(id, { openAt, closeAt })),
+      );
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
       }
@@ -39,11 +39,12 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.changeTeamSizeAssessment.type,
     function* (action: ReturnType<typeof actions.changeTeamSizeAssessment>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload.id;
       const maxTeamSize = action.payload.maxTeamSize;
 
-      const resp: Response | null = yield updateAssessment(id, { maxTeamSize }, tokens);
+      const resp: Response | null = yield call(() =>
+        toResponse(updateAssessment(id, { maxTeamSize })),
+      );
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
       }
@@ -60,10 +61,9 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.deleteAssessment.type,
     function* (action: ReturnType<typeof actions.deleteAssessment>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload;
 
-      const resp: Response | null = yield deleteAssessment(id, tokens);
+      const resp: Response | null = yield call(() => toResponse(deleteAssessment(id)));
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
       }
@@ -76,14 +76,11 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.publishAssessment.type,
     function* (action: ReturnType<typeof actions.publishAssessment>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload.id;
       const togglePublishTo = action.payload.togglePublishAssessmentTo;
 
-      const resp: Response | null = yield updateAssessment(
-        id,
-        { isPublished: togglePublishTo },
-        tokens,
+      const resp: Response | null = yield call(() =>
+        toResponse(updateAssessment(id, { isPublished: togglePublishTo })),
       );
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
@@ -102,14 +99,10 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.uploadAssessment.type,
     function* (action: ReturnType<typeof actions.uploadAssessment>): any {
-      const tokens: Tokens = yield selectTokens();
       const { file, forceUpdate, assessmentConfigId } = action.payload;
 
-      const resp: Response | null = yield uploadAssessment(
-        file,
-        tokens,
-        forceUpdate,
-        assessmentConfigId,
+      const resp: Response | null = yield call(() =>
+        toResponse(uploadAssessment(file, forceUpdate, assessmentConfigId)),
       );
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
@@ -129,16 +122,13 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.configureAssessment.type,
     function* (action: ReturnType<typeof actions.configureAssessment>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload.id;
       const hasVotingFeatures = action.payload.hasVotingFeatures;
       const hasTokenCounter = action.payload.hasTokenCounter;
       const isAutosaveEnabled = action.payload.isAutosaveEnabled;
 
-      const resp: Response | null = yield updateAssessment(
-        id,
-        { hasVotingFeatures, hasTokenCounter, isAutosaveEnabled },
-        tokens,
+      const resp: Response | null = yield call(() =>
+        toResponse(updateAssessment(id, { hasVotingFeatures, hasTokenCounter, isAutosaveEnabled })),
       );
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
@@ -152,15 +142,14 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.assignEntriesForVoting.type,
     function* (action: ReturnType<typeof actions.assignEntriesForVoting>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload.id;
 
-      const resp: Response | null = yield updateAssessment(
-        id,
-        {
-          assignEntriesForVoting: true,
-        },
-        tokens,
+      const resp: Response | null = yield call(() =>
+        toResponse(
+          updateAssessment(id, {
+            assignEntriesForVoting: true,
+          }),
+        ),
       );
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
@@ -174,10 +163,9 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.publishGradingAll.type,
     function* (action: ReturnType<typeof actions.publishGradingAll>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload;
 
-      const resp: Response | null = yield publishGradingAll(id, tokens);
+      const resp: Response | null = yield call(() => toResponse(publishGradingAll(id)));
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
       }
@@ -194,10 +182,9 @@ function* GroundControlSaga(): SagaIterator {
   yield takeEvery(
     GroundControlActions.unpublishGradingAll.type,
     function* (action: ReturnType<typeof actions.unpublishGradingAll>): any {
-      const tokens: Tokens = yield selectTokens();
       const id = action.payload;
 
-      const resp: Response | null = yield unpublishGradingAll(id, tokens);
+      const resp: Response | null = yield call(() => toResponse(unpublishGradingAll(id)));
       if (!resp || !resp.ok) {
         return yield handleResponseError(resp);
       }

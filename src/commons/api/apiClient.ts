@@ -32,6 +32,9 @@ export const apiClient = {
   /** `putForStatus` with a POST. */
   postForStatus: (path: string, body?: object) => request('POST', path, body).then(() => true),
   /** Resolves with `true`, so that `.catch(showApiError)` leaves something to test. */
+  /** For an action whose reply is a word of text. */
+  postForText: (path: string, body?: object) =>
+    request('POST', path, body).then(response => response.text()),
   delete: (path: string, body?: object) => request('DELETE', path, body).then(() => true),
 };
 
