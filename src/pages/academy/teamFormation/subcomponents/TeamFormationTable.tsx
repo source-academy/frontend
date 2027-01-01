@@ -14,12 +14,12 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { Fragment, useState } from 'react';
-import GradingText from 'src/commons/grading/GradingText';
 import { objectKeys } from 'src/commons/utils/TypeHelper';
+import AssessmentTypeBadge from 'src/features/grading/badges/AssessmentTypeBadge';
+import GradingText from 'src/features/grading/GradingText';
 import type { TeamFormationOverview } from 'src/features/teamFormation/TeamFormationTypes';
 
 import Flex from '../../../../commons/ui/Flex';
-import AssessmentTypeBadge from '../../grading/subcomponents/gradingBadges/AssessmentTypeBadge';
 import TeamFormationActions from './TeamFormationActions';
 import TeamFormationFilters from './TeamFormationFilters';
 

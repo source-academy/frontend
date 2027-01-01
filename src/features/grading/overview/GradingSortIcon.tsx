@@ -3,8 +3,8 @@ import type { CustomHeaderProps } from 'ag-grid-react';
 import type { ColumnFieldsKeys } from 'src/features/grading/GradingTypes';
 import { SortStates } from 'src/features/grading/GradingTypes';
 
-import { getNextSortState } from '../../../../features/grading/gradingSortState';
-import { useGradingTableParams } from '../useGradingTableParams';
+import { getNextSortState } from '../gradingSortState';
+import { useGradingTableParams } from './useGradingTableParams';
 
 const SORT_TOOLTIP = {
   [SortStates.ASC]: 'Ascending',

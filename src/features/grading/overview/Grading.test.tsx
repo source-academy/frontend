@@ -1,12 +1,12 @@
 import { waitFor } from '@testing-library/react';
+import { Role } from 'src/commons/application/ApplicationTypes';
+import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { Role } from '../../../commons/application/ApplicationTypes';
-import { renderAt } from '../../../commons/utils/__fixtures__/renderAt';
-import { useGradingOverviewsQuery } from '../../../features/grading/hooks/useGradingOverviewsQuery';
+import { useGradingOverviewsQuery } from '../hooks/useGradingOverviewsQuery';
 import Grading from './Grading';
 
-vi.mock('../../../features/grading/hooks/useGradingOverviewsQuery', () => ({
+vi.mock('../hooks/useGradingOverviewsQuery', () => ({
   useGradingOverviewsQuery: vi.fn(() => ({ isError: false, isFetching: true })),
 }));
 

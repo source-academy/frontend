@@ -122,7 +122,8 @@ function guardedRoutes(permission: Permission, pages: Parameters<typeof createRo
 
 const restrictedRoutes: RouteObject[] = [
   guardedRoutes('canGrade', {
-    [`${coursePages.grading}/:submissionId?/:questionId?`]: () => import('./grading/Grading'),
+    [`${coursePages.grading}/:submissionId?/:questionId?`]: () =>
+      import('../../features/grading/overview/Grading'),
   }),
   guardedRoutes('canUseGameSimulator', {
     [coursePages.gameSimulator]: () => import('../../routes/courses/[course-id]/game-simulator'),

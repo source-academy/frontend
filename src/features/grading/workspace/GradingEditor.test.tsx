@@ -1,20 +1,20 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
+import SessionActions from 'src/commons/application/actions/SessionActions';
+import { postGenerateComments, saveFinalComment } from 'src/commons/sagas/RequestsSaga';
+import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
+import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
+import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import SessionActions from '../../../../commons/application/actions/SessionActions';
-import { postGenerateComments, saveFinalComment } from '../../../../commons/sagas/RequestsSaga';
-import { renderAt } from '../../../../commons/utils/__fixtures__/renderAt';
-import { showSimpleConfirmDialog } from '../../../../commons/utils/DialogHelper';
-import { showWarningMessage } from '../../../../commons/utils/notifications/NotificationsHelper';
 import GradingEditor from './GradingEditor';
 
-vi.mock('../../../../commons/sagas/RequestsSaga', () => ({
+vi.mock('src/commons/sagas/RequestsSaga', () => ({
   postGenerateComments: vi.fn(),
   saveFinalComment: vi.fn(),
 }));
-vi.mock('../../../../commons/utils/DialogHelper', () => ({ showSimpleConfirmDialog: vi.fn() }));
-vi.mock('../../../../commons/utils/notifications/NotificationsHelper', () => ({
+vi.mock('src/commons/utils/DialogHelper', () => ({ showSimpleConfirmDialog: vi.fn() }));
+vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
   showSuccessMessage: vi.fn(),
   showWarningMessage: vi.fn(),
 }));

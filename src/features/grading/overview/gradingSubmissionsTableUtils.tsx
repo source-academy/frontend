@@ -2,9 +2,9 @@ import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import type { IGradingTableRow } from 'src/features/grading/GradingTypes';
 import { ColumnFields, ColumnName } from 'src/features/grading/GradingTypes';
 
+import AssessmentTypeBadge from '../badges/AssessmentTypeBadge';
+import ProgressStatusBadge from '../badges/ProgressStatusBadge';
 import GradingActions from './GradingActions';
-import AssessmentTypeBadge from './gradingBadges/AssessmentTypeBadge';
-import ProgressStatusBadge from './gradingBadges/ProgressStatusBadge';
 
 /**
  * Initialises the columns (and headers). The rows with data are added in the useEffect with ignored dependencies.

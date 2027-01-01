@@ -7,13 +7,14 @@ import { debounce } from 'lodash-es';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
-import GradingText from 'src/commons/grading/GradingText';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import ColumnHeader from 'src/commons/ui/agGrid/ColumnHeader';
 import HiddenColumnsBar from 'src/commons/ui/agGrid/HiddenColumnsBar';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
 import { useColumnVisibility } from 'src/commons/ui/agGrid/useColumnVisibility';
+import Flex from 'src/commons/ui/Flex';
+import GradingText from 'src/features/grading/GradingText';
 import type {
   ColumnFieldsKeys,
   ColumnFilter,
@@ -24,12 +25,11 @@ import type {
 import { ColumnFields, ColumnName } from 'src/features/grading/GradingTypes';
 import classes from 'src/styles/Grading.module.scss';
 
-import Flex from '../../../../commons/ui/Flex';
-import { useGradingTableParams } from '../useGradingTableParams';
-import { getBadgeColorFromLabel } from './gradingBadges/gradingBadgeColors';
+import { getBadgeColorFromLabel } from '../badges/gradingBadgeColors';
 import GradingSortIcon from './GradingSortIcon';
 import GradingSubmissionFilters from './GradingSubmissionFilters';
 import { generateCols } from './gradingSubmissionsTableUtils';
+import { useGradingTableParams } from './useGradingTableParams';
 
 const FILTER_CHANGE_DEBOUNCE_MS = 300;
 

@@ -1,7 +1,7 @@
+import Flex from 'src/commons/ui/Flex';
 import type { ColumnFilter, ColumnFiltersState } from 'src/features/grading/GradingTypes';
 
-import Flex from '../../../../commons/ui/Flex';
-import FilterBadge from './gradingBadges/FilterBadge';
+import FilterBadge from '../badges/FilterBadge';
 
 type Props = {
   filters: ColumnFiltersState;

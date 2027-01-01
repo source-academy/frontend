@@ -2,15 +2,18 @@ import { Button, Icon, NonIdealState, Position, Spinner, SpinnerSize } from '@bl
 import { IconNames } from '@blueprintjs/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import GradingText from 'src/commons/grading/GradingText';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { getAllGradingOverviews } from 'src/commons/sagas/RequestsSaga';
+import ContentDisplay from 'src/commons/ui/ContentDisplay';
+import Flex from 'src/commons/ui/Flex';
 import SimpleDropdown from 'src/commons/ui/SimpleDropdown';
+import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import { GRADING_PAGE_SIZES } from 'src/features/grading/gradingTableParams';
+import GradingText from 'src/features/grading/GradingText';
 import type { ColumnFilter, GradingOverview } from 'src/features/grading/GradingTypes';
 import {
   convertFilterToBackendParams,
@@ -20,12 +23,9 @@ import {
 } from 'src/features/grading/GradingUtils';
 import classes from 'src/styles/Grading.module.scss';
 
-import ContentDisplay from '../../../commons/ui/ContentDisplay';
-import Flex from '../../../commons/ui/Flex';
-import { convertParamToInt } from '../../../commons/utils/ParamParseHelper';
-import { useGradingOverviewsQuery } from '../../../features/grading/hooks/useGradingOverviewsQuery';
-import GradingSubmissionsTable from './subcomponents/GradingSubmissionsTable';
-import GradingWorkspace from './subcomponents/GradingWorkspace';
+import { useGradingOverviewsQuery } from '../hooks/useGradingOverviewsQuery';
+import GradingWorkspace from '../workspace/GradingWorkspace';
+import GradingSubmissionsTable from './GradingSubmissionsTable';
 import { useGradingTableParams } from './useGradingTableParams';
 
 const groupOptions = [

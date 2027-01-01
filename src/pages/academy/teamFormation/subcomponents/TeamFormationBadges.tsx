@@ -1,8 +1,7 @@
 import { Button, Intent } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import type { ColumnFilter } from '@tanstack/react-table';
-
-import { getBadgeColorFromLabelLegacy } from '../../grading/subcomponents/gradingBadges/gradingBadgeColors';
+import { getBadgeColorFromLabelLegacy } from 'src/features/grading/badges/gradingBadgeColors';
 
 // TODO(#4775): Remove after migration is completed
 const TREMOR_TO_BLUEPRINT_INTENT: Record<string, Intent> = {

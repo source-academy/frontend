@@ -1,10 +1,10 @@
 import { screen } from '@testing-library/react';
+import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { expect, test, vi } from 'vitest';
 
-import { renderAt } from '../../../../commons/utils/__fixtures__/renderAt';
 import GradingActions from './GradingActions';
 
-vi.mock('../../../../features/grading/hooks/useGradingMutations', () => ({
+vi.mock('../hooks/useGradingMutations', () => ({
   useGradingMutations: () => ({}),
 }));
 

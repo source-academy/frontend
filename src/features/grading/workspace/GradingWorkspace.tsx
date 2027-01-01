@@ -4,52 +4,52 @@ import classNames from 'classnames';
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import { coursePaths } from 'src/commons/navigation/coursePaths';
-import {
-  changeSideContentHeight,
-  resetSideContent,
-} from 'src/commons/sideContent/SideContentActions';
-import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
-import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
-import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
-
 import type {
   AutogradingResult,
   IMCQQuestion,
   Question,
   Testcase,
-} from '../../../../commons/assessment/AssessmentTypes';
-import { QuestionTypes } from '../../../../commons/assessment/AssessmentTypes';
-import type { ControlBarProps } from '../../../../commons/controlBar/ControlBar';
-import ControlBarClearButton from '../../../../commons/controlBar/ControlBarClearButton';
-import ControlBarEvalButton from '../../../../commons/controlBar/ControlBarEvalButton';
-import ControlBarNextButton from '../../../../commons/controlBar/ControlBarNextButton';
-import ControlBarPreviousButton from '../../../../commons/controlBar/ControlBarPreviousButton';
-import ControlBarQuestionViewButton from '../../../../commons/controlBar/ControlBarQuestionViewButton';
-import ControlBarRunButton from '../../../../commons/controlBar/ControlBarRunButton';
-import ControlBarVersionHistoryButton from '../../../../commons/controlBar/ControlBarVersionHistoryButton';
-import VersionHistoryPanel from '../../../../commons/controlBar/VersionHistoryPanel';
-import { convertEditorTabStateToProps } from '../../../../commons/editor/editorTabs';
-import SideContentAutograder from '../../../../commons/sideContent/content/SideContentAutograder';
-import type { SideContentProps } from '../../../../commons/sideContent/SideContent';
-import { useSideContent } from '../../../../commons/sideContent/SideContentHelper';
+} from 'src/commons/assessment/AssessmentTypes';
+import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
+import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
+import ControlBarClearButton from 'src/commons/controlBar/ControlBarClearButton';
+import ControlBarEvalButton from 'src/commons/controlBar/ControlBarEvalButton';
+import ControlBarNextButton from 'src/commons/controlBar/ControlBarNextButton';
+import ControlBarPreviousButton from 'src/commons/controlBar/ControlBarPreviousButton';
+import ControlBarQuestionViewButton from 'src/commons/controlBar/ControlBarQuestionViewButton';
+import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
+import ControlBarVersionHistoryButton from 'src/commons/controlBar/ControlBarVersionHistoryButton';
+import VersionHistoryPanel from 'src/commons/controlBar/VersionHistoryPanel';
+import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { coursePaths } from 'src/commons/navigation/coursePaths';
+import SideContentAutograder from 'src/commons/sideContent/content/SideContentAutograder';
+import type { SideContentProps } from 'src/commons/sideContent/SideContent';
+import {
+  changeSideContentHeight,
+  resetSideContent,
+} from 'src/commons/sideContent/SideContentActions';
+import { useSideContent } from 'src/commons/sideContent/SideContentHelper';
 import {
   type SideContentTab,
   type SideContentTabId,
   SideContentType,
-} from '../../../../commons/sideContent/SideContentTypes';
-import Markdown from '../../../../commons/ui/Markdown';
-import Workspace, { type WorkspaceProps } from '../../../../commons/workspace/Workspace';
+} from 'src/commons/sideContent/SideContentTypes';
+import Markdown from 'src/commons/ui/Markdown';
+import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
+import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type {
   CodeVersion,
   CodeVersionMetadata,
   WorkspaceLocation,
   WorkspaceState,
-} from '../../../../commons/workspace/WorkspaceTypes';
-import { useSelectGradingLanguage } from '../../../../features/directory/gradingLanguage';
-import type { AnsweredQuestion } from '../../../../features/grading/GradingTypes';
+} from 'src/commons/workspace/WorkspaceTypes';
+import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
+
+import { useSelectGradingLanguage } from '../../directory/gradingLanguage';
+import type { AnsweredQuestion } from '../GradingTypes';
 import GradingEditor from './GradingEditor';
 
 const workspaceLocation = 'grading' satisfies WorkspaceLocation;
