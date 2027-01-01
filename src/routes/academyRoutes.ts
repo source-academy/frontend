@@ -14,7 +14,7 @@ import {
   leaderboardLoader,
 } from '../features/leaderboard/LeaderboardUtils';
 
-const Assessment = () => import('../features/assessments/overview/Assessment');
+const Assessment = () => import('./courses/[course-id]/[assessment-config-type]');
 const Game = () => import('./courses/[course-id]/game');
 const OverallLeaderboard = () => import('./courses/[course-id]/leaderboard/overall');
 const ContestLeaderboardWrapper = () =>
@@ -82,11 +82,11 @@ const commonAcademyRoutes: RouteObject[] = [
     children: [
       {
         index: true,
-        lazy: () => import('../features/achievement/dashboard/AchievementDashboard'),
+        lazy: () => import('./courses/[course-id]/achievements/_index'),
       },
       {
         path: 'control',
-        lazy: () => import('../features/achievement/control/AchievementControl'),
+        lazy: () => import('./courses/[course-id]/achievements/control'),
         middleware: [ensurePermission('canManageAchievements')],
       },
     ],
@@ -123,7 +123,7 @@ function guardedRoutes(permission: Permission, pages: Parameters<typeof createRo
 const restrictedRoutes: RouteObject[] = [
   guardedRoutes('canGrade', {
     [`${coursePages.grading}/:submissionId?/:questionId?`]: () =>
-      import('../features/grading/overview/Grading'),
+      import('./courses/[course-id]/grading'),
   }),
   guardedRoutes('canUseGameSimulator', {
     [coursePages.gameSimulator]: () => import('./courses/[course-id]/game-simulator'),
@@ -131,9 +131,9 @@ const restrictedRoutes: RouteObject[] = [
   guardedRoutes('canManageTeams', {
     [coursePages.teamFormation]: () => import('./courses/[course-id]/team-formation'),
     [`${coursePages.teamFormation}/create`]: () =>
-      import('../features/teamFormation/TeamFormationForm'),
+      import('./courses/[course-id]/team-formation/create'),
     [`${coursePages.teamFormation}/edit/:teamId?`]: () =>
-      import('../features/teamFormation/TeamFormationForm'),
+      import('./courses/[course-id]/team-formation/edit'),
     [`${coursePages.teamFormation}/import`]: () =>
       import('./courses/[course-id]/team-formation/import'),
   }),

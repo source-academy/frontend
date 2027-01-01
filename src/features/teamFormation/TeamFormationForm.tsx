@@ -202,6 +202,4 @@ function TeamFormationForm() {
   );
 }
 
-export const Component = TeamFormationForm;
-
 export default TeamFormationForm;

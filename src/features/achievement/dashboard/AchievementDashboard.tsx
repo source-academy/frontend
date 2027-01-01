@@ -179,4 +179,4 @@ function AchievementDashboard() {
   );
 }
 
-export const Component = AchievementDashboard;
+export default AchievementDashboard;

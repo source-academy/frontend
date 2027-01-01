@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import AchievementActions from '../AchievementActions';
 import { type AchievementItem, type GoalDefinition, GoalType } from '../AchievementTypes';
-import { Component as AchievementControl } from './AchievementControl';
+import AchievementControl from './AchievementControl';
 import { achievementTemplate } from './achievementEditor/AchievementTemplate';
 import { goalDefinitionTemplate } from './goalEditor/GoalTemplate';
 

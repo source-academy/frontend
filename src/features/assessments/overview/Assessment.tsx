@@ -313,6 +313,4 @@ const collapseButton = (label: string, isOpen: boolean, toggleFunc: () => void) 
   />
 );
 
-export const Component = Assessment;
-
 export default Assessment;
