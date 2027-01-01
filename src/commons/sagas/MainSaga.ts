@@ -1,5 +1,6 @@
 import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
+import GradingSaga from 'src/features/grading/GradingSaga';
 import LeaderboardSaga from 'src/features/leaderboard/LeaderboardSaga';
 import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
@@ -21,6 +22,8 @@ import { watchAutoSave, watchSavingStatus } from './WorkspaceSaga/helpers/versio
 export default function* MainSaga(): SagaIterator {
   yield all([
     fork(Constants.useBackend ? BackendSaga : mockBackendSaga),
+    // The mock backend's saga handles the grading actions itself
+    ...(Constants.useBackend ? [fork(GradingSaga)] : []),
     fork(WorkspaceSaga),
     fork(LoginSaga),
     fork(PlaygroundSaga),
