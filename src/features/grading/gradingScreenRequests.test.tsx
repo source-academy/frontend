@@ -161,15 +161,39 @@ describe('the comments on an answer', () => {
     expect(screen.getByText('Well done')).toBeInTheDocument();
   });
 
+  test('that cannot be generated are reported', async () => {
+    answer('POST courses/1/admin/generate-comments/9', { status: 500 });
+    open();
+    await click(button('Generate Comments'));
+
+    expect(warnings()).toHaveLength(1);
+    expect(screen.getByText('No Comments Generated')).toBeInTheDocument();
+  });
+
+  test('that cannot be kept are reported, and the grade is still saved', async () => {
+    store.dispatch(
+      actions.updateGrading(3, { answers: [{ question: { id: 2 }, grade: {} }] } as any),
+    );
+    answer('POST courses/1/admin/save-final-comment/9', { status: 500 });
+    open();
+    fireEvent.change(screen.getByRole('textbox', { name: '' }), { target: { value: 'Great' } });
+    await click(button(/Save Changes/));
+
+    expect(warnings()).toHaveLength(1);
+    expect(sent()).toContain('POST courses/1/admin/grading/3/2');
+  });
+
   test('are kept as the final comment when saved', async () => {
     // Saving the grade also writes it into the stored grading of the submission
     store.dispatch(
       actions.updateGrading(3, { answers: [{ question: { id: 2 }, grade: {} }] } as any),
     );
+    answer('POST courses/1/admin/save-final-comment/9', { text: 'OK' });
     open();
     fireEvent.change(screen.getByRole('textbox', { name: '' }), { target: { value: 'Great' } });
     await click(button(/Save Changes/));
 
+    expect(warnings()).toEqual([]);
     expect(sentRequests()).toContainEqual({
       request: 'POST courses/1/admin/save-final-comment/9',
       token: 'access',
