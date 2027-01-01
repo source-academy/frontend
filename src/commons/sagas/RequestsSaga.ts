@@ -391,12 +391,6 @@ export const postAssessment = async (id: number, tokens: Tokens): Promise<Respon
 };
 
 /*
- * GET /courses/{courseId}/admin/grading
- */
-/*
- * GET /courses/{courseId}/admin/grading/all_submissions
- */
-/*
  * GET /courses/{courseId}/admin/teams
  */
 export const getTeamFormationOverviews = async (
