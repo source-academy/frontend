@@ -27,6 +27,7 @@ Use the scripts in `package.json`, not the tools directly.
 
 ## Frontend Rules
 
+* Read [`docs/source-layout.md`](docs/source-layout.md) before adding or moving a file: a feature's code goes in `src/features/<name>/`, each page has a module under `src/routes/`, and `src/commons/` knows no feature
 * Ask what a user may do (`usePermissions`, or `permissionsFor` outside React) instead of comparing roles; add a permission to `src/commons/permissions/permissions.ts` if none fits
 * Build the URLs of a course with `coursePaths` (`src/commons/navigation/coursePaths.ts`), not from template strings
 * Styles go in CSS modules; read [`docs/css-modules.md`](docs/css-modules.md) before writing or moving one
@@ -36,7 +37,7 @@ Use the scripts in `package.json`, not the tools directly.
 * As per the [TypeScript Rules](#typescript-rules), props should be defined as a `type`, not an `interface`
 * Props should be named `Props` if unexported, or `ComponentNameProps` if exported
 * Each file should only have one component, and the file name should match the component name
-* **Exception:** For pages, the file name should be correspondent to the route segment (e.g. `_index.tsx` for the root route, `about.tsx` for the `/about` route, etc.), and the component name should end in `Page` (e.g. `IndexPage`, `AboutPage`, etc.)
+* **Exception:** For pages (the modules under `src/routes/`), the file name should be correspondent to the route segment (e.g. `_index.tsx` for the root route, `about.tsx` for the `/about` route, etc.), and the component name should end in `Page` (e.g. `IndexPage`, `AboutPage`, etc.). A page that only takes a component from a feature keeps that component's name
 * Components should be exported as a default export, not a named export
 * The default export should be defined at the end of the file, not inline with the component definition
 * If a component requires multiple sub-components, they should be defined in separate files, and the main component moved under a folder named after the main component, but using lowerCamelCase (e.g. `MainComponent` would be in `mainComponent/MainComponent.tsx`, and its sub-components would be in the same folder, but with their own file names corresponding to the sub-components' names)

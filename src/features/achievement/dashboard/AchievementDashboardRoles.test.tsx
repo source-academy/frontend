@@ -3,7 +3,7 @@ import { Role } from 'src/commons/application/ApplicationTypes';
 import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { expect, test, vi } from 'vitest';
 
-import { Component as AchievementDashboard } from './AchievementDashboard';
+import AchievementDashboard from './AchievementDashboard';
 
 vi.mock('./AchievementManualEditor', () => ({
   default: () => <div>manual editor</div>,

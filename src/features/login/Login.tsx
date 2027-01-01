@@ -21,6 +21,4 @@ function Login() {
   return <Outlet />;
 }
 
-export const Component = Login;
-
 export default Login;
