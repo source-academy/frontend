@@ -31,8 +31,6 @@ import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton'
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
 import ControlBarSaveStatusIndicator from 'src/commons/controlBar/ControlBarSaveStatusIndicator';
-import ControlBarVersionHistoryButton from 'src/commons/controlBar/ControlBarVersionHistoryButton';
-import VersionHistoryPanel from 'src/commons/controlBar/VersionHistoryPanel';
 import { type NormalEditorContainerProps } from 'src/commons/editor/EditorContainer';
 import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
@@ -63,14 +61,10 @@ import Markdown from 'src/commons/ui/Markdown';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
 import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
+import { useVersionHistory } from 'src/commons/workspace/useVersionHistory';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
-import {
-  type CodeVersion,
-  type CodeVersionMetadata,
-  type WorkspaceLocation,
-  type WorkspaceState,
-} from 'src/commons/workspace/WorkspaceTypes';
+import { type WorkspaceLocation, type WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
 import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
 import { useReplProps } from 'src/features/execution/useReplProps';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
@@ -123,6 +117,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   );
 
   const questionNavigation = useQuestionNavigation();
+  const versionHistory = useVersionHistory(workspaceLocation);
   const replProps = useReplProps(workspaceLocation);
 
   const { courseId } = useAppSelector(state => state.session);
@@ -135,7 +130,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     hasUnsavedChanges,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
-    versionHistory,
     saveStatus,
     programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
@@ -156,11 +150,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     handleUpdateHasUnsavedChanges,
     handleEnableTokenCounter,
     handleDisableTokenCounter,
-    handleFetchVersionHistory,
-    handleToggleHistoryPanel,
-    handleSelectVersion,
-    handleRestoreVersion,
-    handleNameVersion,
   } = useMemo(() => {
     return {
       handleTeamOverviewFetch: (assessmentId: number) =>
@@ -193,24 +182,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         dispatch(WorkspaceActions.enableTokenCounter(workspaceLocation)),
       handleDisableTokenCounter: () =>
         dispatch(WorkspaceActions.disableTokenCounter(workspaceLocation)),
-      handleFetchVersionHistory: () =>
-        dispatch(WorkspaceActions.fetchVersionHistory(workspaceLocation)),
-      handleToggleHistoryPanel: () =>
-        dispatch(WorkspaceActions.toggleHistoryPanel(workspaceLocation)),
-      handleSelectVersion: (version: CodeVersionMetadata) =>
-        dispatch(WorkspaceActions.selectVersion(workspaceLocation, version)),
-      handleRestoreVersion: (version: CodeVersion) =>
-        dispatch(
-          WorkspaceActions.restoreVersion(
-            workspaceLocation,
-            version.id,
-            version.name,
-            version.timestamp,
-            version.code,
-          ),
-        ),
-      handleNameVersion: (versionId: string, name: string) =>
-        dispatch(WorkspaceActions.nameVersion(workspaceLocation, versionId, name)),
     };
   }, [dispatch]);
 
@@ -342,7 +313,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     // previous question, so they don't linger until the next run.
     dispatch(resetSideContent(workspaceLocation));
     handleUpdateHasUnsavedChanges(false);
-    handleFetchVersionHistory();
+    versionHistory.fetchVersions();
 
     const chapter = question.library.chapter;
     const questionType = question.type;
@@ -797,16 +768,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       />
     ) : null;
 
-    const versionHistoryButton =
-      question.type !== QuestionTypes.mcq ? (
-        <ControlBarVersionHistoryButton
-          onClick={() => {
-            handleFetchVersionHistory();
-            handleToggleHistoryPanel();
-          }}
-          key="version_history"
-        />
-      ) : null;
+    const versionHistoryButton = question.type !== QuestionTypes.mcq ? versionHistory.button : null;
 
     const saveStatusIndicator =
       question.type !== QuestionTypes.mcq && !isTeamAssessment && isAutosaveEnabled ? (
@@ -1031,19 +993,7 @@ It is safe to close this window.`}
       {submissionOverlay}
       {overlay}
       {resetTemplateOverlay}
-      <VersionHistoryPanel
-        versions={versionHistory.versions}
-        currentCode={editorTabs[activeEditorTabIndex ?? 0]?.value ?? ''}
-        isOpen={versionHistory.isHistoryPanelOpen}
-        isLoading={versionHistory.isLoading}
-        selectedVersion={versionHistory.selectedVersion}
-        selectedVersionCode={versionHistory.selectedVersionCode}
-        isLoadingCode={versionHistory.isLoadingCode}
-        onClose={handleToggleHistoryPanel}
-        onSelectVersion={handleSelectVersion}
-        onRestore={handleRestoreVersion}
-        onRename={handleNameVersion}
-      />
+      {versionHistory.panel}
       {isVscode || !isMobileBreakpoint ? (
         <Workspace {...workspaceProps} />
       ) : (

@@ -127,3 +127,14 @@ describe.each(['assessment', 'grading'] as const)('the version history of the %s
     await vi.waitFor(() => expect(app.entry('newer')).toBeFalsy());
   });
 });
+
+test('the assessment page loads the versions of a question as it opens it', async () => {
+  await open('assessment');
+
+  await vi.waitFor(() =>
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/versions'),
+      expect.anything(),
+    ),
+  );
+});
