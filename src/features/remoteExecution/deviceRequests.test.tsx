@@ -70,7 +70,47 @@ test('a new device is registered, and the list fetched again', async () => {
   ]);
 });
 
+describe.each([
+  ['registering', 'Add new device...', 'Add', 'POST devices'],
+  ['renaming', 'edit', 'Edit', 'POST devices/42'],
+])('%s a device that the backend refuses', (_, opener, submit, request) => {
+  const tryIt = async () => {
+    await open();
+    await click(opener === 'edit' ? button('edit') : screen.getByText(opener));
+    type('Name', 'Second');
+    type('Secret', 'hush');
+    await click(screen.getByRole('button', { name: submit }));
+  };
+
+  test('is reported, and the dialog stays open', async () => {
+    answer(request, { status: 500 });
+    await tryIt();
+
+    expect(warnings()).toHaveLength(1);
+    expect(screen.getByLabelText('Name')).toHaveValue('Second');
+    expect(sent()).toEqual(['GET devices', request]);
+  });
+
+  test('because of a conflict shows what the backend says', async () => {
+    answer(request, { status: 409, text: 'That secret is taken' });
+    await tryIt();
+
+    expect(screen.getByText(/That secret is taken/)).toBeInTheDocument();
+    expect(warnings()).toEqual([]);
+    expect(sent()).toEqual(['GET devices', request]);
+  });
+});
+
+test('devices that cannot be fetched are reported, and one can still be added', async () => {
+  answer('GET devices', { status: 500 });
+  await open();
+
+  expect(warnings()).not.toEqual([]);
+  expect(screen.getByText('Add new device...')).toBeInTheDocument();
+});
+
 test('a device is renamed, and the list fetched again', async () => {
+  answer('POST devices/42', { text: 'OK' });
   await open();
   await click(button('edit'));
   type('Name', 'Renamed');
@@ -86,9 +126,11 @@ test('a device is renamed, and the list fetched again', async () => {
 describe('deleting a device', () => {
   test('is sent once confirmed, and the list fetched again', async () => {
     vi.mocked(showSimpleConfirmDialog).mockResolvedValue(true);
+    answer('DELETE devices/42', { text: '' });
     await open();
     await click(button('trash'));
 
+    expect(warnings()).toEqual([]);
     expect(sent()).toEqual(['GET devices', 'DELETE devices/42', 'GET devices']);
   });
 
