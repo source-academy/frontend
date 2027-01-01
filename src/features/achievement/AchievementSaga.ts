@@ -1,10 +1,13 @@
 import { call, delay, put, select } from 'redux-saga/effects';
 import AchievementActions from 'src/features/achievement/AchievementActions';
 
+import { showApiError } from '../../commons/api/showApiError';
 import type { OverallState } from '../../commons/application/ApplicationTypes';
-import type { Tokens } from '../../commons/application/types/SessionTypes';
 import { combineSagaHandlers } from '../../commons/redux/utils';
-import { selectTokens } from '../../commons/sagas/BackendSaga';
+import { actions } from '../../commons/utils/ActionsHelper';
+import Constants from '../../commons/utils/Constants';
+import { updateGoalProcessed } from './achievementNotifications';
+import { type AchievementGoal, EventType } from './AchievementTypes';
 import {
   bulkUpdateAchievements,
   bulkUpdateGoals,
@@ -17,117 +20,73 @@ import {
   removeGoal,
   updateGoalProgress,
   updateOwnGoalProgress,
-} from '../../commons/sagas/RequestsSaga';
-import { actions } from '../../commons/utils/ActionsHelper';
-import Constants from '../../commons/utils/Constants';
-import { updateGoalProcessed } from './achievementNotifications';
-import { type AchievementGoal, EventType } from './AchievementTypes';
+} from './api';
 import AchievementInferencer from './utils/AchievementInferencer';
 import { goalIncludesEvents, incrementCount } from './utils/EventHandler';
 
 const AchievementSaga = combineSagaHandlers({
   [AchievementActions.bulkUpdateAchievements.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const achievements = action.payload;
-    const resp = yield call(bulkUpdateAchievements, achievements, tokens);
-
-    if (!resp) {
-      return;
-    }
+    yield call(() => bulkUpdateAchievements(achievements).catch(showApiError));
   },
   [AchievementActions.bulkUpdateGoals.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const goals = action.payload;
 
-    const resp = yield call(bulkUpdateGoals, goals, tokens);
-
-    if (!resp) {
-      return;
-    }
+    yield call(() => bulkUpdateGoals(goals).catch(showApiError));
   },
   [AchievementActions.getAchievements.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const achievements = yield call(getAchievements, tokens);
+    const achievements = yield call(() => getAchievements().catch(showApiError));
 
     if (achievements) {
       yield put(actions.saveAchievements(achievements));
     }
   },
   [AchievementActions.getGoals.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const studentCourseRegId = action.payload;
 
-    const goals = yield call(getGoals, tokens, studentCourseRegId);
+    const goals = yield call(() => getGoals(studentCourseRegId).catch(showApiError));
 
     if (goals) {
       yield put(actions.saveGoals(goals));
     }
   },
   [AchievementActions.getOwnGoals.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const goals = yield call(getOwnGoals, tokens);
+    const goals = yield call(() => getOwnGoals().catch(showApiError));
 
     if (goals) {
       yield put(actions.saveGoals(goals));
     }
   },
   [AchievementActions.getUsers.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const users = yield call(getAllUsers, tokens);
+    const users = yield call(() => getAllUsers().catch(showApiError));
 
     if (users) {
       yield put(actions.saveUsers(users));
     }
   },
   [AchievementActions.removeAchievement.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const achievement = action.payload;
 
-    const resp = yield call(removeAchievement, achievement, tokens);
-
-    if (!resp) {
-      return;
-    }
+    yield call(() => removeAchievement(achievement).catch(showApiError));
   },
   [AchievementActions.removeGoal.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const definition = action.payload;
 
-    const resp = yield call(removeGoal, definition, tokens);
-
-    if (!resp) {
-      return;
-    }
+    yield call(() => removeGoal(definition).catch(showApiError));
   },
   [AchievementActions.updateOwnGoalProgress.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const progress = action.payload;
 
-    const resp = yield call(updateOwnGoalProgress, progress, tokens);
-
-    if (!resp) {
-      return;
-    }
+    yield call(() => updateOwnGoalProgress(progress).catch(showApiError));
   },
   [AchievementActions.updateGoalProgress.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const { studentCourseRegId, progress } = action.payload;
 
-    const resp = yield call(updateGoalProgress, studentCourseRegId, progress, tokens);
+    const updated = yield call(() =>
+      updateGoalProgress(studentCourseRegId, progress).catch(showApiError),
+    );
 
-    if (!resp) {
-      return;
-    }
-    if (resp.ok) {
+    if (updated) {
       yield put(actions.getGoals(studentCourseRegId));
       yield call(updateGoalProcessed);
     }
@@ -156,16 +115,14 @@ const AchievementSaga = combineSagaHandlers({
     }
   },
   [AchievementActions.handleEvent.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     // get the most recent list of achievements
-    const backendAchievements = yield call(getAchievements, tokens);
+    const backendAchievements = yield call(() => getAchievements().catch(showApiError));
     if (backendAchievements) {
       yield put(actions.saveAchievements(backendAchievements));
     }
 
     // get the goals and their progress from the backend
-    const backendGoals = yield call(getOwnGoals, tokens);
+    const backendGoals = yield call(() => getOwnGoals().catch(showApiError));
     if (backendGoals) {
       yield put(actions.saveGoals(backendGoals));
     } else {
@@ -192,17 +149,19 @@ const AchievementSaga = combineSagaHandlers({
     });
 
     for (const uuid of updatedGoals) {
-      const resp = yield call(updateOwnGoalProgress, inferencer.getGoalProgress(uuid), tokens);
+      const sent = yield call(() =>
+        updateOwnGoalProgress(inferencer.getGoalProgress(uuid)).catch(showApiError),
+      );
 
-      if (!resp) {
+      if (!sent) {
         return;
       }
     }
   },
   [AchievementActions.getUserAssessmentOverviews.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
-    const assessmentOverviews = yield call(getUserAssessmentOverviews, action.payload, tokens);
+    const assessmentOverviews = yield call(() =>
+      getUserAssessmentOverviews(action.payload).catch(showApiError),
+    );
 
     if (assessmentOverviews) {
       yield put(actions.saveUserAssessmentOverviews(assessmentOverviews));
