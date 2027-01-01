@@ -78,7 +78,7 @@ export function toConductorInterpreterError(
 type ChunkSettled = { terminal: boolean };
 
 /** Stop and Run interrupt one workspace; the sessions of the others carry on. */
-const isInterruptOf = (workspaceLocation: WorkspaceLocation) => (action: any) =>
+export const isInterruptOf = (workspaceLocation: WorkspaceLocation) => (action: any) =>
   action.type === actions.beginInterruptExecution.type &&
   action.payload.workspaceLocation === workspaceLocation;
 
