@@ -580,30 +580,6 @@ export const getStudents = async (tokens: Tokens): Promise<User[] | null> => {
 };
 
 /**
- * POST /courses/{course_id}/admin/grading/{assessmentid}/publish_all_grades
- */
-export const publishGradingAll = async (id: number, tokens: Tokens): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/grading/${id}/publish_all_grades`, 'POST', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * POST /courses/{course_id}/admin/grading/{assessmentid}/unpublish_all_grades
- */
-export const unpublishGradingAll = async (id: number, tokens: Tokens): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/grading/${id}/unpublish_all_grades`, 'POST', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
  * GET /courses/{courseId}/notifications
  */
 export const getNotifications = async (tokens: Tokens): Promise<Notification[]> => {
@@ -643,67 +619,6 @@ export const postAcknowledgeNotifications = async (
   const resp: Response | null = await request(`${courseId()}/notifications/acknowledge`, 'POST', {
     ...tokens,
     body: { notificationIds: ids },
-  });
-
-  return resp;
-};
-
-/**
- * POST /courses/{courseId}/admin/assessments/{assessmentId}
- */
-export const updateAssessment = async (
-  id: number,
-  body: {
-    openAt?: string;
-    closeAt?: string;
-    isPublished?: boolean;
-    maxTeamSize?: number;
-    hasTokenCounter?: boolean;
-    hasVotingFeatures?: boolean;
-    isAutosaveEnabled?: boolean;
-    assignEntriesForVoting?: boolean;
-  },
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/assessments/${id}`, 'POST', {
-    ...tokens,
-    body: body,
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * DELETE /courses/{courseId}/admin/assessments/{assessmentId}
- */
-export const deleteAssessment = async (id: number, tokens: Tokens): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/assessments/${id}`, 'DELETE', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * POST /courses/{courseId}/admin/assessments
- */
-export const uploadAssessment = async (
-  file: File,
-  tokens: Tokens,
-  forceUpdate: boolean,
-  assessmentConfigId: number,
-): Promise<Response | null> => {
-  const formData = new FormData();
-  formData.append('assessment[file]', file);
-  formData.append('forceUpdate', String(forceUpdate));
-  formData.append('assessmentConfigId', String(assessmentConfigId));
-  const resp = await request(`${courseId()}/admin/assessments`, 'POST', {
-    ...tokens,
-    body: formData,
-    noContentType: true,
-    noHeaderAccept: true,
   });
 
   return resp;

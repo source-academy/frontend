@@ -31,6 +31,8 @@ export const apiClient = {
   putForStatus: (path: string, body?: object) => request('PUT', path, body).then(() => true),
   /** `putForStatus` with a POST. */
   postForStatus: (path: string, body?: object) => request('POST', path, body).then(() => true),
+  postForText: (path: string, body?: object) =>
+    request('POST', path, body).then(response => response.text()),
   /** Resolves with `true`, so that `.catch(showApiError)` leaves something to test. */
   delete: (path: string, body?: object) => request('DELETE', path, body).then(() => true),
 };

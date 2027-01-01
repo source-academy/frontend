@@ -35,3 +35,39 @@ export const getScoreLeaderboard = async (assessmentId: number, count: number | 
 
 export const getPopularVoteLeaderboard = async (assessmentId: number, count: number | undefined) =>
   getLeaderboard(assessmentId, 'popular', count);
+
+export const updateAssessment = async (
+  assessmentId: number,
+  changes: {
+    openAt?: string;
+    closeAt?: string;
+    isPublished?: boolean;
+    maxTeamSize?: number;
+    hasTokenCounter?: boolean;
+    hasVotingFeatures?: boolean;
+    isAutosaveEnabled?: boolean;
+    assignEntriesForVoting?: boolean;
+  },
+) => apiClient.postForStatus(coursePath(`admin/assessments/${assessmentId}`), changes);
+
+export const deleteAssessment = async (assessmentId: number) =>
+  apiClient.delete(coursePath(`admin/assessments/${assessmentId}`));
+
+/** Resolves with what the backend says was done. */
+export async function uploadAssessment(
+  file: File,
+  forceUpdate: boolean,
+  assessmentConfigId: number,
+) {
+  const form = new FormData();
+  form.append('assessment[file]', file);
+  form.append('forceUpdate', String(forceUpdate));
+  form.append('assessmentConfigId', String(assessmentConfigId));
+  return apiClient.postForText(coursePath('admin/assessments'), form);
+}
+
+export const publishGradingAll = async (assessmentId: number) =>
+  apiClient.postForStatus(coursePath(`admin/grading/${assessmentId}/publish_all_grades`));
+
+export const unpublishGradingAll = async (assessmentId: number) =>
+  apiClient.postForStatus(coursePath(`admin/grading/${assessmentId}/unpublish_all_grades`));

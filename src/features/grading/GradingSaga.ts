@@ -1,5 +1,6 @@
 import { call, put, select } from 'redux-saga/effects';
 import { showApiError } from 'src/commons/api/showApiError';
+import { toResponse } from 'src/commons/api/toResponse';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { type OverallState, Role } from 'src/commons/application/ApplicationTypes';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
@@ -16,7 +17,6 @@ import {
 } from 'src/commons/utils/notifications/NotificationsHelper';
 
 import { getGrading, postGrading, postReautogradeAnswer } from './api';
-import { toResponse } from './gradingApi';
 import type { GradingQuery, GradingQuestion } from './GradingTypes';
 
 const GradingSaga = combineSagaHandlers({
