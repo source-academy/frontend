@@ -32,7 +32,6 @@ import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
 import ControlBarSaveButton from 'src/commons/controlBar/ControlBarSaveButton';
 import ControlBarSaveStatusIndicator from 'src/commons/controlBar/ControlBarSaveStatusIndicator';
 import { type NormalEditorContainerProps } from 'src/commons/editor/EditorContainer';
-import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
@@ -60,6 +59,7 @@ import ControlButton from 'src/commons/ui/ControlButton';
 import Markdown from 'src/commons/ui/Markdown';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
+import { useEditorProps } from 'src/commons/workspace/useEditorProps';
 import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
 import { useVersionHistory } from 'src/commons/workspace/useVersionHistory';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
@@ -122,7 +122,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
 
   const { courseId } = useAppSelector(state => state.session);
   const {
-    isFolderModeEnabled,
     activeEditorTabIndex,
     editorTabs,
     autogradingResults,
@@ -141,10 +140,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     handleUpdateCurrentAssessmentId,
     handleResetWorkspace,
     handleRunAllTestcases,
-    handleEditorEval,
     handleAssessmentFetch,
-    handleEditorValueChange,
-    handleEditorUpdateBreakpoints,
     handleSave,
     handleCheckLastModifiedAt,
     handleUpdateHasUnsavedChanges,
@@ -161,17 +157,8 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
         dispatch(WorkspaceActions.resetWorkspace(workspaceLocation, options)),
       handleRunAllTestcases: () => dispatch(WorkspaceActions.runAllTestcases(workspaceLocation)),
-      handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
       handleAssessmentFetch: (assessmentId: number, assessmentPassword?: string) =>
         dispatch(SessionActions.fetchAssessment(assessmentId, assessmentPassword)),
-      handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) =>
-        dispatch(
-          WorkspaceActions.updateEditorValue(workspaceLocation, editorTabIndex, newEditorValue),
-        ),
-      handleEditorUpdateBreakpoints: (editorTabIndex: number, newBreakpoints: string[]) =>
-        dispatch(
-          WorkspaceActions.setEditorBreakpoint(workspaceLocation, editorTabIndex, newBreakpoints),
-        ),
       handleCheckLastModifiedAt: (id: number, lastModifiedAt: string, saveAnswer: Function) =>
         dispatch(SessionActions.checkAnswerLastModifiedAt(id, lastModifiedAt, saveAnswer)),
       handleSave: (id: number, answer: number | string | ContestEntry[]) =>
@@ -184,6 +171,9 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         dispatch(WorkspaceActions.disableTokenCounter(workspaceLocation)),
     };
   }, [dispatch]);
+
+  const editor = useEditorProps(workspaceLocation);
+  const { handleEditorEval, handleEditorValueChange, handleEditorUpdateBreakpoints } = editor;
 
   const code = useAppSelector(store => store.leaderboard.code);
   const initialRunCompleted = useAppSelector(store => store.leaderboard.initialRun);
@@ -832,19 +822,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     };
   };
 
-  const editorContainerHandlers = useMemo(() => {
-    return {
-      setActiveEditorTabIndex: (activeEditorTabIndex: number | null) =>
-        dispatch(
-          WorkspaceActions.updateActiveEditorTabIndex(workspaceLocation, activeEditorTabIndex),
-        ),
-      removeEditorTabByIndex: (editorTabIndex: number) =>
-        dispatch(WorkspaceActions.removeEditorTab(workspaceLocation, editorTabIndex)),
-      handlePromptAutocomplete: (row: number, col: number, callback: any) =>
-        dispatch(WorkspaceActions.promptAutocomplete(workspaceLocation, row, col, callback)),
-    };
-  }, [dispatch]);
-
   const workspaceHandlers = useMemo(() => {
     return {
       handleSideContentHeightChange: (heightChange: number) =>
@@ -944,20 +921,10 @@ It is safe to close this window.`}
   const editorContainerProps: NormalEditorContainerProps | undefined =
     question.type === QuestionTypes.programming || question.type === QuestionTypes.voting
       ? {
-          editorVariant: 'normal',
-          isFolderModeEnabled,
-          activeEditorTabIndex,
-          setActiveEditorTabIndex: editorContainerHandlers.setActiveEditorTabIndex,
-          removeEditorTabByIndex: editorContainerHandlers.removeEditorTabByIndex,
-          editorTabs: editorTabs.map(convertEditorTabStateToProps),
-          editorSessionId: '',
+          ...editor,
           programPrepend: programPrependValue,
-          sessionDetails: null,
           handleEditorEval: handleEval,
-          handleEditorValueChange: handleEditorValueChange,
           handleUpdateHasUnsavedChanges: handleUpdateHasUnsavedChanges,
-          handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
-          handlePromptAutocomplete: editorContainerHandlers.handlePromptAutocomplete,
           onChange: onChangeMethod,
           onCursorChange: onCursorChangeMethod,
           onSelectionChange: onSelectionChangeMethod,

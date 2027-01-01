@@ -13,7 +13,6 @@ import type {
 import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
 import ControlBarRunButton from 'src/commons/controlBar/ControlBarRunButton';
-import { convertEditorTabStateToProps } from 'src/commons/editor/editorTabs';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
@@ -31,6 +30,7 @@ import {
 } from 'src/commons/sideContent/SideContentTypes';
 import Markdown from 'src/commons/ui/Markdown';
 import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
+import { useEditorProps } from 'src/commons/workspace/useEditorProps';
 import { useQuestionNavigation } from 'src/commons/workspace/useQuestionNavigation';
 import { useVersionHistory } from 'src/commons/workspace/useVersionHistory';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
@@ -91,9 +91,7 @@ function GradingWorkspace(props: Props) {
   const llm_grading = useAppSelector(state => state.session.enableLlmGrading);
   const {
     autogradingResults,
-    isFolderModeEnabled,
     activeEditorTabIndex,
-    editorTabs,
     editorTestcases,
     currentSubmission: storedSubmissionId,
     currentQuestion: storedQuestionId,
@@ -102,11 +100,6 @@ function GradingWorkspace(props: Props) {
 
   const dispatch = useAppDispatch();
   const {
-    handleEditorEval,
-    handleSetActiveEditorTabIndex,
-    handleRemoveEditorTabByIndex,
-    handleEditorValueChange,
-    handleEditorUpdateBreakpoints,
     handleGradingFetch,
     handleResetWorkspace,
     handleSideContentHeightChange,
@@ -114,22 +107,8 @@ function GradingWorkspace(props: Props) {
     handleRunAllTestcases,
     handleUpdateCurrentSubmissionId,
     handleUpdateHasUnsavedChanges,
-    handlePromptAutocomplete,
   } = useMemo(() => {
     return {
-      handleEditorEval: () => dispatch(WorkspaceActions.evalEditor(workspaceLocation)),
-      handleSetActiveEditorTabIndex: (activeEditorTabIndex: number | null) =>
-        dispatch(
-          WorkspaceActions.updateActiveEditorTabIndex(workspaceLocation, activeEditorTabIndex),
-        ),
-      handleRemoveEditorTabByIndex: (editorTabIndex: number) =>
-        dispatch(WorkspaceActions.removeEditorTab(workspaceLocation, editorTabIndex)),
-      handleEditorValueChange: (editorTabIndex: number, newEditorValue: string) =>
-        dispatch(WorkspaceActions.updateEditorValue(workspaceLocation, 0, newEditorValue)),
-      handleEditorUpdateBreakpoints: (editorTabIndex: number, newBreakpoints: string[]) =>
-        dispatch(
-          WorkspaceActions.setEditorBreakpoint(workspaceLocation, editorTabIndex, newBreakpoints),
-        ),
       handleGradingFetch: (submissionId: number) =>
         dispatch(SessionActions.fetchGrading(submissionId)),
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
@@ -143,10 +122,11 @@ function GradingWorkspace(props: Props) {
         dispatch(WorkspaceActions.updateCurrentSubmissionId(submissionId, questionId)),
       handleUpdateHasUnsavedChanges: (unsavedChanges: boolean) =>
         dispatch(WorkspaceActions.updateHasUnsavedChanges(workspaceLocation, unsavedChanges)),
-      handlePromptAutocomplete: (row: number, col: number, callback: any) =>
-        dispatch(WorkspaceActions.promptAutocomplete(workspaceLocation, row, col, callback)),
     };
   }, [dispatch]);
+
+  const editor = useEditorProps(workspaceLocation);
+  const { handleEditorEval, handleEditorValueChange, handleEditorUpdateBreakpoints } = editor;
 
   /**
    * After mounting (either an older copy of the grading
@@ -440,19 +420,9 @@ function GradingWorkspace(props: Props) {
     editorContainerProps:
       question.type === QuestionTypes.programming || question.type === QuestionTypes.voting
         ? {
-            editorVariant: 'normal',
-            isFolderModeEnabled: isFolderModeEnabled,
-            activeEditorTabIndex: activeEditorTabIndex,
-            setActiveEditorTabIndex: handleSetActiveEditorTabIndex,
-            removeEditorTabByIndex: handleRemoveEditorTabByIndex,
-            editorTabs: editorTabs.map(convertEditorTabStateToProps),
-            editorSessionId: '',
+            ...editor,
             programPrepend: programPrependValue,
-            sessionDetails: null,
             handleEditorEval: handleEval,
-            handleEditorValueChange: handleEditorValueChange,
-            handleEditorUpdateBreakpoints: handleEditorUpdateBreakpoints,
-            handlePromptAutocomplete: handlePromptAutocomplete,
           }
         : undefined,
     handleSideContentHeightChange: handleSideContentHeightChange,
