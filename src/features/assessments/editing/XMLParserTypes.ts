@@ -1,4 +1,4 @@
-import type { Question } from '../assessment/AssessmentTypes';
+import type { Question } from 'src/commons/assessment/AssessmentTypes';
 
 export const EDITING_ID = -1;
 

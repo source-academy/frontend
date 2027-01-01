@@ -1,6 +1,10 @@
 import { Divider, Switch } from '@blueprintjs/core';
+import {
+  type Assessment,
+  emptyLibrary,
+  type Library,
+} from 'src/commons/assessment/AssessmentTypes';
 
-import { type Assessment, emptyLibrary, type Library } from '../assessment/AssessmentTypes';
 import DeploymentLanguageSelect from './DeploymentLanguageSelect';
 import { assignToPath, getValueFromPath } from './EditingWorkspaceSideContentHelper';
 

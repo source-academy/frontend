@@ -15,34 +15,34 @@ import { IconNames } from '@blueprintjs/icons';
 import { sortBy } from 'lodash-es';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLoaderData, useParams } from 'react-router';
+import SessionActions from 'src/commons/application/actions/SessionActions';
+import {
+  type AssessmentConfiguration,
+  type AssessmentOverview,
+  AssessmentStatuses,
+  type AssessmentWorkspaceParams,
+} from 'src/commons/assessment/AssessmentTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
+import ContentDisplay from 'src/commons/ui/ContentDisplay';
+import ControlButton from 'src/commons/ui/ControlButton';
+import Constants from 'src/commons/utils/Constants';
+import { beforeNow } from 'src/commons/utils/DateHelper';
+import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import { canSaveAssessment } from 'src/features/assessments/AssessmentUtils';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 import classes from 'src/styles/Assessment.module.scss';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 
-import SessionActions from '../application/actions/SessionActions';
 import AssessmentWorkspace, {
   type AssessmentWorkspaceProps,
-} from '../assessmentWorkspace/AssessmentWorkspace';
-import ContentDisplay from '../ui/ContentDisplay';
-import ControlButton from '../ui/ControlButton';
-import Constants from '../utils/Constants';
-import { beforeNow } from '../utils/DateHelper';
-import { convertParamToInt } from '../utils/ParamParseHelper';
+} from '../workspace/AssessmentWorkspace';
 import AssessmentNotFound from './AssessmentNotFound';
 import AssessmentOverviewCard from './assessmentOverviewCard/AssessmentOverviewCard';
-import {
-  type AssessmentConfiguration,
-  type AssessmentOverview,
-  AssessmentStatuses,
-  type AssessmentWorkspaceParams,
-} from './AssessmentTypes';
 
 function Assessment() {
   const params = useParams<AssessmentWorkspaceParams>();

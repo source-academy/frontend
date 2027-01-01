@@ -1,9 +1,13 @@
 import { Card, Elevation, H6 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
+import type {
+  Assessment,
+  IProgrammingQuestion,
+  Testcase,
+} from 'src/commons/assessment/AssessmentTypes';
+import { testcaseTemplate } from 'src/commons/assessment/AssessmentTypes';
+import ControlButton from 'src/commons/ui/ControlButton';
 
-import type { Assessment, IProgrammingQuestion, Testcase } from '../assessment/AssessmentTypes';
-import { testcaseTemplate } from '../assessment/AssessmentTypes';
-import ControlButton from '../ui/ControlButton';
 import { getValueFromPath } from './EditingWorkspaceSideContentHelper';
 import TextAreaContent from './EditingWorkspaceSideContentTextAreaContent';
 

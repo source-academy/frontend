@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
+import { mockAssessmentOverviews } from 'src/commons/mocks/AssessmentMocks';
+import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { expect, test } from 'vitest';
 
-import { mockAssessmentOverviews } from '../mocks/AssessmentMocks';
-import { renderAt } from '../utils/__fixtures__/renderAt';
 import AssessmentInteractButton from './AssessmentInteractButton';
 
 test('links to the first question of the assessment', () => {

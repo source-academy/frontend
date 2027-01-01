@@ -3,19 +3,19 @@ import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { useSession } from 'src/commons/hooks/useSession';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
+import { EditingOverviewCard } from 'src/features/assessments/editing/EditingOverviewCard';
+import EditingWorkspace, {
+  type EditingWorkspaceProps,
+} from 'src/features/assessments/editing/EditingWorkspace';
+import MissionCreator from 'src/features/assessments/editing/MissionCreator';
+import { retrieveLocalAssessmentOverview } from 'src/features/assessments/editing/XMLParserHelper';
 import academyClasses from 'src/pages/academy/Academy.module.scss';
 import classes from 'src/styles/Assessment.module.scss';
 
 import { AssessmentStatuses } from '../../../commons/assessment/AssessmentTypes';
-import { EditingOverviewCard } from '../../../commons/editingOverviewCard/EditingOverviewCard';
-import EditingWorkspace, {
-  type EditingWorkspaceProps,
-} from '../../../commons/editingWorkspace/EditingWorkspace';
-import MissionCreator from '../../../commons/missionCreator/MissionCreator';
 import ContentDisplay from '../../../commons/ui/ContentDisplay';
 import Constants from '../../../commons/utils/Constants';
 import { convertParamToInt } from '../../../commons/utils/ParamParseHelper';
-import { retrieveLocalAssessmentOverview } from '../../../commons/XMLParser/XMLParserHelper';
 
 function MissionControl() {
   const { assessmentConfigurations } = useSession();

@@ -1,23 +1,23 @@
 import { FileInput } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useCallback, useEffect, useState } from 'react';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { parseString } from 'xml2js';
-
-import SessionActions from '../application/actions/SessionActions';
+import SessionActions from 'src/commons/application/actions/SessionActions';
 import {
   type Assessment,
   type AssessmentOverview,
   assessmentTemplate,
   overviewTemplate,
-} from '../assessment/AssessmentTypes';
-import ControlButton from '../ui/ControlButton';
+} from 'src/commons/assessment/AssessmentTypes';
+import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import ControlButton from 'src/commons/ui/ControlButton';
+import { parseString } from 'xml2js';
+
 import {
   makeEntireAssessment,
   retrieveLocalAssessment,
   storeLocalAssessment,
   storeLocalAssessmentOverview,
-} from '../XMLParser/XMLParserHelper';
+} from './XMLParserHelper';
 
 type Props = {
   updateEditingOverview: (overview: AssessmentOverview) => void;

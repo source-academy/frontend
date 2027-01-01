@@ -20,17 +20,17 @@ import classNames from 'classnames';
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 import Textarea from 'react-textarea-autosize';
+import defaultCoverImage from 'src/assets/default_cover_image.jpg';
+import type { AssessmentOverview, AssessmentType } from 'src/commons/assessment/AssessmentTypes';
+import ControlButton from 'src/commons/ui/ControlButton';
+import Markdown from 'src/commons/ui/Markdown';
+import Constants from 'src/commons/utils/Constants';
+import { getPrettyDate } from 'src/commons/utils/DateHelper';
 import classes from 'src/styles/Assessment.module.scss';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 import textareaClasses from 'src/styles/EditingTextarea.module.scss';
 
-import defaultCoverImage from '../../assets/default_cover_image.jpg';
-import type { AssessmentOverview, AssessmentType } from '../assessment/AssessmentTypes';
-import ControlButton from '../ui/ControlButton';
-import Markdown from '../ui/Markdown';
-import Constants from '../utils/Constants';
-import { getPrettyDate } from '../utils/DateHelper';
-import { exportXml, storeLocalAssessmentOverview } from '../XMLParser/XMLParserHelper';
+import { exportXml, storeLocalAssessmentOverview } from './XMLParserHelper';
 
 type Props = {
   updateEditingOverview: (overview: AssessmentOverview) => void;

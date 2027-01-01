@@ -1,8 +1,7 @@
 import { Divider, HTMLTable, Text } from '@blueprintjs/core';
+import Markdown from 'src/commons/ui/Markdown';
+import { getPrettyDate } from 'src/commons/utils/DateHelper';
 import classes from 'src/styles/GradingResult.module.scss';
-
-import Markdown from '../ui/Markdown';
-import { getPrettyDate } from '../utils/DateHelper';
 
 type Props = {
   graderName: string;

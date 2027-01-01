@@ -1,6 +1,10 @@
+import {
+  type Assessment,
+  emptyLibrary,
+  type Library,
+} from 'src/commons/assessment/AssessmentTypes';
 import { describe, expect, test } from 'vitest';
 
-import { type Assessment, emptyLibrary, type Library } from '../assessment/AssessmentTypes';
 import { assessmentToXml } from './XMLParserHelper';
 
 const overview = { type: 'Missions', title: 'm', shortSummary: '' } as any;

@@ -1,5 +1,3 @@
-import { Builder } from 'xml2js';
-
 import type {
   Assessment,
   AssessmentOverview,
@@ -11,8 +9,14 @@ import type {
   MCQChoice,
   Question,
   Testcase,
-} from '../assessment/AssessmentTypes';
-import { AssessmentStatuses, emptyLibrary, TestcaseTypes } from '../assessment/AssessmentTypes';
+} from 'src/commons/assessment/AssessmentTypes';
+import {
+  AssessmentStatuses,
+  emptyLibrary,
+  TestcaseTypes,
+} from 'src/commons/assessment/AssessmentTypes';
+import { Builder } from 'xml2js';
+
 import type {
   XmlParseStrCProblem,
   XmlParseStrDeployment,

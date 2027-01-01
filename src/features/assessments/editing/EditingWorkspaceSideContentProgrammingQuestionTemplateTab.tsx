@@ -1,4 +1,4 @@
-import '../editor/ace/loadAceModules';
+import 'src/commons/editor/ace/loadAceModules';
 
 import { Button, Card, Classes, Divider, type IconName, MenuItem } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
@@ -6,11 +6,11 @@ import type { ItemRenderer } from '@blueprintjs/select';
 import { Select } from '@blueprintjs/select';
 import { useState } from 'react';
 import AceEditor from 'react-ace';
+import type { Assessment } from 'src/commons/assessment/AssessmentTypes';
+import ControlButton from 'src/commons/ui/ControlButton';
+import type { WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
 import editorClasses from 'src/styles/Editor.module.scss';
 
-import type { Assessment } from '../assessment/AssessmentTypes';
-import ControlButton from '../ui/ControlButton';
-import type { WorkspaceState } from '../workspace/WorkspaceTypes';
 import { assignToPath, getValueFromPath } from './EditingWorkspaceSideContentHelper';
 
 type Props = {
