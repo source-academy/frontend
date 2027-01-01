@@ -3,7 +3,9 @@ import {
   dispatch,
   resetBackend,
   sent,
+  sentRequests,
   store,
+  warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import {
   type ChangeCase,
@@ -12,7 +14,9 @@ import {
   testFetches,
 } from 'src/commons/sagas/__fixtures__/requestCases';
 import { actions } from 'src/commons/utils/ActionsHelper';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { EventType, GoalType } from './AchievementTypes';
 
 vi.mock('src/commons/utils/Constants', async importOriginal => {
   const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
@@ -127,4 +131,73 @@ test('setting the progress of a student fetches their goals again', async () => 
     'POST courses/1/admin/users/2/goals/g/progress',
     'GET courses/1/admin/users/2/goals',
   ]);
+});
+
+test.each([
+  ['the achievements', actions.getAchievements(), 'GET courses/1/achievements'],
+  ['the goals of the user', actions.getOwnGoals(), 'GET courses/1/self/goals'],
+  ['the goals of a student', actions.getGoals(2), 'GET courses/1/admin/users/2/goals'],
+])('%s stay as they were when the backend fails', async (_, action, request) => {
+  const before = state().achievement;
+  answer(request, { status: 500 });
+  await dispatch(action);
+  expect(sent()).toEqual([request]);
+  expect(state().achievement).toEqual(before);
+  expect(warnings()).toHaveLength(1);
+});
+
+test('refused progress of a student is reported, and their goals are not fetched', async () => {
+  answer('POST courses/1/admin/users/2/goals/g/progress', { status: 400 });
+  await dispatch(actions.updateGoalProgress(2, progress));
+  expect(sent()).toEqual(['POST courses/1/admin/users/2/goals/g/progress']);
+  expect(warnings()).toHaveLength(1);
+});
+
+const eventGoal = (uuid: string) => ({
+  uuid,
+  text: uuid,
+  meta: { type: GoalType.EVENT, eventNames: [EventType.RUN_CODE], targetCount: 2 },
+  count: 0,
+  targetCount: 2,
+});
+const ran = actions.handleEvent([[EventType.RUN_CODE], [EventType.ERROR]]);
+const fetches = ['GET courses/1/achievements', 'GET courses/1/self/goals'];
+const counted = (uuid: string) => ({
+  request: `POST courses/1/self/goals/${uuid}/progress`,
+  token: 'access',
+  // The whole goal goes as its progress
+  body: { progress: { ...eventGoal(uuid), achievementUuids: [], count: 1, completed: false } },
+});
+
+describe('events', () => {
+  beforeEach(() => {
+    answer('GET courses/1/achievements', { json: [] });
+    answer('GET courses/1/self/goals', { json: [eventGoal('g'), eventGoal('h')] });
+  });
+
+  test('are counted towards the goals that wait for them', async () => {
+    await dispatch(ran);
+    expect(sent().slice(0, 2)).toEqual(fetches);
+    expect(sentRequests().slice(2)).toEqual([counted('g'), counted('h')]);
+    expect(warnings()).toEqual([]);
+  });
+
+  test('are still counted when the achievements cannot be fetched', async () => {
+    answer('GET courses/1/achievements', { status: 500 });
+    await dispatch(ran);
+    expect(sentRequests().slice(2)).toEqual([counted('g'), counted('h')]);
+  });
+
+  test('are dropped when the goals cannot be fetched', async () => {
+    answer('GET courses/1/self/goals', { status: 500 });
+    await dispatch(ran);
+    expect(sent()).toEqual(fetches);
+  });
+
+  test('stop being sent when the backend refuses one', async () => {
+    answer('POST courses/1/self/goals/g/progress', { status: 400 });
+    await dispatch(ran);
+    expect(sentRequests().slice(2)).toEqual([counted('g')]);
+    expect(warnings()).toHaveLength(1);
+  });
 });
