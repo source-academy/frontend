@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTokens } from 'src/commons/hooks/useTokens';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
 import {
   showSuccessMessage,
@@ -7,7 +6,6 @@ import {
 } from 'src/commons/utils/notifications/NotificationsHelper';
 import { queries } from 'src/queryKeys';
 
-import type { Tokens } from '../../../commons/application/types/SessionTypes';
 import {
   publishSubmissionGrading,
   reautogradeSubmission,
@@ -44,14 +42,13 @@ function notifyReautogradeResponse(resp: Response | null) {
 }
 
 function useSubmissionMutation(
-  send: (submissionId: number, tokens: Tokens) => Promise<Response | null>,
+  send: (submissionId: number) => Promise<Response | null>,
   notify: (resp: Response | null) => void,
 ) {
   const queryClient = useQueryClient();
-  const tokens = useTokens();
 
   return useMutation({
-    mutationFn: (submissionId: number) => send(submissionId, tokens),
+    mutationFn: send,
     onSuccess: async resp => {
       notify(resp);
       if (resp?.ok) {

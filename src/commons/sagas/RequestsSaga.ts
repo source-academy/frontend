@@ -1,14 +1,11 @@
 import { call } from 'redux-saga/effects';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
-import { backendParamsToProgressStatus } from 'src/features/grading/GradingUtils';
 import type { OptionType } from 'src/features/teamFormation/TeamFormationForm';
 
 import type { UsernameRoleGroup } from '../../features/adminPanel/subcomponents/AddUserPanel';
 import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
 import type {
   GradingAnswer,
-  GradingOverview,
-  GradingOverviews,
   GradingQuery,
   GradingQuestion,
 } from '../../features/grading/GradingTypes';
@@ -394,47 +391,6 @@ export const postAssessment = async (id: number, tokens: Tokens): Promise<Respon
 };
 
 /*
- * GET /courses/{courseId}/admin/grading
- */
-export const getGradingOverviews = async (
-  tokens: Tokens,
-  group: boolean,
-  graded: Record<string, any> | undefined,
-  pageParams: Record<string, any>,
-  filterParams: Record<string, any>,
-  sortedBy: Record<string, any>,
-): Promise<GradingOverviews | null> => {
-  // gradedQuery placed behind filterQuery to override progress filter if any
-  const params = new URLSearchParams({ ...pageParams, ...filterParams, ...graded, ...sortedBy });
-  params.append('group', `${group}`);
-
-  const resp = await request(`${courseId()}/admin/grading?${params.toString()}`, 'GET', {
-    ...tokens,
-  });
-  if (!resp) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const gradingOverviews = await resp.json();
-
-  return respToGradingOverviews(gradingOverviews);
-};
-
-/*
- * GET /courses/{courseId}/admin/grading/all_submissions
- */
-export const getAllGradingOverviews = async (tokens: Tokens): Promise<GradingOverviews | null> => {
-  const resp = await request(`${courseId()}/admin/grading/all_submissions`, 'GET', {
-    ...tokens,
-  });
-  if (!resp) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const gradingOverviews = await resp.json();
-
-  return respToGradingOverviews(gradingOverviews);
-};
-
-/*
  * GET /courses/{courseId}/admin/teams
  */
 export const getTeamFormationOverviews = async (
@@ -719,21 +675,6 @@ export const postGrading = async (
 };
 
 /**
- * POST /courses/{courseId}/admin/grading/{submissionId}/autograde
- */
-export const postReautogradeSubmission = async (
-  submissionId: number,
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/grading/${submissionId}/autograde`, 'POST', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
  * POST /courses/{courseId}/admin/grading/{submissionId}/{questionId}/autograde
  */
 export const postReautogradeAnswer = async (
@@ -754,36 +695,6 @@ export const postReautogradeAnswer = async (
 };
 
 /**
- * POST /courses/{courseId}/admin/grading/{submissionId}/unsubmit
- */
-export const postUnsubmit = async (
-  submissionId: number,
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/grading/${submissionId}/unsubmit`, 'POST', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * POST /courses/{courseId}/admin/grading/{submissionId}/publish_grades
- */
-export const publishGrading = async (
-  submissionId: number,
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/grading/${submissionId}/publish_grades`, 'POST', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
  * POST /courses/{course_id}/admin/grading/{assessmentid}/publish_all_grades
  */
 export const publishGradingAll = async (id: number, tokens: Tokens): Promise<Response | null> => {
@@ -791,25 +702,6 @@ export const publishGradingAll = async (id: number, tokens: Tokens): Promise<Res
     ...tokens,
     noHeaderAccept: true,
   });
-
-  return resp;
-};
-
-/**
- * POST /courses/{courseId}/admin/grading/{submissionId}/unpublish_grades
- */
-export const unpublishGrading = async (
-  submissionId: number,
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const resp = await request(
-    `${courseId()}/admin/grading/${submissionId}/unpublish_grades`,
-    'POST',
-    {
-      ...tokens,
-      noHeaderAccept: true,
-    },
-  );
 
   return resp;
 };
@@ -1108,50 +1000,6 @@ export function* handleResponseError(resp: Response | null): any {
 
   yield call(showWarningMessage, respText);
 }
-
-const respToGradingOverviews = (gradingOverviews: any): GradingOverviews => {
-  return {
-    count: gradingOverviews.count,
-    data: gradingOverviews.data.map((overview: any) => {
-      const gradingOverview: GradingOverview = {
-        assessmentId: overview.assessment.id,
-        assessmentNumber: overview.assessment.assessmentNumber,
-        assessmentName: overview.assessment.title,
-        assessmentType: overview.assessment.type,
-        studentId: overview.student ? overview.student.id : -1,
-        studentName: overview.student ? overview.student.name : undefined,
-        studentNames: overview.team
-          ? overview.team.team_members.map((member: { name: any }) => member.name)
-          : undefined,
-        studentUsername: overview.student ? overview.student.username : undefined,
-        studentUsernames: overview.team
-          ? overview.team.team_members.map((member: { username: any }) => member.username)
-          : undefined,
-        submissionId: overview.id,
-        submissionStatus: overview.status,
-        groupName: overview.student ? overview.student.groupName : '-',
-        groupLeaderId: overview.student ? overview.student.groupLeaderId : undefined,
-        isGradingPublished: overview.isGradingPublished,
-        progress: backendParamsToProgressStatus(
-          overview.assessment.isManuallyGraded,
-          overview.isGradingPublished,
-          overview.status,
-          overview.gradedCount,
-          overview.assessment.questionCount,
-        ),
-        questionCount: overview.assessment.questionCount,
-        gradedCount: overview.gradedCount,
-        // XP
-        initialXp: overview.xp,
-        xpAdjustment: overview.xpAdjustment,
-        currentXp: overview.xp + overview.xpAdjustment,
-        maxXp: overview.assessment.maxXp,
-        xpBonus: overview.xpBonus,
-      };
-      return gradingOverview;
-    }),
-  };
-};
 
 const courseId: () => string = () => {
   const id = store.getState().session.courseId;
