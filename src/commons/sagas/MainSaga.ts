@@ -5,6 +5,7 @@ import GroundControlSaga from 'src/features/groundControl/GroundControlSaga';
 import LeaderboardSaga from 'src/features/leaderboard/LeaderboardSaga';
 import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
+import TeamFormationSaga from 'src/features/teamFormation/TeamFormationSaga';
 
 import AchievementSaga from '../../features/achievement/AchievementSaga';
 import { mockBackendSaga } from '../mocks/BackendMocks';
@@ -23,8 +24,11 @@ import { watchAutoSave, watchSavingStatus } from './WorkspaceSaga/helpers/versio
 export default function* MainSaga(): SagaIterator {
   yield all([
     fork(Constants.useBackend ? BackendSaga : mockBackendSaga),
-    // Without a backend, the mock saga handles the grading actions, and ground control does nothing
-    ...(Constants.useBackend ? [fork(GradingSaga), fork(GroundControlSaga)] : []),
+    // Without a backend, the mock saga handles the grading and team actions, and ground control does
+    // nothing
+    ...(Constants.useBackend
+      ? [fork(GradingSaga), fork(GroundControlSaga), fork(TeamFormationSaga)]
+      : []),
     fork(WorkspaceSaga),
     fork(LoginSaga),
     fork(PlaygroundSaga),

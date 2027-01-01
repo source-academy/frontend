@@ -2,8 +2,6 @@ import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist
 import type { SagaIterator } from 'redux-saga';
 import { all, call, fork, put, select, take } from 'redux-saga/effects';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
-import { permissionsFor } from 'src/commons/permissions/permissions';
-import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import AcademyActions from 'src/features/academy/AcademyActions';
 import type { UsernameRoleGroup } from 'src/features/adminPanel/subcomponents/AddUserPanel';
@@ -12,7 +10,6 @@ import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryAc
 import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
 
 import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
-import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
 import SessionActions from '../application/actions/SessionActions';
 import { type OverallState, Role } from '../application/ApplicationTypes';
 import type { RouterState } from '../application/types/CommonsTypes';
@@ -40,7 +37,6 @@ import WorkspaceActions from '../workspace/WorkspaceActions';
 import type { WorkspaceLocation } from '../workspace/WorkspaceTypes';
 import {
   checkAnswerLastModifiedAt,
-  deleteTeam,
   getAssessment,
   getAssessmentConfigs,
   getAssessmentOverviews,
@@ -48,9 +44,6 @@ import {
   getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
   getNotifications,
-  getStudents,
-  getTeamFormationOverview,
-  getTeamFormationOverviews,
   getTotalXp,
   getUser,
   getUserCourseRegistrations,
@@ -60,21 +53,18 @@ import {
   postAssessment,
   postAuth,
   postCreateCourse,
-  postTeams,
-  postUploadTeams,
   putAssessmentConfigs,
   putCourseConfig,
   putCourseResearchAgreement,
   putLatestViewedCourse,
   putNewUsers,
-  putTeams,
   putUserRole,
   removeAssessmentConfig,
   removeUserCourseRegistration,
 } from './RequestsSaga';
 import { safeTakeEvery as takeEvery } from './SafeEffects';
 
-function selectTokens() {
+export function selectTokens() {
   return select((state: OverallState) => ({
     accessToken: state.session.accessToken,
     refreshToken: state.session.refreshToken,
@@ -343,125 +333,6 @@ const newBackendSagaOne = combineSagaHandlers({
     });
 
     return yield put(actions.updateAssessmentOverviews(newOverviews));
-  },
-  [SessionActions.fetchTeamFormationOverview.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { assessmentId } = action.payload;
-
-    const teamFormationOverview: TeamFormationOverview | null = yield call(
-      getTeamFormationOverview,
-      assessmentId,
-      tokens,
-    );
-    if (teamFormationOverview) {
-      yield put(actions.updateTeamFormationOverview(teamFormationOverview));
-    }
-  },
-  [SessionActions.fetchTeamFormationOverviews.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const role: Role = yield select((state: OverallState) => state.session.role!);
-    if (!permissionsFor(role).canManageTeams) {
-      return;
-    }
-
-    const teamFormationOverviews: TeamFormationOverview[] | null = yield call(
-      getTeamFormationOverviews,
-      tokens,
-    );
-    if (teamFormationOverviews) {
-      yield put(actions.updateTeamFormationOverviews(teamFormationOverviews));
-    }
-  },
-  [SessionActions.fetchStudents.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-    const role: Role = yield select((state: OverallState) => state.session.role!);
-    if (!permissionsFor(role).canManageTeams) {
-      return;
-    }
-    const students: User[] | null = yield call(getStudents, tokens);
-    if (students) {
-      yield put(actions.updateStudents(students));
-    }
-  },
-  [SessionActions.createTeam.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { assessment, teams } = action.payload;
-
-    const resp: Response | null = yield call(postTeams, assessment.id, teams, tokens);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-    const teamFormationOverviews: TeamFormationOverview[] | null = yield call(
-      getTeamFormationOverviews,
-      tokens,
-    );
-    if (teamFormationOverviews) {
-      yield put(actions.updateTeamFormationOverviews(teamFormationOverviews));
-    }
-    yield call(showSuccessMessage, 'Team created successfully', BRIEF_NOTIFICATION_TIMEOUT_MS);
-    if (resp && resp.status === HTTP_STATUS.CONFLICT) {
-      return yield call(showWarningMessage, resp.statusText);
-    }
-  },
-  [SessionActions.bulkUploadTeam.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { assessment, file, students } = action.payload;
-
-    const resp: Response | null = yield call(
-      postUploadTeams,
-      assessment.id,
-      file,
-      students,
-      tokens,
-    );
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-    const teamFormationOverviews: TeamFormationOverview[] | null = yield call(
-      getTeamFormationOverviews,
-      tokens,
-    );
-
-    yield call(showSuccessMessage, 'Team created successfully', BRIEF_NOTIFICATION_TIMEOUT_MS);
-    if (teamFormationOverviews) {
-      yield put(actions.updateTeamFormationOverviews(teamFormationOverviews));
-    }
-  },
-  [SessionActions.updateTeam.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { teamId, assessment, teams } = action.payload;
-    const resp: Response | null = yield call(putTeams, assessment.id, teamId, teams, tokens);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-    const teamFormationOverviews: TeamFormationOverview[] | null = yield call(
-      getTeamFormationOverviews,
-      tokens,
-    );
-
-    yield call(showSuccessMessage, 'Team updated successfully', BRIEF_NOTIFICATION_TIMEOUT_MS);
-    if (teamFormationOverviews) {
-      yield put(actions.updateTeamFormationOverviews(teamFormationOverviews));
-    }
-  },
-  [SessionActions.deleteTeam.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { teamId } = action.payload;
-
-    const resp: Response | null = yield call(deleteTeam, teamId, tokens);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-    const teamFormationOverviews: TeamFormationOverview[] | null = yield call(
-      getTeamFormationOverviews,
-      tokens,
-    );
-
-    yield call(showSuccessMessage, 'Team deleted successfully', BRIEF_NOTIFICATION_TIMEOUT_MS);
-    if (teamFormationOverviews) {
-      yield put(actions.updateTeamFormationOverviews(teamFormationOverviews));
-    }
   },
 });
 
