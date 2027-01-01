@@ -2,10 +2,11 @@ import { ConductorConnectionError } from '@sourceacademy/conductor/common';
 import { RunnerStatus } from '@sourceacademy/conductor/types';
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
-import { call, cancel, delay, fork, put } from 'redux-saga/effects';
+import { call, cancel, delay, fork, getContext, put } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
 import type { Matcher } from 'redux-saga-test-plan/matchers';
 import * as matchers from 'redux-saga-test-plan/matchers';
+import type { StaticProvider } from 'redux-saga-test-plan/providers';
 import { throwError } from 'redux-saga-test-plan/providers';
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -971,6 +972,11 @@ describe('Conductor errors subtract the prepend line shift (source-academy/front
   });
 });
 
+/** Stands in for the store of program output, with `entries` as what is in it. */
+function outputOf(...entries: object[]): StaticProvider {
+  return [getContext('outputs'), { get: () => entries }];
+}
+
 describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
   const workspaceLocation: WorkspaceLocation = 'grading';
   const programPrependValue = 'COUNTER = 0';
@@ -995,12 +1001,8 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       programPrependValue,
       programPostpendValue,
     )
-      .withState(
-        gradedState({
-          output: [],
-        }),
-      )
-      .provide([[matchers.call.fn(evalCodeConductorSaga), undefined]])
+      .withState(gradedState({}))
+      .provide([outputOf(), [matchers.call.fn(evalCodeConductorSaga), undefined]])
       .call.like({
         fn: evalCodeConductorSaga,
         args: [
@@ -1035,12 +1037,8 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       programPrependValue,
       programPostpendValue,
     )
-      .withState(
-        gradedState({
-          output: [],
-        }),
-      )
-      .provide([[matchers.call.fn(evalCodeConductorSaga), undefined]])
+      .withState(gradedState({}))
+      .provide([outputOf(), [matchers.call.fn(evalCodeConductorSaga), undefined]])
       .call.like({
         fn: evalCodeConductorSaga,
         args: [
@@ -1067,7 +1065,6 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
     };
     const named = { chapter: 1, language: 'ocaml', evaluator: 'ocamlJsOfOCaml' };
     const base = generateDefaultState(workspaceLocation, {
-      output: [],
       currentSubmission: 9,
       currentQuestion: 0,
     });
@@ -1095,7 +1092,7 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       '',
     )
       .withState(state)
-      .provide([[matchers.call.fn(evalCodeConductorSaga), undefined]])
+      .provide([outputOf(), [matchers.call.fn(evalCodeConductorSaga), undefined]])
       .call.like({
         fn: evalCodeConductorSaga,
         args: [{ '/testcase.ml': ['let f () = true', ';; f ()'].join('\n') }],
@@ -1121,10 +1118,10 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
           // Simulate a completed Conductor run whose last printed line was "True" -
           // note there is no distinct 'result' value, matching Python's script-level
           // semantics of not producing a REPL-style last-expression value.
-          output: [{ type: 'result', consoleLogs: ['True'] } as any],
         }),
       )
       .provide([
+        outputOf({ type: 'result', consoleLogs: ['True'] } as any),
         [matchers.call.fn(evalCodeConductorSaga), undefined],
         {
           put(effect, next) {
@@ -1165,10 +1162,10 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
           // stdout and result messages travel on separate Conductor channels with no
           // guaranteed relative ordering, and output is never cleared between runs -
           // so the printed text can end up on an earlier entry than the trailing one.
-          output: [{ type: 'result', consoleLogs: ['True'] }, { type: 'result' }] as any,
         }),
       )
       .provide([
+        outputOf({ type: 'result', consoleLogs: ['True'] }, { type: 'result' }),
         [matchers.call.fn(evalCodeConductorSaga), undefined],
         {
           put(effect, next) {
@@ -1207,8 +1204,8 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       programPrependValue,
       programPostpendValue,
     )
-      .withState(gradedState({ output: [] }))
-      .provide([[matchers.call.fn(evalCodeConductorSaga), connectionFailure]])
+      .withState(gradedState({}))
+      .provide([outputOf(), [matchers.call.fn(evalCodeConductorSaga), connectionFailure]])
       .put.like({
         action: {
           type: InterpreterActions.evalTestcaseFailure.type,
@@ -1241,12 +1238,11 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       programPrependValue,
       programPostpendValue,
     )
-      .withState(
-        gradedState({
-          output: [{ type: 'errors', errors } as any],
-        }),
-      )
-      .provide([[matchers.call.fn(evalCodeConductorSaga), undefined]])
+      .withState(gradedState({}))
+      .provide([
+        outputOf({ type: 'errors', errors } as any),
+        [matchers.call.fn(evalCodeConductorSaga), undefined],
+      ])
       .put.like({
         action: {
           type: InterpreterActions.evalTestcaseFailure.type,
@@ -1281,12 +1277,9 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       twoLinePrepend,
       programPostpendValue,
     )
-      .withState(
-        gradedState({
-          output: [{ type: 'errors', errors } as any],
-        }),
-      )
+      .withState(gradedState({}))
       .provide([
+        outputOf({ type: 'errors', errors } as any),
         [matchers.call.fn(evalCodeConductorSaga), undefined],
         {
           put(effect, next) {
@@ -1329,12 +1322,9 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       programPrependValue,
       programPostpendValue,
     )
-      .withState(
-        gradedState({
-          output: [{ type: 'errors', errors } as any],
-        }),
-      )
+      .withState(gradedState({}))
       .provide([
+        outputOf({ type: 'errors', errors } as any),
         [matchers.call.fn(evalCodeConductorSaga), undefined],
         {
           put(effect, next) {
@@ -1507,7 +1497,7 @@ describe('runTestCaseConductor for Python §4 Typed', () => {
     const workspaceLocation: WorkspaceLocation = 'grading';
     const state: OverallState = withGraderQuestion(
       {
-        ...generateDefaultState(workspaceLocation, { output: [] }),
+        ...generateDefaultState(workspaceLocation, {}),
         languageDirectory: {
           ...defaultState.languageDirectory,
           selectedLanguageId: 'python4Typed',
@@ -1531,6 +1521,7 @@ describe('runTestCaseConductor for Python §4 Typed', () => {
     )
       .withState(state)
       .provide([
+        outputOf(),
         {
           call(effect, next) {
             // the evaluation fails, as a type error does

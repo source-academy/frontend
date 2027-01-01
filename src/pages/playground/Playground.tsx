@@ -70,6 +70,7 @@ import type {
   Input,
   SelectionRange,
 } from '../../features/eventLogging/EventLoggingTypes';
+import { useOutput } from '../../features/execution/useOutput';
 import { hashNamesLanguage, languageOfSnippetAt } from '../../features/sicp/snippetLanguage';
 import { snippetShareHash } from '../../features/sicp/snippetShareHash';
 import { handleHash } from './playgroundHash';
@@ -126,13 +127,13 @@ function Playground(props: PlaygroundProps) {
     editorSessionId,
     sessionDetails,
     isRunning,
-    output,
     replValue,
     replHistory,
     sharedbConnected,
     isFolderModeEnabled,
     activeEditorTabIndex,
   } = useAppSelector(state => state.workspaces[workspaceLocation]);
+  const output = useOutput(workspaceLocation);
   // The selected language's 1-based position in the language directory (0 if none).
   const languagePosition = useAppSelector(state => {
     const { languages, selectedLanguageId } = state.languageDirectory;

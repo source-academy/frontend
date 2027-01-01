@@ -35,6 +35,7 @@ import type {
   SelectionRange,
 } from '../../features/eventLogging/EventLoggingTypes';
 import { KeyboardCommand } from '../../features/eventLogging/EventLoggingTypes';
+import { useOutput } from '../../features/execution/useOutput';
 import SessionActions from '../application/actions/SessionActions';
 import type {
   AssessmentConfiguration,
@@ -136,7 +137,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     editorTestcases,
     hasUnsavedChanges,
     isRunning,
-    output,
     replValue,
     replHistory,
     currentAssessment: storedAssessmentId,
@@ -145,6 +145,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     saveStatus,
     programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
+  const output = useOutput(workspaceLocation);
 
   const dispatch = useAppDispatch();
   const {

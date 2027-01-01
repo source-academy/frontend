@@ -18,6 +18,7 @@ import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
+import { useOutput } from '../../features/execution/useOutput';
 import SessionActions from '../application/actions/SessionActions';
 import type {
   Assessment,
@@ -88,13 +89,13 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     activeEditorTabIndex,
     editorTabs,
     isRunning,
-    output,
     replValue,
     replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
     programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
+  const output = useOutput(workspaceLocation);
 
   const { selectedTab } = useSideContent(workspaceLocation);
 

@@ -1,9 +1,10 @@
 import type { ConductorConnectionError } from '@sourceacademy/conductor/common';
-import { call, put, select, type StrictEffect } from 'redux-saga/effects';
+import { call, getContext, put, select, type StrictEffect } from 'redux-saga/effects';
 
 import { describeConnectionFailure } from '../../../../features/conductor/connectionFailure';
 import LanguageDirectoryActions from '../../../../features/directory/LanguageDirectoryActions';
 import { selectTestCaseLanguage } from '../../../../features/directory/testCaseLanguage';
+import type { OutputStore } from '../../../../features/execution/outputStore';
 import type { OverallState } from '../../../application/ApplicationTypes';
 import type { TestcaseType } from '../../../assessment/AssessmentTypes';
 import { TestcaseTypes } from '../../../assessment/AssessmentTypes';
@@ -167,9 +168,10 @@ export function* runTestCaseConductor(
     }
   }
 
-  const output: Array<{ type: string; consoleLogs?: string[]; errors?: any }> = yield select(
-    (state: OverallState) => state.workspaces[workspaceLocation].output,
-  );
+  const outputs: OutputStore = yield getContext('outputs');
+  const output: Array<{ type: string; consoleLogs?: string[]; errors?: any }> = [
+    ...outputs.get(workspaceLocation),
+  ];
   const lastOutput = output[output.length - 1];
 
   let passed: boolean;
