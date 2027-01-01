@@ -1,3 +1,4 @@
+import { Classes } from '@blueprintjs/core';
 import { act, fireEvent, screen } from '@testing-library/react';
 import {
   answer,
@@ -88,6 +89,10 @@ describe.each([
 
     expect(warnings()).toHaveLength(1);
     expect(screen.getByLabelText('Name')).toHaveValue('Second');
+    // A closing dialog stays in the document until it has animated out
+    expect(screen.getByRole('dialog').closest(`.${Classes.OVERLAY}`)).toHaveClass(
+      Classes.OVERLAY_OPEN,
+    );
     expect(sent()).toEqual(['GET devices', request]);
   });
 
