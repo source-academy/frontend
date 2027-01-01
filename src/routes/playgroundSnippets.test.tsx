@@ -29,6 +29,9 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
+/** The first lines are what the textbook prepends to the program that it shows. */
+const prepended = 'one\ntwo\nthree\nsecond program';
+
 const hashOf = (code: string) => `prgrm=${compressToEncodedURIComponent(code)}`;
 
 /** Renders what `content` gives on the page at `path`. */
@@ -111,8 +114,8 @@ const textbookSection = () =>
           id="2"
           body="second shown"
           output=""
-          initialEditorValueHash={hashOf('before\nsecond program')}
-          prependLength={1}
+          initialEditorValueHash={hashOf(prepended)}
+          prependLength={3}
         />
       </CodeSnippetProvider>
     );
@@ -206,7 +209,7 @@ describe('the editor of a snippet of the textbook', () => {
 
     await app.click('second shown');
 
-    await vi.waitFor(() => expect(app.code()).toBe('before\nsecond program'));
+    await vi.waitFor(() => expect(app.code()).toBe(prepended));
     expect(app.repl()).toEqual([]);
     expect(app.text('first shown')).toBeTruthy();
     expect(document.body.querySelectorAll('[data-testid="Editor"]')).toHaveLength(1);
@@ -216,11 +219,16 @@ describe('the editor of a snippet of the textbook', () => {
     const app = await textbookSection();
 
     await app.click('second shown');
-    await vi.waitFor(() => expect(app.code()).toBe('before\nsecond program'));
+    await vi.waitFor(() => expect(app.code()).toBe(prepended));
     // Nothing is drawn here, so the editor does not say by itself that it has been.
     act(() => void app.editor().renderer._emit('afterRender'));
 
-    expect(app.editor().getSession().getAllFolds()).toHaveLength(1);
+    const folded = app
+      .editor()
+      .getSession()
+      .getAllFolds()
+      .map((fold: any) => [fold.range.start.row, fold.range.end.row]);
+    expect(folded).toEqual([[1, 3]]);
   });
 });
 
