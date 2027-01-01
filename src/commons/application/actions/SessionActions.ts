@@ -1,5 +1,5 @@
 import { createActions } from 'src/commons/redux/utils';
-import type { OptionType } from 'src/pages/academy/teamFormation/subcomponents/TeamFormationForm';
+import type { OptionType } from 'src/features/teamFormation/TeamFormationForm';
 
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import type { TeamFormationOverview } from '../../../features/teamFormation/TeamFormationTypes';

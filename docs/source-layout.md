@@ -1,6 +1,6 @@
 # Source layout
 
-Where code goes. Parts of the tree do not follow this yet; [the table below](#what-moves) says which folders move. Put new code where it belongs, not beside its old neighbours.
+Where code goes.
 
 ## Folders of `src/`
 
@@ -22,17 +22,7 @@ One folder holds the feature's components, types, actions, reducer, saga, reques
 - A feature may import from another feature.
 - The store, the root reducer and the root saga gather the features, so they import from them. These are exceptions to the direction, not a pattern to copy.
 
-## What moves
-
-| Today | Goes to |
-|---|---|
-| `pages/academy/groundControl/`, `pages/academy/teamFormation/` | `features/groundControl/`, `features/teamFormation/` |
-| `pages/academy/ragChatbot/` | `features/ragChat/` |
-| `pages/academy/academyRoutes.ts` | `routes/` |
-| `pages/githubCallback/` (the test of a route) | `routes/callback/`, beside `github.tsx` |
-| The other folders of `pages/` | the feature of the same name |
-
-The table does not remove every import from `commons` into a feature: the navigation bar is one of many files that stay and still have one. Those are removed one by one, and requests move out of `commons/sagas/RequestsSaga.ts` separately. Do not add new ones.
+`commons` still imports from features in places, such as the navigation bar. Those imports are removed one by one, and requests move out of `commons/sagas/RequestsSaga.ts` separately. Do not add new ones.
 
 ## Moving code
 

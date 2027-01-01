@@ -7,8 +7,8 @@ import { offersNoLanguage } from 'src/features/directory/courseLanguages';
 import { createRoutes } from './route-utils';
 
 const RootLayout = () => import('./_layout');
-const Login = () => import('../pages/login/Login');
-const Playground = () => import('../pages/playground/Playground');
+const Login = () => import('../features/login/Login');
+const Playground = () => import('../features/playground/Playground');
 const MissionControl = () => import('./mission-control/[assessment-id]/[question-id]');
 
 /**

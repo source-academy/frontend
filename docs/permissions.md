@@ -23,7 +23,7 @@ permissionsFor(state.session.role).canGrade; // in a saga or a route guard
 permissionsFor(course.role).canManageCourse; // another of the user's courses
 ```
 
-A page that not everyone may open is guarded in the router, in `src/pages/academy/academyRoutes.ts`. Hiding its link is not enough, since its URL can be typed.
+A page that not everyone may open is guarded in the router, in `src/routes/academyRoutes.ts`. Hiding its link is not enough, since its URL can be typed.
 
 `canBeRemovedFromCourse(role)` is different: its role is that of the user being removed, not of the one removing them.
 

@@ -1,7 +1,7 @@
 import { matchRoutes } from 'react-router';
 import { describe, expect, test } from 'vitest';
 
-import { academyRoutes } from '../../pages/academy/academyRoutes';
+import { academyRoutes } from '../../routes/academyRoutes';
 import { getFullAcademyRouterConfig } from '../../routes/router-config';
 import { coursePaths } from './coursePaths';
 

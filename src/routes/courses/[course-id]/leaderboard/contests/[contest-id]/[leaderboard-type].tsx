@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import ContestLeaderboard from 'src/features/leaderboard/ContestLeaderboard';
 
-import ContestLeaderboard from '../../../../../../pages/leaderboard/subcomponents/ContestLeaderboard';
 import { Component as NotFound } from '../../../../../not-found';
 
 function ContestLeaderboardWrapper() {

@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import lzString from 'lz-string';
 import { BrowserRouter } from 'react-router';
 import { renderTreeJson } from 'src/commons/utils/TestUtils';
-import type { CodeSnippetProps } from 'src/pages/sicp/subcomponents/CodeSnippet';
+import type { CodeSnippetProps } from 'src/features/sicp/CodeSnippet';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { JsonType } from './ParseJson';
@@ -36,7 +36,7 @@ vi.mock('src/commons/utils/Constants', () => ({
   },
 }));
 
-vi.mock('src/pages/sicp/subcomponents/CodeSnippet', () => ({
+vi.mock('src/features/sicp/CodeSnippet', () => ({
   default: (props: CodeSnippetProps) => {
     return <div>Code Snippet</div>;
   },

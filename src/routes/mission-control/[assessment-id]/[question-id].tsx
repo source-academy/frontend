@@ -9,7 +9,7 @@ import EditingWorkspace, {
 } from 'src/features/assessments/editing/EditingWorkspace';
 import MissionCreator from 'src/features/assessments/editing/MissionCreator';
 import { retrieveLocalAssessmentOverview } from 'src/features/assessments/editing/XMLParserHelper';
-import academyClasses from 'src/pages/academy/Academy.module.scss';
+import academyClasses from 'src/styles/Academy.module.scss';
 import classes from 'src/styles/Assessment.module.scss';
 
 import { AssessmentStatuses } from '../../../commons/assessment/AssessmentTypes';

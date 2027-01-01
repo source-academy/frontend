@@ -6,14 +6,14 @@ import default_avatar from 'src/assets/default-avatar.jpg';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
+import LeaderboardDropdown from 'src/features/leaderboard/LeaderboardDropdown';
+import LeaderboardExportButton from 'src/features/leaderboard/LeaderboardExportButton';
+import LeaderboardPodium from 'src/features/leaderboard/LeaderboardPodium';
 import type { LeaderboardRow } from 'src/features/leaderboard/LeaderboardTypes';
-import { convertToRandomNumber } from 'src/pages/leaderboard/subcomponents/LeaderboardUtils';
+import { convertToRandomNumber } from 'src/features/leaderboard/LeaderboardUtils';
 import classes from 'src/styles/Leaderboard.module.scss';
 
 import leaderboardBackground from '../../../../assets/leaderboard_background.jpg';
-import LeaderboardDropdown from '../../../../pages/leaderboard/subcomponents/LeaderboardDropdown';
-import LeaderboardExportButton from '../../../../pages/leaderboard/subcomponents/LeaderboardExportButton';
-import LeaderboardPodium from '../../../../pages/leaderboard/subcomponents/LeaderboardPodium';
 
 const columnDefs: ColDef<LeaderboardRow>[] = [
   {
