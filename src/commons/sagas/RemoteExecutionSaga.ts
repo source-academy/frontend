@@ -2,6 +2,7 @@ import { SlingClient } from '@sourceacademy/sling-client';
 import { pickBy } from 'lodash-es';
 import { call, put, race, select, take } from 'redux-saga/effects';
 import { store } from 'src/commons/application/store';
+import { fetchDevices, getDeviceWSEndpoint } from 'src/features/remoteExecution/api';
 import RemoteExecutionActions from 'src/features/remoteExecution/RemoteExecutionActions';
 import {
   type Ev3DevicePeripherals,
@@ -16,12 +17,12 @@ import {
   type WebSocketEndpointInformation,
 } from 'src/features/remoteExecution/RemoteExecutionTypes';
 
+import { showApiError } from '../api/showApiError';
 import InterpreterActions from '../application/actions/InterpreterActions';
 import type { OverallState } from '../application/ApplicationTypes';
 import { errorFromException } from '../errors/InterpreterError';
 import { combineSagaHandlers } from '../redux/utils';
 import { actions } from '../utils/ActionsHelper';
-import { fetchDevices, getDeviceWSEndpoint } from './RequestsSaga';
 
 const dummyLocation = {
   start: { line: 0, column: 0 },
@@ -31,16 +32,15 @@ const dummyLocation = {
 const RemoteExecutionSaga = combineSagaHandlers({
   [RemoteExecutionActions.remoteExecFetchDevices.type]: {
     takeLatest: function* () {
-      const [tokens, session]: [any, DeviceSession | undefined] = yield select(
-        (state: OverallState) => [
-          {
-            accessToken: state.session.accessToken,
-            refreshToken: state.session.refreshToken,
-          },
-          state.session.remoteExecutionSession,
-        ],
+      const session: DeviceSession | undefined = yield select(
+        (state: OverallState) => state.session.remoteExecutionSession,
       );
-      const devices: Device[] = yield call(fetchDevices, tokens);
+      let devices: Device[];
+      try {
+        devices = yield call(fetchDevices);
+      } catch (error) {
+        devices = showApiError(error)!;
+      }
 
       yield put(actions.remoteExecUpdateDevices(devices));
 
@@ -59,14 +59,8 @@ const RemoteExecutionSaga = combineSagaHandlers({
     },
   },
   [RemoteExecutionActions.remoteExecConnect.type]: function* (action): any {
-    const [tokens, session]: [any, DeviceSession | undefined] = yield select(
-      (state: OverallState) => [
-        {
-          accessToken: state.session.accessToken,
-          refreshToken: state.session.refreshToken,
-        },
-        state.session.remoteExecutionSession,
-      ],
+    const session: DeviceSession | undefined = yield select(
+      (state: OverallState) => state.session.remoteExecutionSession,
     );
     const { device, workspace } = action.payload;
     yield put(
@@ -76,11 +70,12 @@ const RemoteExecutionSaga = combineSagaHandlers({
         connection: { status: 'CONNECTING' },
       }),
     );
-    const endpoint: WebSocketEndpointInformation | null = yield call(
-      getDeviceWSEndpoint,
-      device,
-      tokens,
-    );
+    let endpoint: WebSocketEndpointInformation | null;
+    try {
+      endpoint = yield call(getDeviceWSEndpoint, device);
+    } catch (error) {
+      endpoint = showApiError(error);
+    }
     if (!endpoint) {
       yield put(
         actions.remoteExecUpdateSession({

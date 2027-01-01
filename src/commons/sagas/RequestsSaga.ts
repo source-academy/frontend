@@ -30,10 +30,7 @@ import type {
   GradingQuery,
   GradingQuestion,
 } from '../../features/grading/GradingTypes';
-import type {
-  Device,
-  WebSocketEndpointInformation,
-} from '../../features/remoteExecution/RemoteExecutionTypes';
+import type {} from '../../features/remoteExecution/RemoteExecutionTypes';
 import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
 import { Role } from '../application/ApplicationTypes';
 import { store } from '../application/store';
@@ -1454,117 +1451,6 @@ export const removeUserCourseRegistration = async (
 
   return resp;
 };
-
-/**
- * GET /devices
- */
-export async function fetchDevices(tokens: Tokens): Promise<Device | null> {
-  const resp = await request(`devices`, 'GET', {
-    accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
-  });
-
-  return resp && resp.ok ? resp.json() : null;
-}
-
-/**
- * GET /devices/:id/ws_endpoint
- */
-export async function getDeviceWSEndpoint(
-  device: Device,
-  tokens: Tokens,
-): Promise<WebSocketEndpointInformation | null> {
-  const resp = await request(`devices/${device.id}/ws_endpoint`, 'GET', {
-    accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
-  });
-
-  return resp && resp.ok ? resp.json() : null;
-}
-
-/**
- * POST /devices
- */
-export async function registerDevice(device: Omit<Device, 'id'>, tokens?: Tokens): Promise<Device> {
-  tokens = fillTokens(tokens);
-  const resp = await request(`devices`, 'POST', {
-    accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
-    body: device,
-  });
-
-  if (!resp) {
-    throw new Error('Unknown error occurred.');
-  }
-
-  if (!resp.ok) {
-    const message = await resp.text();
-    throw new Error(`Failed to register: ${message}`);
-  }
-
-  return resp.json();
-}
-
-/**
- * POST /devices/:id
- */
-export async function editDevice(
-  device: Pick<Device, 'id' | 'title'>,
-  tokens?: Tokens,
-): Promise<boolean> {
-  tokens = fillTokens(tokens);
-  const resp = await request(`devices/${device.id}`, 'POST', {
-    accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
-    body: { title: device.title },
-  });
-
-  if (!resp) {
-    throw new Error('Unknown error occurred.');
-  }
-
-  if (!resp.ok) {
-    const message = await resp.text();
-    throw new Error(`Failed to edit: ${message}`);
-  }
-
-  return true;
-}
-
-/**
- * DELETE /devices/:id
- */
-export async function deleteDevice(device: Pick<Device, 'id'>, tokens?: Tokens): Promise<boolean> {
-  tokens = fillTokens(tokens);
-  const resp = await request(`devices/${device.id}`, 'DELETE', {
-    accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
-  });
-
-  if (!resp) {
-    throw new Error('Unknown error occurred.');
-  }
-
-  if (!resp.ok) {
-    const message = await resp.text();
-    throw new Error(`Failed to delete: ${message}`);
-  }
-
-  return true;
-}
-
-function fillTokens(tokens?: Tokens): Tokens {
-  tokens = tokens || getTokensFromStore();
-  if (!tokens) {
-    throw new Error('Not logged in.');
-  }
-  return tokens;
-}
-
-function getTokensFromStore(): Tokens | undefined {
-  const { accessToken, refreshToken } = store.getState().session;
-  return accessToken && refreshToken ? { accessToken, refreshToken } : undefined;
-}
 
 /**
  * Handles display of warning notifications for failed HTTP requests, i.e. those with no response
