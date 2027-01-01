@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { describe, expect, test, vi } from 'vitest';
 
-import { renderAt } from '../../../../commons/utils/__fixtures__/renderAt';
 import GradingWorkspace from './GradingWorkspace';
 
-vi.mock('../../../../commons/workspace/Workspace', () => ({
+vi.mock('src/commons/workspace/Workspace', () => ({
   default: ({ controlBarProps }: any) => controlBarProps.flowButtons,
 }));
 vi.mock('../../../../features/grading/useSelectGradingLanguage', () => ({

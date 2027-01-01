@@ -24,7 +24,7 @@ vi.mock('react-router', async importActual => ({
   ...(await importActual()),
   useNavigate: () => data.navigate,
 }));
-vi.mock('../useGradingTableParams', () => ({
+vi.mock('./useGradingTableParams', () => ({
   useGradingTableParams: () => ({
     page: 0,
     setPage: data.setPage,

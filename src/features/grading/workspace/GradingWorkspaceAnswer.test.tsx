@@ -1,18 +1,18 @@
+import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
+import { showSimpleErrorDialog } from 'src/commons/utils/DialogHelper';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { renderAt } from '../../../../commons/utils/__fixtures__/renderAt';
-import { showSimpleErrorDialog } from '../../../../commons/utils/DialogHelper';
-import WorkspaceActions from '../../../../commons/workspace/WorkspaceActions';
 import GradingWorkspace from './GradingWorkspace';
 
 vi.mock(
-  '../../../../commons/workspace/Workspace',
-  () => import('../../../../commons/utils/__fixtures__/EmptyComponent'),
+  'src/commons/workspace/Workspace',
+  () => import('src/commons/utils/__fixtures__/EmptyComponent'),
 );
-vi.mock('../../../../features/directory/gradingLanguage', () => ({
+vi.mock('../../directory/gradingLanguage', () => ({
   useSelectGradingLanguage: () => {},
 }));
-vi.mock('../../../../commons/utils/DialogHelper', () => ({ showSimpleErrorDialog: vi.fn() }));
+vi.mock('src/commons/utils/DialogHelper', () => ({ showSimpleErrorDialog: vi.fn() }));
 
 const open = (answer: string | null) =>
   renderAt(<GradingWorkspace submissionId={3} questionId={0} />, {

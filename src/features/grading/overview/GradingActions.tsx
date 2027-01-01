@@ -6,10 +6,9 @@ import type { ProgressStatus } from 'src/commons/assessment/AssessmentTypes';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
+import Flex from 'src/commons/ui/Flex';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { useGradingMutations } from 'src/features/grading/hooks/useGradingMutations';
-
-import Flex from '../../../../commons/ui/Flex';
 
 type Props = {
   submissionId: number;

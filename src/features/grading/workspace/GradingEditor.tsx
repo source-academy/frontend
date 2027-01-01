@@ -14,24 +14,24 @@ import { IconNames } from '@blueprintjs/icons';
 import { useMemo, useState } from 'react';
 import type { ReactMdeProps } from 'react-mde';
 import ReactMde from 'react-mde';
+import SessionActions from 'src/commons/application/actions/SessionActions';
 import type { AutogradingResult, LLMPrompt } from 'src/commons/assessment/AssessmentTypes';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useTokens } from 'src/commons/hooks/useTokens';
+import NavigationPrompt from 'src/commons/navigation/NavigationPrompt';
+import { postGenerateComments, saveFinalComment } from 'src/commons/sagas/RequestsSaga';
+import ControlButton from 'src/commons/ui/ControlButton';
+import Markdown from 'src/commons/ui/Markdown';
+import { getPrettyDate } from 'src/commons/utils/DateHelper';
+import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
-import classes from 'src/styles/GradingEditor.module.scss';
-
-import SessionActions from '../../../../commons/application/actions/SessionActions';
-import NavigationPrompt from '../../../../commons/navigation/NavigationPrompt';
-import { postGenerateComments, saveFinalComment } from '../../../../commons/sagas/RequestsSaga';
-import ControlButton from '../../../../commons/ui/ControlButton';
-import Markdown from '../../../../commons/ui/Markdown';
-import { getPrettyDate } from '../../../../commons/utils/DateHelper';
-import { showSimpleConfirmDialog } from '../../../../commons/utils/DialogHelper';
 import {
   showSuccessMessage,
   showWarningMessage,
-} from '../../../../commons/utils/notifications/NotificationsHelper';
-import { convertParamToInt } from '../../../../commons/utils/ParamParseHelper';
+} from 'src/commons/utils/notifications/NotificationsHelper';
+import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
+import classes from 'src/styles/GradingEditor.module.scss';
+
 import GradingCommentSelector from './GradingCommentSelector';
 
 type GradingSaveFunction = (
