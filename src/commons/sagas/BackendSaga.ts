@@ -13,7 +13,6 @@ import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
 import GroundControlActions from 'src/features/groundControl/GroundControlActions';
 
 import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
-import { type GradingQuery, type GradingQuestion } from '../../features/grading/GradingTypes';
 import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
 import SessionActions from '../application/actions/SessionActions';
 import { type OverallState, Role } from '../application/ApplicationTypes';
@@ -48,7 +47,6 @@ import {
   getAssessmentConfigs,
   getAssessmentOverviews,
   getCourseConfig,
-  getGrading,
   getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
   getNotifications,
@@ -64,8 +62,6 @@ import {
   postAssessment,
   postAuth,
   postCreateCourse,
-  postGrading,
-  postReautogradeAnswer,
   postTeams,
   postUploadTeams,
   publishGradingAll,
@@ -84,7 +80,7 @@ import {
 } from './RequestsSaga';
 import { safeTakeEvery as takeEvery } from './SafeEffects';
 
-function selectTokens() {
+export function selectTokens() {
   return select((state: OverallState) => ({
     accessToken: state.session.accessToken,
     refreshToken: state.session.refreshToken,
@@ -473,104 +469,9 @@ const newBackendSagaOne = combineSagaHandlers({
       yield put(actions.updateTeamFormationOverviews(teamFormationOverviews));
     }
   },
-  [SessionActions.fetchGrading.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const id = action.payload;
-
-    const grading: GradingQuery | null = yield call(getGrading, id, tokens);
-    if (grading) {
-      yield put(actions.updateGrading(id, grading));
-    }
-  },
-  [SessionActions.submitGrading.type]: sendGrade,
-  [SessionActions.submitGradingAndContinue.type]: sendGradeAndContinue,
 });
 
-function* sendGrade(
-  action:
-    | ReturnType<typeof actions.submitGrading>
-    | ReturnType<typeof actions.submitGradingAndContinue>,
-): any {
-  const role: Role = yield select((state: OverallState) => state.session.role!);
-  if (!permissionsFor(role).canGrade) {
-    return yield call(showWarningMessage, 'Only staff can submit answers.');
-  }
-
-  const { submissionId, questionId, xpAdjustment, comments } = action.payload;
-  const tokens: Tokens = yield selectTokens();
-
-  const resp: Response | null = yield call(
-    postGrading,
-    submissionId,
-    questionId,
-    xpAdjustment,
-    tokens,
-    comments,
-  );
-  if (!resp || !resp.ok) {
-    return yield handleResponseError(resp);
-  }
-
-  yield call(showSuccessMessage, 'Submitted!', BRIEF_NOTIFICATION_TIMEOUT_MS);
-
-  // Now, update the grade for the question in the Grading in the store
-  const grading: GradingQuery = yield select(
-    (state: OverallState) => state.session.gradings[submissionId],
-  );
-  const newGrading = grading.answers.map((gradingQuestion: GradingQuestion) =>
-    gradingQuestion.question.id === questionId
-      ? {
-          ...gradingQuestion,
-          grade: {
-            xpAdjustment,
-            xp: gradingQuestion.grade.xp,
-            comments,
-            gradedAt: new Date().toISOString(),
-          },
-        }
-      : gradingQuestion,
-  );
-
-  yield put(
-    actions.updateGrading(submissionId, {
-      answers: newGrading,
-      assessment: grading.assessment,
-      enable_llm_grading: false,
-    }),
-  );
-}
-
-function* sendGradeAndContinue(action: ReturnType<typeof actions.submitGradingAndContinue>) {
-  yield* sendGrade(action);
-
-  const { submissionId } = action.payload;
-  const [currentQuestion, courseId]: [number | undefined, number] = yield select(
-    (state: OverallState) => [state.workspaces.grading.currentQuestion, state.session.courseId!],
-  );
-
-  /**
-   * Move to next question for grading: this only works because the
-   * SUBMIT_GRADING_AND_CONTINUE Redux action is currently only
-   * used in the Grading Workspace
-   *
-   * If the questionId is out of bounds, GradingWorkspace redirects back to the grading overview
-   */
-  yield routerNavigate(coursePaths(courseId).grading(submissionId, (currentQuestion || 0) + 1));
-}
-
 const newBackendSagaTwo = combineSagaHandlers({
-  [SessionActions.reautogradeAnswer.type]: function* (action) {
-    const { submissionId, questionId } = action.payload;
-    const tokens: Tokens = yield selectTokens();
-    const resp: Response | null = yield call(
-      postReautogradeAnswer,
-      submissionId,
-      questionId,
-      tokens,
-    );
-
-    yield call(handleReautogradeResponse, resp);
-  },
   [SessionActions.fetchNotifications.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();
     const notifications: Notification[] = yield call(getNotifications, tokens);
@@ -1033,18 +934,6 @@ function* oldBackendSagaThree(): SagaIterator {
       );
     },
   );
-}
-
-function* handleReautogradeResponse(resp: Response | null): any {
-  if (resp && resp.ok) {
-    return yield call(showSuccessMessage, 'Autograde job queued successfully.');
-  }
-
-  if (resp && resp.status === HTTP_STATUS.BAD_REQUEST) {
-    return yield call(showWarningMessage, 'Cannot reautograde non-submitted submission.');
-  }
-
-  return yield call(showWarningMessage, 'Failed to queue autograde job.');
 }
 
 function* BackendSaga(): SagaIterator {
