@@ -51,12 +51,16 @@ test.each([
     store.dispatch(actions.setCourseConfiguration({ topContestLeaderboardDisplay: 3 }));
     const downloads = captureDownloads();
     const request = `GET courses/1/assessments/4/${path}?count=3`;
-    answer(request, { json: { leaderboard: [] } });
+    answer(request, {
+      json: {
+        leaderboard: [{ rank: 1, student_name: 'Ada', final_score: 9, answer: 'runes;' }],
+      },
+    });
     renderWithBackend(<Button assessmentId={4} />);
     await click(label);
 
     expect(sentRequests()).toEqual([{ request, token: 'access' }]);
     const [csv] = await downloads.contents();
-    expect(csv).toContain('"Student_name","Answer","Final_score"');
+    expect(csv).toContain('"Student_name","Answer","Final_score"\r\n"Ada","runes;","9"');
   },
 );

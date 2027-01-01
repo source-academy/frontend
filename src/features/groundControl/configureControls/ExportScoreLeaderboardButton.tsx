@@ -21,6 +21,8 @@ function ExportScoreLeaderboardButton({ assessmentId }: Props) {
     const gridOptions: GridOptions = {
       rowData: scoreLeaderbaord,
       columnDefs: [{ field: 'student_name' }, { field: 'answer' }, { field: 'final_score' }],
+      // With the overlay, the export waits, and would run after the grid is destroyed
+      suppressOverlays: ['exporting'],
     };
     const api = createGrid(gridContainer, gridOptions);
     api.exportDataAsCsv();
