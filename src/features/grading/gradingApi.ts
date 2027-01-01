@@ -51,8 +51,8 @@ function mockUnsubmit(submissionId: number): Response {
   return new Response();
 }
 
-/** The row actions read what the backend says to a conflict, so it is returned like a success. */
-const toResponse = (request: Promise<unknown>) =>
+/** For a caller that reads what the backend says to a conflict: it is returned like a success. */
+export const toResponse = (request: Promise<unknown>) =>
   request.then(
     () => new Response(),
     error =>

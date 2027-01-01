@@ -4,11 +4,6 @@ import type { OptionType } from 'src/features/teamFormation/TeamFormationForm';
 
 import type { UsernameRoleGroup } from '../../features/adminPanel/subcomponents/AddUserPanel';
 import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
-import type {
-  GradingAnswer,
-  GradingQuery,
-  GradingQuestion,
-} from '../../features/grading/GradingTypes';
 import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
 import { Role } from '../application/ApplicationTypes';
 import { store } from '../application/store';
@@ -27,7 +22,6 @@ import type {
   ContestEntry,
   IContestVotingQuestion,
   IProgrammingQuestion,
-  QuestionType,
 } from '../assessment/AssessmentTypes';
 import { QuestionTypes } from '../assessment/AssessmentTypes';
 import type { Notification } from '../notifications/NotificationTypes';
@@ -583,115 +577,6 @@ export const getStudents = async (tokens: Tokens): Promise<User[] | null> => {
   }
 
   return await resp.json();
-};
-
-/**
- * GET /courses/{courseId}/admin/grading/{submissionId}
- */
-export const getGrading = async (
-  submissionId: number,
-  tokens: Tokens,
-): Promise<GradingQuery | null> => {
-  const resp = await request(`${courseId()}/admin/grading/${submissionId}`, 'GET', {
-    ...tokens,
-  });
-
-  if (!resp) {
-    return null;
-  }
-
-  const gradingResult = await resp.json();
-  const grading: GradingAnswer = gradingResult.answers.map((gradingQuestion: any) => {
-    const { id, student, question, grade, team } = gradingQuestion;
-    const result = {
-      id,
-      question: {
-        answer: question.answer,
-        lastModifiedAt: question.lastModifiedAt,
-        autogradingResults: question.autogradingResults || [],
-        choices: question.choices,
-        content: question.content,
-        id: question.id,
-        library: castLibrary(question.library),
-        // what the test cases run under; null for a question saved before the backend had it
-        frontendGradingLibrary: question.frontendGradingLibrary
-          ? castLibrary(question.frontendGradingLibrary)
-          : undefined,
-        solution: gradingQuestion.solution || question.solution || null,
-        solutionTemplate: question.solutionTemplate,
-        prepend: question.prepend || '',
-        postpend: question.postpend || '',
-        testcases: question.testcases || [],
-        type: question.type as QuestionType,
-        maxXp: question.maxXp,
-      },
-      student,
-      team,
-      grade: {
-        xp: grade.xp,
-        xpAdjustment: grade.xpAdjustment,
-        comments: grade.comments,
-      },
-      ai_comments: gradingQuestion.ai_comments?.response?.split('|||') || [],
-      prompts: gradingQuestion.prompts,
-    } as GradingQuestion;
-
-    if (gradingQuestion.grade.grader !== null) {
-      result.grade.grader = gradingQuestion.grade.grader;
-      result.grade.gradedAt = gradingQuestion.grade.gradedAt;
-    }
-    return result;
-  });
-
-  return {
-    enable_llm_grading: gradingResult.enable_llm_grading,
-    answers: grading,
-    assessment: gradingResult.assessment,
-  };
-};
-
-/**
- * POST /courses/{courseId}/admin/grading/{submissionId}/{questionId}
- */
-export const postGrading = async (
-  submissionId: number,
-  questionId: number,
-  xpAdjustment: number,
-  tokens: Tokens,
-  comments?: string,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/grading/${submissionId}/${questionId}`, 'POST', {
-    ...tokens,
-    body: {
-      grading: {
-        xpAdjustment,
-        comments,
-      },
-    },
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * POST /courses/{courseId}/admin/grading/{submissionId}/{questionId}/autograde
- */
-export const postReautogradeAnswer = async (
-  submissionId: number,
-  questionId: number,
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const resp = await request(
-    `${courseId()}/admin/grading/${submissionId}/${questionId}/autograde`,
-    'POST',
-    {
-      ...tokens,
-      noHeaderAccept: true,
-    },
-  );
-
-  return resp;
 };
 
 /**
