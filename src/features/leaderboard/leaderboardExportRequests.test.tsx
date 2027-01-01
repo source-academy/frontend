@@ -4,6 +4,7 @@ import {
   resetBackend,
   sentRequests,
   settle,
+  warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { captureDownloads } from 'src/commons/utils/__fixtures__/downloads';
@@ -72,12 +73,13 @@ describe.each(cases)('exporting the $type leaderboard', ({ type, request, json, 
     expect(await downloads.contents()).toEqual([csv]);
   });
 
-  test('saves nothing when the backend fails', async () => {
+  test('saves nothing and says so when the backend fails', async () => {
     const downloads = captureDownloads();
     answer(request, { status: 500 });
     open();
     await click();
 
     expect(downloads.names).toEqual([]);
+    expect(warnings()).toHaveLength(1);
   });
 });
