@@ -48,10 +48,20 @@ test('clearReplInput generates correct action object', () => {
   });
 });
 
-test('clearReplOutputLast generates correct action object', () => {
-  const action = WorkspaceActions.clearReplOutputLast(assessmentWorkspace);
+test('startReplOutputSection generates correct action object', () => {
+  const action = WorkspaceActions.startReplOutputSection(assessmentWorkspace);
   expect(action).toEqual({
-    type: WorkspaceActions.clearReplOutputLast.type,
+    type: WorkspaceActions.startReplOutputSection.type,
+    payload: {
+      workspaceLocation: assessmentWorkspace,
+    },
+  });
+});
+
+test('clearReplOutputSection generates correct action object', () => {
+  const action = WorkspaceActions.clearReplOutputSection(assessmentWorkspace);
+  expect(action).toEqual({
+    type: WorkspaceActions.clearReplOutputSection.type,
     payload: {
       workspaceLocation: assessmentWorkspace,
     },
