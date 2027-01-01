@@ -26,9 +26,6 @@ One folder holds the feature's components, types, actions, reducer, saga, reques
 
 | Today | Goes to |
 |---|---|
-| `commons/assessment/` (except its types), `commons/assessmentWorkspace/`, `commons/mcqChooser/` | `features/assessments/` |
-| `commons/editingWorkspace*/`, `commons/editingOverviewCard/`, `commons/missionCreator/`, `commons/XMLParser/` | `features/assessments/` |
-| `pages/academy/grading/`, `commons/grading/` | `features/grading/` |
 | `pages/academy/groundControl/`, `pages/academy/teamFormation/` | `features/groundControl/`, `features/teamFormation/` |
 | `pages/academy/ragChatbot/` | `features/ragChat/` |
 | `pages/academy/academyRoutes.ts` | `routes/` |

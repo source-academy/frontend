@@ -1,7 +1,7 @@
 import { Button, Card } from '@blueprintjs/core';
 import { useNavigate } from 'react-router';
-import GradingText from 'src/commons/grading/GradingText';
 import { useSession } from 'src/commons/hooks/useSession';
+import GradingText from 'src/features/grading/GradingText';
 import type { TeamFormationOverview } from 'src/features/teamFormation/TeamFormationTypes';
 
 import Flex from '../../../../commons/ui/Flex';

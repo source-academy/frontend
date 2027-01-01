@@ -14,7 +14,7 @@ import {
   leaderboardLoader,
 } from '../leaderboard/subcomponents/LeaderboardUtils';
 
-const Assessment = () => import('../../commons/assessment/Assessment');
+const Assessment = () => import('../../features/assessments/overview/Assessment');
 const Game = () => import('../../routes/courses/[course-id]/game');
 const OverallLeaderboard = () => import('../../routes/courses/[course-id]/leaderboard/overall');
 const ContestLeaderboardWrapper = () =>
@@ -122,7 +122,8 @@ function guardedRoutes(permission: Permission, pages: Parameters<typeof createRo
 
 const restrictedRoutes: RouteObject[] = [
   guardedRoutes('canGrade', {
-    [`${coursePages.grading}/:submissionId?/:questionId?`]: () => import('./grading/Grading'),
+    [`${coursePages.grading}/:submissionId?/:questionId?`]: () =>
+      import('../../features/grading/overview/Grading'),
   }),
   guardedRoutes('canUseGameSimulator', {
     [coursePages.gameSimulator]: () => import('../../routes/courses/[course-id]/game-simulator'),
