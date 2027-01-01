@@ -60,7 +60,8 @@ describe.each([
   });
 
   test('is said to have happened even if the teams cannot be fetched again', async () => {
-    const before = store.getState().session.teamFormationOverviews;
+    const before = [{ teamId: 4 }] as any;
+    store.dispatch(actions.updateTeamFormationOverviews(before));
     answer(LIST, { status: 400 });
     await done();
 
