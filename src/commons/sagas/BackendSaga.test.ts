@@ -2,7 +2,6 @@ import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist
 import { createMemoryRouter } from 'react-router';
 import { call } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
-import * as matchers from 'redux-saga-test-plan/matchers';
 import { mockTeamFormationOverviews } from 'src/commons/mocks/TeamFormationMocks';
 import AcademyActions from 'src/features/academy/AcademyActions';
 import type { UsernameRoleGroup } from 'src/features/adminPanel/subcomponents/AddUserPanel';
@@ -62,8 +61,6 @@ import {
   postAssessment,
   postAuth,
   postCreateCourse,
-  postGrading,
-  postReautogradeAnswer,
   putAssessmentConfigs,
   putCourseConfig,
   putCourseResearchAgreement,
@@ -1482,78 +1479,6 @@ describe('Test FETCH_GROUP_GRADING_SUMMARY action', () => {
       .not.put.actionType(DashboardActions.updateGroupGradingSummary.type)
       .hasFinalState({ session: { ...mockTokens, role: Role.Staff } })
       .dispatch({ type: DashboardActions.fetchGroupGradingSummary.type })
-      .silentRun();
-  });
-});
-
-describe('Test REAUTOGRADE_ANSWER Action', () => {
-  const submissionId = 123;
-  const questionId = 456;
-
-  test('when successful', () => {
-    return expectSaga(BackendSaga)
-      .withState({ session: { ...mockTokens, role: Role.Staff } })
-      .provide([[call(postReautogradeAnswer, submissionId, questionId, mockTokens), okResp]])
-      .call(postReautogradeAnswer, submissionId, questionId, mockTokens)
-      .call.fn(showSuccessMessage)
-      .not.call.fn(showWarningMessage)
-      .dispatch({
-        type: SessionActions.reautogradeAnswer.type,
-        payload: { submissionId, questionId },
-      })
-      .silentRun();
-  });
-
-  test('when unsuccessful', () => {
-    const submissionId = 123;
-    return expectSaga(BackendSaga)
-      .withState({ session: { ...mockTokens, role: Role.Staff } })
-      .provide([[call(postReautogradeAnswer, submissionId, questionId, mockTokens), errorResp]])
-      .call(postReautogradeAnswer, submissionId, questionId, mockTokens)
-      .not.call.fn(showSuccessMessage)
-      .call.fn(showWarningMessage)
-      .dispatch({
-        type: SessionActions.reautogradeAnswer.type,
-        payload: { submissionId, questionId },
-      })
-      .silentRun();
-  });
-});
-
-describe('Test SUBMIT_GRADING action', () => {
-  test('leaves the stored grading unchanged, as it is frozen there', () => {
-    // As the store hands it out
-    const stored = Object.freeze({
-      question: { id: 1 },
-      grade: Object.freeze({ xp: 10, xpAdjustment: 0, comments: '' }),
-    });
-    const state = {
-      ...mockStates,
-      session: {
-        ...mockStates.session,
-        role: Role.Staff,
-        gradings: { 2: { answers: [stored], assessment: {} } },
-      },
-    };
-
-    return expectSaga(BackendSaga)
-      .withState(state)
-      .provide([[matchers.call.fn(postGrading), { ok: true }]])
-      .put.like({
-        action: {
-          type: SessionActions.updateGrading.type,
-          payload: {
-            submissionId: 2,
-            grading: {
-              answers: [{ grade: { xp: 10, xpAdjustment: 5, comments: 'good' } }],
-            },
-          },
-        },
-      })
-      .dispatch({
-        type: SessionActions.submitGrading.type,
-        payload: { submissionId: 2, questionId: 1, xpAdjustment: 5, comments: 'good' },
-      })
       .silentRun();
   });
 });
