@@ -1,8 +1,8 @@
 import { createContext } from 'react';
 
-import AchievementInferencer from '../../commons/achievement/utils/AchievementInferencer';
 import { Links } from '../../commons/utils/Constants';
 import { FilterStatus } from './AchievementTypes';
+import AchievementInferencer from './utils/AchievementInferencer';
 
 export const AchievementContext = createContext(new AchievementInferencer([], []));
 

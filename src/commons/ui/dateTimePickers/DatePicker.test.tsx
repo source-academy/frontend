@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import EditableDate from 'src/features/achievement/control/goalEditor/EditableDate';
 import { expect, test, vi } from 'vitest';
 
-import EditableDate from '../../achievement/control/goalEditor/EditableDate';
 import DatePicker from './DatePicker';
 
 test('invalid dates stay unselected across renders without triggering change callbacks', () => {

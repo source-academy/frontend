@@ -2,9 +2,9 @@ import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
 
+import AchievementSaga from '../../features/achievement/AchievementSaga';
 import { mockBackendSaga } from '../mocks/BackendMocks';
 import Constants from '../utils/Constants';
-import AchievementSaga from './AchievementSaga';
 import BackendSaga from './BackendSaga';
 import FeatureFlagSaga from './FeatureFlagSaga';
 import GitHubPersistenceSaga from './GitHubPersistenceSaga';
