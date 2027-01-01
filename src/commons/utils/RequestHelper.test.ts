@@ -346,10 +346,12 @@ describe('request', () => {
   });
 
   test('409 Conflict -> returns the response, for the caller to read', async () => {
-    const conflict = { ok: false, status: 409, statusText: 'Conflict' };
-    fetchMock.mockResolvedValueOnce(conflict);
+    fetchMock.mockResolvedValueOnce(new Response('Submission is locked', { status: 409 }));
 
-    expect(await makeRequest()).toEqual(conflict);
+    const resp = await makeRequest();
+
+    expect(resp?.status).toBe(409);
+    expect(await resp?.text()).toBe('Submission is locked');
     expect(showWarningMessageSpy).not.toBeCalled();
   });
 
@@ -357,6 +359,10 @@ describe('request', () => {
     mock401ErrorResponseOnce();
 
     expect(await request(apiPath, GET_METHOD, {})).toBeNull();
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      fullApiUrl,
+      generateApiCallHeadersAndFetchOptions(GET_METHOD, {}),
+    );
     expectRefreshTokensToBeCalled(false);
     expect(showWarningMessageSpy).not.toBeCalled();
     expectStoreToDispatchLogout(false);
