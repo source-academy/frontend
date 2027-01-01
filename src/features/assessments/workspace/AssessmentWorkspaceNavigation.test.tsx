@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { defaultWorkspaceManager } from 'src/commons/application/ApplicationTypes';
 import { mockAssessments } from 'src/commons/mocks/AssessmentMocks';
+import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
 import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -59,6 +60,17 @@ test.each([
   const { pathname } = open(1);
   await act(async () => fireEvent.click(screen.getByText(button)));
   expect(pathname()).toBe(destination);
+});
+
+test.each(['Previous', 'Next'])('"%s" goes back to the question tab', async button => {
+  const { store } = open(1);
+  const before = store.getActions().length;
+  await click(button);
+  expect(store.getActions().slice(before)).toContainEqual(
+    expect.objectContaining({
+      payload: expect.objectContaining({ newId: SideContentType.questionOverview }),
+    }),
+  );
 });
 
 test('the first question has no "Previous"', () => {
