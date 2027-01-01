@@ -345,6 +345,23 @@ describe('request', () => {
     expect(fetchMock).toBeCalledTimes(numRequests);
   });
 
+  test('409 Conflict -> returns the response, for the caller to read', async () => {
+    const conflict = { ok: false, status: 409, statusText: 'Conflict' };
+    fetchMock.mockResolvedValueOnce(conflict);
+
+    expect(await makeRequest()).toEqual(conflict);
+    expect(showWarningMessageSpy).not.toBeCalled();
+  });
+
+  test('401 without a refresh token -> returns null without a warning or logout', async () => {
+    mock401ErrorResponseOnce();
+
+    expect(await request(apiPath, GET_METHOD, {})).toBeNull();
+    expectRefreshTokensToBeCalled(false);
+    expect(showWarningMessageSpy).not.toBeCalled();
+    expectStoreToDispatchLogout(false);
+  });
+
   test('fetch throws network error -> shows warning and does not logout', async () => {
     mockNetworkErrorOnce();
     const resp = await makeRequest();
