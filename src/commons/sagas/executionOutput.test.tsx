@@ -296,6 +296,30 @@ describe('a test case', () => {
     expect(verdict().result).not.toBe('42');
   });
 
+  test('that Run interrupts during Run all test cases ends the batch', async () => {
+    const app = await setUpWithPlayground();
+    const { verdict } = await withTestcase(app, 'public');
+    const testcase = { answer: '42', score: 1, type: 'public' };
+    app.store.dispatch(
+      app.WorkspaceActions.updateWorkspace('assessment', {
+        editorTestcases: [
+          { ...testcase, program: 'first()' },
+          { ...testcase, program: 'second()' },
+        ],
+      } as any),
+    );
+    app.store.dispatch(app.WorkspaceActions.runAllTestcases('assessment'));
+    const editorRun = await app.started();
+    editorRun.done();
+    await app.started([editorRun]);
+
+    app.store.dispatch(app.WorkspaceActions.evalEditor('assessment'));
+
+    await vi.waitFor(() => expect(verdict().errors).toBeDefined());
+    await new Promise(resolve => setTimeout(resolve, 500));
+    expect(app.workers.filter(worker => worker.program?.includes('second()'))).toEqual([]);
+  });
+
   test('that is opaque leaves alone what an earlier run left open', async () => {
     const app = await setUpWithPlayground();
     const before = await app.run('program', 'assessment');
