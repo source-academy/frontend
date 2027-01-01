@@ -1,17 +1,17 @@
 import { IconNames } from '@blueprintjs/icons';
 import { createGrid, type GridOptions } from 'ag-grid-community';
+import { showApiError } from 'src/commons/api/showApiError';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import { useTokens } from 'src/commons/hooks/useTokens';
-import { getPopularVoteLeaderboard } from 'src/commons/sagas/RequestsSaga';
 import ControlButton from 'src/commons/ui/ControlButton';
 import classes from 'src/styles/GroundControl.module.scss';
+
+import { getPopularVoteLeaderboard } from '../api';
 
 type Props = {
   assessmentId: number;
 };
 
 function ExportVoteLeaderboardButton({ assessmentId }: Props) {
-  const tokens = useTokens({ throwWhenEmpty: true });
   const visibleEntries = useAppSelector(store => store.session.topContestLeaderboardDisplay);
 
   // onClick handler for fetching popular vote leaderboard, putting it into a grid and exporting data
@@ -19,8 +19,7 @@ function ExportVoteLeaderboardButton({ assessmentId }: Props) {
     const popularVoteLeaderboard = await getPopularVoteLeaderboard(
       assessmentId,
       visibleEntries,
-      tokens,
-    );
+    ).catch(showApiError);
     const gridContainer = document.createElement('div');
     const gridOptions: GridOptions = {
       rowData: popularVoteLeaderboard,
