@@ -283,6 +283,19 @@ describe('a test case', () => {
     await app.shows(['left over'], 'assessment');
   });
 
+  test('that Run interrupts fails, even if it had printed the expected value', async () => {
+    const app = await setUpWithPlayground();
+    const { run, verdict } = await withTestcase(app, 'public');
+    const worker = await run();
+    worker.print('42');
+    await app.shows(['42'], 'assessment');
+
+    app.store.dispatch(app.WorkspaceActions.evalEditor('assessment'));
+
+    await vi.waitFor(() => expect(verdict().errors?.[0].explain()).toBe('Execution interrupted'));
+    expect(verdict().result).not.toBe('42');
+  });
+
   test('that is opaque leaves alone what an earlier run left open', async () => {
     const app = await setUpWithPlayground();
     const before = await app.run('program', 'assessment');

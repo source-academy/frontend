@@ -1,5 +1,14 @@
 import type { ConductorConnectionError } from '@sourceacademy/conductor/common';
-import { call, getContext, put, select, type StrictEffect } from 'redux-saga/effects';
+import {
+  call,
+  cancel,
+  fork,
+  getContext,
+  put,
+  select,
+  type StrictEffect,
+  take,
+} from 'redux-saga/effects';
 
 import { describeConnectionFailure } from '../../../../features/conductor/connectionFailure';
 import LanguageDirectoryActions from '../../../../features/directory/LanguageDirectoryActions';
@@ -13,7 +22,7 @@ import { actions } from '../../../utils/ActionsHelper';
 import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
 import { EVAL_SILENT, type WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
 import { selectWorkspace } from '../../SafeEffects';
-import { evalCodeConductorSaga, toConductorInterpreterError } from './evalCode';
+import { evalCodeConductorSaga, isInterruptOf, toConductorInterpreterError } from './evalCode';
 
 /**
  * Runs a testcase under Conductor.
@@ -140,6 +149,11 @@ export function* runTestCaseConductor(
   }
 
   let connectionFailure: ConductorConnectionError | undefined;
+  let interrupted = false;
+  const interruptWatcher = yield fork(function* () {
+    yield take(isInterruptOf(workspaceLocation));
+    interrupted = true;
+  });
   try {
     connectionFailure = yield call(
       evalCodeConductorSaga,
@@ -168,6 +182,8 @@ export function* runTestCaseConductor(
     }
   }
 
+  yield cancel(interruptWatcher);
+
   const outputs: OutputStore = yield getContext('outputs');
   const output = outputs.getSection(workspaceLocation);
   // Not only the last entry: output can still arrive after an error.
@@ -188,6 +204,10 @@ export function* runTestCaseConductor(
         ? errors.map(error => shiftErrorLines(error, prependLineOffset))
         : errors;
     yield put(actions.evalTestcaseFailure(correctedErrors, workspaceLocation, index));
+    passed = false;
+  } else if (interrupted) {
+    const error = toConductorInterpreterError(new Error('Execution interrupted'));
+    yield put(actions.evalTestcaseFailure([error], workspaceLocation, index));
     passed = false;
   } else {
     // The testcase's own print(...) is the last line printed, since nothing runs
