@@ -201,3 +201,33 @@ describe('events', () => {
     expect(warnings()).toHaveLength(1);
   });
 });
+
+test('an assessment goal is saved with a target of one', async () => {
+  const meta = { type: GoalType.ASSESSMENT, assessmentNumber: 'M1', requiredCompletionFrac: 0.5 };
+  await dispatch(actions.bulkUpdateGoals([{ uuid: 'g', text: 'G', meta } as any]));
+  expect(sentRequests()[0].body.goals).toEqual([
+    { uuid: 'g', text: 'G', type: GoalType.ASSESSMENT, targetCount: 1, meta },
+  ]);
+});
+
+test('an achievement is saved with its dates, or null where it has none', async () => {
+  await dispatch(
+    actions.bulkUpdateAchievements([{ uuid: 'a', release: new Date('2027-01-02') } as any]),
+  );
+  expect(sentRequests()[0].body.achievements).toEqual([
+    { uuid: 'a', release: '2027-01-02T00:00:00.000Z', deadline: null },
+  ]);
+});
+
+test('the dates of an event goal are read', async () => {
+  const dates = ['release', 'deadline', 'observeFrom', 'observeTo'];
+  const meta = Object.fromEntries(dates.map(date => [date, '2027-01-02T00:00:00Z']));
+  answer('GET courses/1/self/goals', {
+    json: [{ uuid: 'g', meta: { type: GoalType.EVENT, ...meta } }],
+  });
+  await dispatch(actions.getOwnGoals());
+  const read = state().achievement.goals[0].meta;
+  expect(read).toMatchObject(
+    Object.fromEntries(dates.map(date => [date, new Date('2027-01-02T00:00:00Z')])),
+  );
+});
