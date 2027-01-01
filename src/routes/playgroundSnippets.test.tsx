@@ -34,7 +34,6 @@ const prepended = 'one\ntwo\nthree\nsecond program';
 
 const hashOf = (code: string) => `prgrm=${compressToEncodedURIComponent(code)}`;
 
-/** Renders what `content` gives on the page at `path`. */
 async function open(path: string, content: () => Promise<React.ReactNode>) {
   const app = await setUp();
   const { WorkspaceSettingsContext, EditorBinding } =
@@ -74,7 +73,6 @@ async function open(path: string, content: () => Promise<React.ReactNode>) {
       tab.id.replace('bp6-tab-title_side-content-tabs_', ''),
     );
 
-  /** Runs the code in the editor, having the worker print `line`. */
   const run = async (line: string) => {
     const before = app.workers.filter(worker => worker.program !== undefined);
     await click('Run');
@@ -94,7 +92,6 @@ const playgroundPage = () =>
     return <Playground />;
   });
 
-/** Two snippets of a section of the textbook, as the reader of it has them. */
 const textbookSection = () =>
   open('/sicpjs/3.2', async () => {
     const [{ default: CodeSnippet }, { CodeSnippetProvider }] = await Promise.all([
@@ -121,7 +118,6 @@ const textbookSection = () =>
     );
   });
 
-/** A snippet in an answer of the chatbot. */
 const chatbotAnswer = () =>
   open('/sicpjs/3.2', async () => {
     const [{ default: ChatbotCodeSnippet }, { useState }] = await Promise.all([
