@@ -28,7 +28,7 @@ export default defineConfig({
           Math.max(previous ?? 0, Math.floor(percent * 10 - 1) / 10),
         lines: 70.9,
         statements: 70.9,
-        functions: 68.5,
+        functions: 68.6,
         branches: 62,
       },
     },
