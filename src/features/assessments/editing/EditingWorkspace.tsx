@@ -60,6 +60,7 @@ import ManageQuestionTab from './EditingWorkspaceSideContentManageQuestionTab';
 import MCQQuestionTemplateTab from './EditingWorkspaceSideContentMcqQuestionTemplateTab';
 import ProgrammingQuestionTemplateTab from './EditingWorkspaceSideContentProgrammingQuestionTemplateTab';
 import TextAreaContent from './EditingWorkspaceSideContentTextAreaContent';
+import { withTestcaseLibraries } from './testcaseLibraries';
 import {
   retrieveLocalAssessment,
   storeLocalAssessment,
@@ -326,7 +327,12 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     </Dialog>
   );
 
+  // The test case runner looks the question up in the session, and needs it as it is being edited.
+  const shareAssessment = () =>
+    dispatch(SessionActions.updateAssessment(cloneDeep(withTestcaseLibraries(assessment!))));
+
   const handleTestcaseEval = (testcase: Testcase) => {
+    shareAssessment();
     // Copies, because the store freezes what it holds and these are still edited here.
     const editorTestcases = [cloneDeep(testcase)];
     handleUpdateWorkspace({ editorTestcases });
@@ -334,6 +340,7 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
   };
 
   const handleRunAllTestcases = () => {
+    shareAssessment();
     const question = assessment!.questions[formatedQuestionId()] as IProgrammingQuestion;
     const editorTestcases = cloneDeep(question.testcases.concat(question.testcasesPrivate ?? []));
     handleUpdateWorkspace({ editorTestcases });
