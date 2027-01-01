@@ -99,6 +99,20 @@ Where code goes is in [Source layout](source-layout.md). Some folders of `src/co
 - `src/commons/navigation/`: router integrations, including the unsaved-changes navigation prompt, and `coursePaths.ts`, which builds the URLs of a course. The router takes its segments from there, so add a new course page to it first.
 - `src/commons/permissions/`: what each role may do. See [Permissions](permissions.md).
 - `src/commons/hooks/`: focused hook modules. Import hooks from their individual files so generic hooks stay separate from session, Redux, and viewport dependencies.
+- `src/commons/workspace/`: the layout that the Playground and the assessment, grading and editing pages share, and the hooks that wire it up. See [Workspace pages](#workspace-pages).
+
+## Workspace pages
+
+A page with an editor draws a `Workspace` and gets what it has in common with the others from hooks, each given the workspace location where it needs one:
+
+- `useEditorProps`: the editor's properties and handlers.
+- `useReplProps` (in `features/execution/`, since it shows program output): those of the REPL, with its buttons.
+- `useVersionHistory`: the History button and its panel.
+- `useQuestionNavigation`: the previous, next and return buttons.
+
+A page spreads or places what a hook returns and adds what is particular to it. When pages need to differ, do that in the page rather than with a flag in a hook.
+
+The Playground is split in the same way. `PlaygroundCore` is the editor, the REPL and the running of programs. The `Playground` page adds sessions, devices, documentation and VS Code around it, and `SnippetPlayground` (in `features/sicp/`) is the editor of a textbook or chatbot snippet. What only one of the two needs goes in that one.
 
 ## Mobile layout
 
