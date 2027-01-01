@@ -345,6 +345,29 @@ describe('request', () => {
     expect(fetchMock).toBeCalledTimes(numRequests);
   });
 
+  test('409 Conflict -> returns the response, for the caller to read', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('Submission is locked', { status: 409 }));
+
+    const resp = await makeRequest();
+
+    expect(resp?.status).toBe(409);
+    expect(await resp?.text()).toBe('Submission is locked');
+    expect(showWarningMessageSpy).not.toBeCalled();
+  });
+
+  test('401 without a refresh token -> returns null without a warning or logout', async () => {
+    mock401ErrorResponseOnce();
+
+    expect(await request(apiPath, GET_METHOD, {})).toBeNull();
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      fullApiUrl,
+      generateApiCallHeadersAndFetchOptions(GET_METHOD, {}),
+    );
+    expectRefreshTokensToBeCalled(false);
+    expect(showWarningMessageSpy).not.toBeCalled();
+    expectStoreToDispatchLogout(false);
+  });
+
   test('fetch throws network error -> shows warning and does not logout', async () => {
     mockNetworkErrorOnce();
     const resp = await makeRequest();
