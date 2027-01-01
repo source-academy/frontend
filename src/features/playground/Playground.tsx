@@ -66,6 +66,7 @@ import { DEFAULT_WELCOME_TEXT } from '../../commons/utils/IntroductionHelper';
 import Workspace, { type WorkspaceProps } from '../../commons/workspace/Workspace';
 import { initSession, log } from '../eventLogging';
 import type { CodeDelta, Input, SelectionRange } from '../eventLogging/EventLoggingTypes';
+import { useOutput } from '../execution/useOutput';
 import { hashNamesLanguage, languageOfSnippetAt } from '../sicp/snippetLanguage';
 import { snippetShareHash } from '../sicp/snippetShareHash';
 import { handleHash } from './playgroundHash';
@@ -122,13 +123,13 @@ function Playground(props: Props) {
     editorSessionId,
     sessionDetails,
     isRunning,
-    output,
     replValue,
     replHistory,
     sharedbConnected,
     isFolderModeEnabled,
     activeEditorTabIndex,
   } = useAppSelector(state => state.workspaces[workspaceLocation]);
+  const output = useOutput(workspaceLocation);
   // The selected language's 1-based position in the language directory (0 if none).
   const languagePosition = useAppSelector(state => {
     const { languages, selectedLanguageId } = state.languageDirectory;

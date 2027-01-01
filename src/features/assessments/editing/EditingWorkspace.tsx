@@ -49,6 +49,7 @@ import Markdown from 'src/commons/ui/Markdown';
 import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation, WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
+import { useOutput } from 'src/features/execution/useOutput';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
@@ -91,13 +92,13 @@ function EditingWorkspace(props: EditingWorkspaceProps) {
     activeEditorTabIndex,
     editorTabs,
     isRunning,
-    output,
     replValue,
     replHistory,
     currentAssessment: storedAssessmentId,
     currentQuestion: storedQuestionId,
     programPrependValue,
   } = useAppSelector(store => store.workspaces[workspaceLocation]);
+  const output = useOutput(workspaceLocation);
 
   const { selectedTab } = useSideContent(workspaceLocation);
 

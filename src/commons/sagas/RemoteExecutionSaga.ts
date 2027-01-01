@@ -180,9 +180,9 @@ const RemoteExecutionSaga = combineSagaHandlers({
     yield put(
       actions.updateWorkspace(workspace, {
         isRunning: false,
-        output: [],
       }),
     );
+    yield put(actions.clearReplOutput(workspace));
     try {
       const connectPromise = new Promise((resolve, reject) => {
         try {

@@ -174,7 +174,6 @@ export const createDefaultWorkspace = (workspaceLocation: WorkspaceLocation): Wo
   editorSessionId: '',
   sessionDetails: null,
   editorTestcases: [],
-  output: [],
   replHistory: {
     browseIndex: null,
     records: [],
