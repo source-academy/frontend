@@ -311,4 +311,18 @@ describe('a test case', () => {
     await vi.waitFor(() => expect(verdict().errors).toHaveLength(1));
     expect(verdict().result).toBeUndefined();
   });
+
+  test('is not judged by what the run before it still had to show', async () => {
+    const app = await setUpWithPlayground();
+    const before = await app.run('program', 'assessment');
+    const { run, verdict } = await withTestcase(app, 'public');
+
+    const started = run();
+    before.print('left over');
+    const worker = await started;
+    worker.done();
+
+    await vi.waitFor(() => expect(verdict().result).toBe(''));
+    await app.shows(['left over'], 'assessment');
+  });
 });

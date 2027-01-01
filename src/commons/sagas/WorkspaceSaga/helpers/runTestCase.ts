@@ -123,9 +123,6 @@ export function* runTestCaseConductor(
   const prependLineOffset = prepend.trim().length > 0 ? prepend.split('\n').length : 0;
 
   yield put(actions.resetTestcase(workspaceLocation, index));
-  // So that what this testcase adds to the output does not join what was there, and is all that
-  // its verdict is taken from.
-  yield put(actions.startReplOutputSection(workspaceLocation));
 
   // Grading runs under that language - temporarily override the shared selection for this call, then
   // restore it, so a subsequent Run (outside the testing tab) goes back to using the user's language.
