@@ -54,7 +54,7 @@ async function open({ questionHasLanguage = true, inStore = true } = {}) {
     id: -1,
     type: 'Missions',
     globalDeployment: questionHasLanguage ? mockLibrary : { ...mockLibrary, ...language },
-    graderDeployment: mockLibrary,
+    graderDeployment: questionHasLanguage ? mockLibrary : { ...mockLibrary, chapter: -1 },
     longSummary: '',
     missionPDF: '',
     title: 'Mission',
