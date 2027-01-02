@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { Role } from 'src/commons/application/ApplicationTypes';
+import { assessmentJson } from 'src/commons/assessment/__fixtures__/assessmentBackend';
 import { answerOverviews, overviewJson } from 'src/commons/assessment/__fixtures__/overviewBackend';
 import {
   type AssessmentOverview,
@@ -142,6 +143,19 @@ describe('the achievement dashboard', () => {
     await vi.waitFor(() => expect(sent()).toContain('GET courses/1/assessments/7'));
   });
 
+  test('shows the feedback on the assessment behind an achievement', async () => {
+    answer('GET courses/1/assessments/7', {
+      json: assessmentJson([{ id: 1, comments: 'Neat' }, { id: 2 }], { id: 7 }),
+    });
+    await setup(Role.Student);
+    fireEvent.click(screen.getByRole('heading', { name: 'COMPLETED MISSIONS' }));
+    fireEvent.click(screen.getByRole('heading', { name: 'MISSION SEVEN' }));
+
+    expect(await screen.findByText('Neat')).toBeInTheDocument();
+    expect(screen.getByText('No Comments')).toBeInTheDocument();
+    expect(screen.getAllByText('XP: 100/200')).toHaveLength(2);
+  });
+
   test('offers hidden achievements to staff who ask for them', async () => {
     await setup(Role.Staff);
     expect(shown('HIDDEN')).toBe(false);
@@ -188,6 +202,22 @@ describe('the achievement dashboard', () => {
 
     await vi.waitFor(() => expect(shown('MISSION EIGHT')).toBe(true));
     expect(warnings()).toEqual([]);
+  });
+
+  test('shows the feedback on the assessment of a student', async () => {
+    answer(STUDENT_ASSESSMENTS, { json: [overviewJson(overview)] });
+    answer('GET courses/1/admin/users/2/assessments/7', {
+      json: assessmentJson([{ id: 1, comments: 'Neat' }], { id: 7 }),
+    });
+    await setup(Role.Staff);
+    pick('No User Selected', 'Grace');
+    await vi.waitFor(() => expect(sent()).toContain(STUDENT_ASSESSMENTS));
+    await settle();
+    fireEvent.click(await screen.findByRole('heading', { name: 'COMPLETED MISSIONS' }));
+    fireEvent.click(await screen.findByRole('heading', { name: 'MISSION SEVEN' }));
+
+    expect(await screen.findByText('Neat')).toBeInTheDocument();
+    expect(sent()).not.toContain('GET courses/1/assessments/7');
   });
 
   test('tells that the progress of a student could not be set', async () => {
