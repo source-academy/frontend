@@ -27,12 +27,7 @@ import { selectWorkspace } from '../SafeEffects';
 import { evalCodeConductorSaga, flushReplOutput } from './helpers/evalCode';
 import { evalEditorSaga } from './helpers/evalEditor';
 import { runTestCase } from './helpers/runTestCase';
-import {
-  fetchVersionHistorySaga,
-  nameVersionSaga,
-  restoreVersionSaga,
-  selectVersionSaga,
-} from './helpers/versionHistory';
+import { restoreVersionSaga, saveVersionSaga } from './helpers/versionHistory';
 
 const AUTOCOMPLETE_TIMEOUT_MS = 3_000;
 const LOCAL_COMPLETION_SCORE_BONUS = 1_000;
@@ -311,14 +306,8 @@ const WorkspaceSaga = combineSagaHandlers({
       }
     },
   },
-  [WorkspaceActions.fetchVersionHistory.type]: function* (action) {
-    yield* fetchVersionHistorySaga(action);
-  },
-  [WorkspaceActions.selectVersion.type]: function* (action) {
-    yield call(selectVersionSaga, action);
-  },
-  [WorkspaceActions.nameVersion.type]: function* (action) {
-    yield* nameVersionSaga(action);
+  [WorkspaceActions.saveVersion.type]: function* (action) {
+    yield call(saveVersionSaga, action);
   },
   [WorkspaceActions.restoreVersion.type]: function* (action) {
     yield call(restoreVersionSaga, action);

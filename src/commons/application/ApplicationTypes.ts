@@ -164,15 +164,7 @@ export const createDefaultWorkspace = (workspaceLocation: WorkspaceLocation): Wo
   isRunning: false,
   isWaitingForInput: false,
   updateUserRoleCallback: () => {},
-  versionHistory: {
-    versions: [],
-    selectedVersion: null,
-    selectedVersionCode: null,
-    isLoadingCode: false,
-    isLoading: false,
-    isHistoryPanelOpen: false,
-    isAutoSaving: false,
-  },
+  isAutoSaving: false,
   saveStatus: 'idle',
 });
 

@@ -1,0 +1,295 @@
+{
+  "src/commons/api/sessionExpiry.tsx": [
+    "features/academy/AcademyTypes"
+  ],
+  "src/commons/application/ApplicationTypes.ts": [
+    "features/directory/LanguageDirectoryTypes",
+    "features/directory/PluginDirectoryTypes",
+    "features/leaderboard/LeaderboardTypes",
+    "features/playground/PlaygroundTypes"
+  ],
+  "src/commons/application/ApplicationWrapper.test.tsx": [
+    "routes/router-config"
+  ],
+  "src/commons/application/ApplicationWrapper.tsx": [
+    "routes/academyRoutes",
+    "routes/router-config"
+  ],
+  "src/commons/application/actions/SessionActions.test.ts": [
+    "features/grading/GradingTypes"
+  ],
+  "src/commons/application/actions/SessionActions.ts": [
+    "features/grading/GradingTypes"
+  ],
+  "src/commons/application/reducers/SessionReducer.test.ts": [
+    "features/grading/GradingTypes"
+  ],
+  "src/commons/application/reducers/SessionsReducer.ts": [
+    "features/remoteExecution/RemoteExecutionActions"
+  ],
+  "src/commons/application/storedState.ts": [
+    "features/directory/LanguageDirectoryTypes",
+    "features/playground/PlaygroundTypes"
+  ],
+  "src/commons/application/types/SessionTypes.ts": [
+    "features/directory/languageMenu",
+    "features/grading/GradingTypes",
+    "features/remoteExecution/RemoteExecutionTypes"
+  ],
+  "src/commons/controlBar/ControlBarChapterSelect.tsx": [
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/courseLanguages"
+  ],
+  "src/commons/controlBar/ControlBarEvalButton.tsx": [
+    "features/directory/useHasReplInput"
+  ],
+  "src/commons/controlBar/ControlBarGoogleDriveButtons.tsx": [
+    "features/persistence/PersistenceTypes"
+  ],
+  "src/commons/controlBar/ControlBarShareButton.tsx": [
+    "features/playground/PlaygroundTypes"
+  ],
+  "src/commons/controlBar/github/ControlBarGitHubButtons.tsx": [
+    "features/github/GitHubTypes"
+  ],
+  "src/commons/dropdown/DropdownCreateCourse.tsx": [
+    "features/academy/AcademyActions",
+    "features/adminPanel/subcomponents/CourseConfigTypes"
+  ],
+  "src/commons/editor/EditorCompleters.test.tsx": [
+    "features/conductor/autocompleteModeStore",
+    "features/directory/LanguageDirectoryActions"
+  ],
+  "src/commons/editor/UseEditorCommands.test.tsx": [
+    "features/conductor/editorCommandsStore"
+  ],
+  "src/commons/editor/UseEditorCommands.ts": [
+    "features/directory/useLanguageDocumentation"
+  ],
+  "src/commons/editor/UseHighlighting.test.tsx": [
+    "features/conductor/analysisStore"
+  ],
+  "src/commons/editor/UseHover.test.tsx": [
+    "features/conductor/analysisStore"
+  ],
+  "src/commons/editor/UseTypeWarnings.test.ts": [
+    "features/conductor/typeWarningsStore"
+  ],
+  "src/commons/editor/UseTypeWarnings.ts": [
+    "features/conductor/typeWarningsStore"
+  ],
+  "src/commons/editor/languageEditorCommands.test.tsx": [
+    "features/conductor/editorCommandsStore"
+  ],
+  "src/commons/editor/languageEditorCommands.ts": [
+    "features/conductor/editorCommandsStore"
+  ],
+  "src/commons/editor/typeWarningAnnotations.ts": [
+    "features/conductor/typeWarningsStore"
+  ],
+  "src/commons/editor/useActiveAceMode.ts": [
+    "features/conductor/autocompleteModeStore"
+  ],
+  "src/commons/editor/useAnalysis.test.tsx": [
+    "features/conductor/analysisStore",
+    "features/conductor/autocompleteModeStore",
+    "features/directory/LanguageDirectoryActions"
+  ],
+  "src/commons/editor/useAnalysis.ts": [
+    "features/conductor/analysisStore"
+  ],
+  "src/commons/featureFlags/publicFlags.ts": [
+    "features/directory/flagDirectoryLanguageUrl",
+    "features/directory/flagDirectoryModulesUrl",
+    "features/directory/flagDirectoryPluginUrl"
+  ],
+  "src/commons/gitHubOverlay/FileExplorerDialog.test.tsx": [
+    "features/github/GitHubUtils"
+  ],
+  "src/commons/gitHubOverlay/FileExplorerDialog.tsx": [
+    "features/github/GitHubUtils"
+  ],
+  "src/commons/gitHubOverlay/GitHubTreeNodeCreator.test.tsx": [
+    "features/github/GitHubUtils"
+  ],
+  "src/commons/gitHubOverlay/GitHubTreeNodeCreator.tsx": [
+    "features/github/GitHubUtils"
+  ],
+  "src/commons/mobileWorkspace/MobileWorkspace.tsx": [
+    "features/directory/toolTabs",
+    "features/directory/useHasReplInput"
+  ],
+  "src/commons/mocks/AchievementMocks.ts": [
+    "features/achievement/AchievementTypes",
+    "features/achievement/ExpressionTypes"
+  ],
+  "src/commons/mocks/BackendMocks.ts": [
+    "features/grading/GradingTypes"
+  ],
+  "src/commons/mocks/GradingMocks.ts": [
+    "features/dashboard/schemas",
+    "features/grading/GradingTypes"
+  ],
+  "src/commons/mocks/StoreMocks.ts": [
+    "features/execution/outputStore"
+  ],
+  "src/commons/mocks/TeamFormationMocks.ts": [
+    "features/teamFormation/TeamFormationForm",
+    "features/teamFormation/schemas"
+  ],
+  "src/commons/navigation/coursePaths.test.ts": [
+    "routes/academyRoutes",
+    "routes/router-config"
+  ],
+  "src/commons/navigationBar/NavigationBar.tsx": [
+    "features/directory/courseLanguages",
+    "features/textbook/navigationBar/TextbookNavigationBar",
+    "features/textbook/textbooks"
+  ],
+  "src/commons/navigationBar/subcomponents/NavigationBarLangSelectButton.test.tsx": [
+    "features/directory/LanguageDirectoryActions"
+  ],
+  "src/commons/navigationBar/subcomponents/NavigationBarLangSelectButton.tsx": [
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/courseLanguages",
+    "features/directory/languageMenu",
+    "features/textbook/textbooks"
+  ],
+  "src/commons/sagas/CourseLanguages.test.ts": [
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/languageMenu",
+    "features/playground/PlaygroundActions"
+  ],
+  "src/commons/sagas/GitHubPersistenceSaga.ts": [
+    "features/github/GitHubActions",
+    "features/github/GitHubUtils"
+  ],
+  "src/commons/sagas/LanguageDirectorySaga.test.ts": [
+    "features/directory/LanguageDirectoryActions"
+  ],
+  "src/commons/sagas/LanguageDirectorySaga.ts": [
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/LanguageDirectoryTypes",
+    "features/directory/chapterLanguage",
+    "features/directory/courseLanguages",
+    "features/directory/flagDirectoryLanguageUrl",
+    "features/directory/languageMenu",
+    "features/directory/legacyLanguageIds",
+    "features/directory/programKey",
+    "features/playground/PlaygroundActions",
+    "features/playground/PlaygroundTypes"
+  ],
+  "src/commons/sagas/LanguageProgram.test.ts": [
+    "features/directory/LanguageDirectoryActions",
+    "features/playground/PlaygroundActions"
+  ],
+  "src/commons/sagas/LoginSaga.ts": [
+    "features/vscode/messages"
+  ],
+  "src/commons/sagas/PersistenceSaga.test.ts": [
+    "features/directory/LanguageDirectoryActions",
+    "features/playground/PlaygroundActions"
+  ],
+  "src/commons/sagas/PersistenceSaga.tsx": [
+    "features/persistence/PersistenceTypes",
+    "features/playground/selectProgramRevision"
+  ],
+  "src/commons/sagas/PlaygroundSaga.test.ts": [
+    "features/playground/PlaygroundActions"
+  ],
+  "src/commons/sagas/PlaygroundSaga.ts": [
+    "features/directory/LanguageDirectoryTypes",
+    "features/directory/languageIdCodec",
+    "features/playground/PlaygroundActions"
+  ],
+  "src/commons/sagas/PluginDirectorySaga.ts": [
+    "features/directory/PluginDirectoryActions",
+    "features/directory/flagDirectoryPluginUrl"
+  ],
+  "src/commons/sagas/WorkspaceSaga.test.ts": [
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/testCaseLanguage"
+  ],
+  "src/commons/sagas/WorkspaceSaga/helpers/evalCode.ts": [
+    "features/conductor/BrowserHostPlugin",
+    "features/conductor/connectionFailure",
+    "features/conductor/errorPosition",
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/toolTabs",
+    "features/execution/ExecutionSession"
+  ],
+  "src/commons/sagas/WorkspaceSaga/helpers/evalEditor.ts": [
+    "features/achievement/AchievementTypes",
+    "features/directory/LanguageDirectoryTypes",
+    "features/remoteExecution/RemoteExecutionTypes"
+  ],
+  "src/commons/sagas/WorkspaceSaga/helpers/runTestCase.ts": [
+    "features/conductor/connectionFailure",
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/testCaseLanguage",
+    "features/execution/outputStore"
+  ],
+  "src/commons/sagas/WorkspaceSaga/helpers/versionHistory.ts": [
+    "features/assessments/AssessmentUtils"
+  ],
+  "src/commons/sagas/WorkspaceSaga/index.ts": [
+    "features/achievement/AchievementTypes",
+    "features/conductor/AutocompletePlugin",
+    "features/conductor/BrowserHostPlugin",
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/LanguageDirectoryTypes",
+    "features/directory/testCaseLanguage",
+    "features/remoteExecution/RemoteExecutionTypes"
+  ],
+  "src/commons/sagas/__fixtures__/executionApp.ts": [
+    "features/conductor/createConductor",
+    "features/directory/LanguageDirectoryActions",
+    "features/remoteExecution/RemoteExecutionActions",
+    "features/remoteExecutionConductor/RemoteExecutionConductorActions"
+  ],
+  "src/commons/sagas/__fixtures__/executionPages.tsx": [
+    "features/playground/Playground"
+  ],
+  "src/commons/sagas/helpers/conductorEvaluatorCache.test.ts": [
+    "features/conductor/autocompleteModeStore",
+    "features/conductor/connectionFailure",
+    "features/conductor/createConductor",
+    "features/conductor/deferredConductorTabService"
+  ],
+  "src/commons/sagas/helpers/conductorEvaluatorCache.ts": [
+    "features/conductor/BrowserHostPlugin",
+    "features/directory/flagDirectoryModulesUrl",
+    "features/directory/flagDirectoryPluginUrl",
+    "features/execution/EvaluatorPool",
+    "features/execution/preparedWorker"
+  ],
+  "src/commons/sagas/openFileInPlaygroundSaga.ts": [
+    "features/directory/LanguageDirectoryActions",
+    "features/persistence/PersistenceTypes"
+  ],
+  "src/commons/sideContent/SideContentHelper.ts": [
+    "features/directory/toolTabs"
+  ],
+  "src/commons/sideContent/content/SideContentDocumentation.tsx": [
+    "features/directory/useLanguageDocumentation"
+  ],
+  "src/commons/ui/dateTimePickers/DatePicker.test.tsx": [
+    "features/achievement/control/goalEditor/EditableDate"
+  ],
+  "src/commons/utils/ActionsHelper.ts": [
+    "features/academy/AcademyActions",
+    "features/achievement/AchievementActions",
+    "features/directory/LanguageDirectoryActions",
+    "features/directory/PluginDirectoryActions",
+    "features/github/GitHubActions",
+    "features/groundControl/GroundControlActions",
+    "features/leaderboard/LeaderboardActions",
+    "features/persistence/PersistenceActions",
+    "features/playground/PlaygroundActions",
+    "features/remoteExecution/RemoteExecutionActions",
+    "features/remoteExecutionConductor/RemoteExecutionConductorActions"
+  ],
+  "src/commons/workspace/Workspace.tsx": [
+    "features/directory/useHasReplInput"
+  ]
+}
