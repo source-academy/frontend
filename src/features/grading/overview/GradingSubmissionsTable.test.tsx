@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import type { ColumnFilter } from '../GradingTypes';
 import GradingSubmissionTable from './GradingSubmissionsTable';
 
 const data = vi.hoisted(() => ({
@@ -8,7 +9,7 @@ const data = vi.hoisted(() => ({
   navigate: vi.fn(),
   setPage: vi.fn(),
   setColumnFilters: vi.fn(),
-  filters: [],
+  filters: [] as ColumnFilter[],
   grid: {} as { onCellClicked?: (event: object) => void },
 }));
 vi.mock('ag-grid-react', () => ({
@@ -34,6 +35,7 @@ vi.mock('./useGradingTableParams', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  data.filters = [];
   vi.useFakeTimers();
 });
 
@@ -95,4 +97,30 @@ test('clicking a row leads to the submission', () => {
   );
   data.grid.onCellClicked!({ colDef: { field: 'studentName' }, data: { actionsIndex: 3 } });
   expect(data.navigate).toHaveBeenCalledExactlyOnceWith('/courses/1/grading/3');
+});
+
+test('removing one filter keeps other filters on the same column and other columns', () => {
+  data.filters = [
+    { id: 'studentName', value: 'Alice' },
+    { id: 'studentName', value: 'Bob' },
+    { id: 'groupName', value: 'Alice' },
+    { id: 'assessmentName', value: 'Mission 1' },
+  ];
+  render(
+    <GradingSubmissionTable
+      showAllSubmissions
+      totalRows={1}
+      pageSize={10}
+      submissions={[]}
+      isLoading={false}
+      onCellFiltersChange={vi.fn()}
+    />,
+  );
+  expect(screen.getAllByRole('button', { name: /Remove .* filter/ })).toHaveLength(4);
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Bob filter' }));
+  expect(data.setColumnFilters).toHaveBeenCalledExactlyOnceWith([
+    { id: 'studentName', value: 'Alice' },
+    { id: 'groupName', value: 'Alice' },
+    { id: 'assessmentName', value: 'Mission 1' },
+  ]);
 });
