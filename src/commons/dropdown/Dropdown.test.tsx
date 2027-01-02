@@ -1,4 +1,5 @@
 import type { Store } from '@reduxjs/toolkit';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
@@ -30,11 +31,13 @@ const getMockedStore = ({
 
 const getElement = (mockStore: Store<OverallState>) => (
   <Provider store={mockStore}>
-    <WorkspaceSettingsContext.Provider value={[{ editorBinding: EditorBinding.NONE }, vi.fn()]}>
-      <MemoryRouter>
-        <Dropdown />
-      </MemoryRouter>
-    </WorkspaceSettingsContext.Provider>
+    <QueryClientProvider client={new QueryClient()}>
+      <WorkspaceSettingsContext.Provider value={[{ editorBinding: EditorBinding.NONE }, vi.fn()]}>
+        <MemoryRouter>
+          <Dropdown />
+        </MemoryRouter>
+      </WorkspaceSettingsContext.Provider>
+    </QueryClientProvider>
   </Provider>
 );
 
