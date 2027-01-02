@@ -25,14 +25,17 @@ function AchievementControl() {
   const { inferencer, isDirty, deletedAchievementUuids, deletedGoalUuids } = snapshot;
 
   function publishChanges() {
-    publish({
-      courseId,
-      goals: inferencer.getAllGoals(),
-      achievements: inferencer.getAllAchievements(),
-      deletedGoalUuids,
-      deletedAchievementUuids,
-    });
-    draft.markPublished();
+    const { done, failed } = draft.beginPublication();
+    publish(
+      {
+        courseId,
+        goals: inferencer.getAllGoals(),
+        achievements: inferencer.getAllAchievements(),
+        deletedGoalUuids,
+        deletedAchievementUuids,
+      },
+      { onSuccess: done, onError: failed },
+    );
   }
 
   return (
