@@ -2,7 +2,6 @@ import { cloneDeep } from 'lodash-es';
 import type { SagaIterator } from 'redux-saga';
 import { call, put, select, takeEvery } from 'redux-saga/effects';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
-import DashboardActions from 'src/features/dashboard/DashboardActions';
 
 import type { GradingQuery, GradingQuestion } from '../../features/grading/GradingTypes';
 import SessionActions from '../application/actions/SessionActions';
@@ -23,7 +22,7 @@ import {
   mockAssessmentOverviews,
   mockAssessments,
 } from './AssessmentMocks';
-import { mockFetchGrading, mockGradingQuery, mockGradingSummary } from './GradingMocks';
+import { mockFetchGrading, mockGradingQuery } from './GradingMocks';
 import {
   mockBulkUploadTeam,
   mockCreateTeam,
@@ -398,8 +397,4 @@ export function* mockBackendSaga(): SagaIterator {
       yield put(actions.setAdminPanelCourseRegistrations(courseRegistrations));
     },
   );
-
-  yield takeEvery(DashboardActions.fetchGroupGradingSummary.type, function* () {
-    yield put(actions.updateGroupGradingSummary(cloneDeep(mockGradingSummary)));
-  });
 }

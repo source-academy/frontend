@@ -1,6 +1,6 @@
 import { apiClient, coursePath } from 'src/commons/api/apiClient';
 
-import type { GradingSummary } from './DashboardTypes';
+import { gradingSummarySchema } from './schemas';
 
 export const getGradingSummary = async () =>
-  apiClient.get<GradingSummary>(coursePath('admin/grading/summary'));
+  apiClient.getValidated(coursePath('admin/grading/summary'), gradingSummarySchema);

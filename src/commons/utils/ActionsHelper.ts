@@ -1,6 +1,5 @@
 import AcademyActions from '../../features/academy/AcademyActions';
 import AchievementActions from '../../features/achievement/AchievementActions';
-import DashboardActions from '../../features/dashboard/DashboardActions';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import PluginDirectoryActions from '../../features/directory/PluginDirectoryActions';
 import GitHubActions from '../../features/github/GitHubActions';
@@ -26,7 +25,6 @@ export const actions = {
   ...LeaderboardActions,
   ...CommonsActions,
   ...CollabEditingActions,
-  ...DashboardActions,
   ...InterpreterActions,
   ...PlaygroundActions,
   ...SessionActions,

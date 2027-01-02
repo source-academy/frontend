@@ -1,4 +1,4 @@
-import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
+import type { GradingSummary } from '../../features/dashboard/schemas';
 import type {
   GradingAnswer,
   GradingAssessment,

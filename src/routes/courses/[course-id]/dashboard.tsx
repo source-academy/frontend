@@ -1,12 +1,12 @@
+import { useQuery } from '@tanstack/react-query';
 import type { ColDef } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 import { startCase } from 'lodash-es';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useAppSelector } from 'src/commons/hooks/useAppSelector';
+import { useSession } from 'src/commons/hooks/useSession';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
+import { dashboardQueries } from 'src/features/dashboard/queries';
 
 import ContentDisplay from '../../../commons/ui/ContentDisplay';
-import { fetchGroupGradingSummary } from '../../../features/dashboard/DashboardActions';
 
 const defaultColumnDefs: ColDef = {
   flex: 1,
@@ -16,10 +16,15 @@ const defaultColumnDefs: ColDef = {
 };
 
 function Dashboard() {
-  const dispatch = useAppDispatch();
-  const gradingSummary = useAppSelector(state => state.dashboard.gradingSummary);
+  const { courseId } = useSession();
+  const { data: gradingSummary } = useQuery({
+    ...dashboardQueries.gradingSummary(courseId),
+    enabled: courseId !== undefined,
+    // Grading changes it
+    staleTime: 0,
+  });
 
-  const columnDefs = gradingSummary.cols.map(e => {
+  const columnDefs = gradingSummary?.cols.map(e => {
     return {
       headerName: startCase(e),
       field: e,
@@ -32,9 +37,9 @@ function Dashboard() {
         <AgGridReact
           theme={themeSource}
           domLayout="autoHeight"
-          columnDefs={columnDefs}
+          columnDefs={columnDefs ?? []}
           defaultColDef={defaultColumnDefs}
-          rowData={gradingSummary.rows}
+          rowData={gradingSummary?.rows ?? []}
           rowHeight={30}
           suppressCellFocus
           suppressMovableColumns
@@ -45,7 +50,7 @@ function Dashboard() {
 
   return (
     <div>
-      <ContentDisplay display={content} onLoad={() => dispatch(fetchGroupGradingSummary())} />
+      <ContentDisplay display={content} />
     </div>
   );
 }

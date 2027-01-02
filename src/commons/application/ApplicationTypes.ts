@@ -1,7 +1,6 @@
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
 
 import type { AchievementState } from '../../features/achievement/AchievementTypes';
-import type { DashboardState } from '../../features/dashboard/DashboardTypes';
 import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
 import type { PluginDirectoryState } from '../../features/directory/PluginDirectoryTypes';
 import type { LeaderboardState } from '../../features/leaderboard/LeaderboardTypes';
@@ -26,7 +25,6 @@ export type OverallState = {
   readonly playground: PlaygroundState;
   readonly session: SessionState;
   readonly workspaces: WorkspaceManagerState;
-  readonly dashboard: DashboardState;
   readonly featureFlags: FeatureFlagsState;
   readonly fileSystem: FileSystemState;
   readonly sideContent: SideContentManagerState;
@@ -117,13 +115,6 @@ export enum Role {
 }
 
 export const defaultRouter: RouterState = null;
-
-export const defaultDashboard: DashboardState = {
-  gradingSummary: {
-    cols: [],
-    rows: [],
-  },
-};
 
 export const defaultAchievement: AchievementState = {
   achievements: [],
@@ -302,7 +293,6 @@ export const defaultState: OverallState = {
   router: defaultRouter,
   achievement: defaultAchievement,
   leaderboard: defaultLeaderboard,
-  dashboard: defaultDashboard,
   playground: defaultPlayground,
   session: defaultSession,
   workspaces: defaultWorkspaceManager,
