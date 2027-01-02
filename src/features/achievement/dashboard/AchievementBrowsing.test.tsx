@@ -4,19 +4,29 @@ import {
   type AssessmentOverview,
   AssessmentStatuses,
 } from 'src/commons/assessment/AssessmentTypes';
-import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
-import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
+import {
+  answer,
+  resetBackend,
+  sent,
+  sentRequests,
+  settle,
+  store,
+  successes,
+  warnings,
+} from 'src/commons/sagas/__fixtures__/fakeBackend';
+import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import AchievementActions from '../AchievementActions';
+import { answerAchievements, answerGoals, OWN_GOALS } from '../__fixtures__/achievementBackend';
 import { type AchievementItem, GoalType } from '../AchievementTypes';
 import { achievementTemplate } from '../control/achievementEditor/AchievementTemplate';
 import AchievementDashboard from './AchievementDashboard';
 
-vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
-  showSuccessMessage: vi.fn(),
-  showWarningMessage: vi.fn(),
-}));
+vi.mock('src/commons/utils/Constants', async importOriginal => {
+  const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
+  return withBackend(await importOriginal());
+});
 
 const achievement = (values: Partial<AchievementItem>): AchievementItem => ({
   ...achievementTemplate,
@@ -64,34 +74,44 @@ const overview = {
   shortSummary: 'Seventh',
 } as AssessmentOverview;
 
-const setup = (role: Role) =>
-  renderAt(<AchievementDashboard />, {
-    state: {
-      session: {
-        role,
-        courseRegId: 1,
-        name: 'Ada',
-        assessmentOverviews: [overview],
-        assessmentConfigurations: [{ type: 'Missions' } as any],
-      },
-      achievement: {
-        achievements,
-        goals: [goal('met', true), goal('unmet', false)],
-        users: [
-          { courseRegId: 1, name: 'Ada', username: 'e1', group: '' },
-          { courseRegId: 2, name: 'Grace', username: 'e2', group: '' },
-        ],
-      },
-    },
-  });
+const STUDENT_GOALS = 'GET courses/1/admin/users/2/goals';
+const STUDENT_ASSESSMENTS = 'GET courses/1/admin/users/2/assessments';
+
+async function setup(role: Role) {
+  store.dispatch(actions.setCourseRegistration({ courseId: 1, courseRegId: 1, role } as any));
+  store.dispatch(actions.setAssessmentConfigurations([{ type: 'Missions' } as any]));
+  renderWithBackend(<AchievementDashboard />);
+  await screen.findByRole('heading', { name: 'DONE' });
+  await screen.findByRole('heading', { name: 'COMPLETED MISSIONS' });
+  await settle();
+}
 
 const shown = (title: string) => screen.queryByRole('heading', { name: title }) !== null;
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  resetBackend();
+  answerAchievements(achievements);
+  answerGoals(OWN_GOALS, [goal('met', true), goal('unmet', false)]);
+  answer('GET courses/1/assessments', { json: [overview] });
+  answer('GET courses/1/user/total_xp', { json: { totalXp: 100 } });
+  answer('GET courses/1/admin/users/2/total_xp', { json: { totalXp: 0 } });
+  answer('GET courses/1/admin/users', {
+    json: [
+      { courseRegId: 1, course_id: 1, name: 'Ada', username: 'e1', role: 'staff', group: null },
+      { courseRegId: 2, course_id: 1, name: 'Grace', username: 'e2', role: 'student', group: null },
+    ],
+  });
+  answerGoals(
+    STUDENT_GOALS,
+    [goal('met', false), goal('unmet', false)],
+    [goal('met', false), goal('unmet', true)],
+  );
+  answer(STUDENT_ASSESSMENTS, { json: [] });
+});
 
 describe('the achievement dashboard', () => {
-  test('lists released achievements, with completed assessments under their type', () => {
-    setup(Role.Student);
+  test('lists released achievements, with completed assessments under their type', async () => {
+    await setup(Role.Student);
     expect(['DONE', 'OPEN', 'PARENT', 'COMPLETED MISSIONS'].map(shown)).toEqual(
       Array(4).fill(true),
     );
@@ -102,8 +122,8 @@ describe('the achievement dashboard', () => {
     expect(shown('MISSION SEVEN')).toBe(true);
   });
 
-  test('shows the achievement that is clicked, with its goals and completion text', () => {
-    setup(Role.Student);
+  test('shows the achievement that is clicked, with its goals and completion text', async () => {
+    await setup(Role.Student);
     expect(shown('Select an achievement')).toBe(true);
 
     fireEvent.click(screen.getByRole('heading', { name: 'DONE' }));
@@ -113,18 +133,16 @@ describe('the achievement dashboard', () => {
     expect(screen.getByText('Well done')).toBeInTheDocument();
   });
 
-  test('asks for the assessment behind an achievement', () => {
-    const { store } = setup(Role.Student);
+  test('asks for the assessment behind an achievement', async () => {
+    await setup(Role.Student);
     fireEvent.click(screen.getByRole('heading', { name: 'COMPLETED MISSIONS' }));
     fireEvent.click(screen.getByRole('heading', { name: 'MISSION SEVEN' }));
 
-    expect(store.getActions()).toContainEqual(
-      expect.objectContaining({ type: 'session/fetchAssessment' }),
-    );
+    await vi.waitFor(() => expect(sent()).toContain('GET courses/1/assessments/7'));
   });
 
-  test('offers hidden achievements to staff who ask for them', () => {
-    setup(Role.Staff);
+  test('offers hidden achievements to staff who ask for them', async () => {
+    await setup(Role.Staff);
     expect(shown('HIDDEN')).toBe(false);
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'View Hidden Achievements' }));
@@ -137,35 +155,48 @@ describe('the achievement dashboard', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: option }));
   };
 
-  test('lets staff set the progress of a student on a manual goal', () => {
-    const { store } = setup(Role.Staff);
+  test('lets staff set the progress of a student on a manual goal', async () => {
+    await setup(Role.Staff);
     pick('No User Selected', 'Grace');
+    await vi.waitFor(() => expect(sent()).toContain(STUDENT_GOALS));
+    await settle();
+    expect(sent()).toContain(STUDENT_ASSESSMENTS);
     pick('No Goal Selected', 'Goal unmet');
     fireEvent.change(screen.getByPlaceholderText('Count'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Update Goal' }));
 
-    expect(store.getActions()).toContainEqual(AchievementActions.getGoals(2));
-    expect(store.getActions()).toContainEqual(AchievementActions.getUserAssessmentOverviews(2));
-    expect(store.getActions()).toContainEqual(
-      AchievementActions.updateGoalProgress(2, {
-        uuid: 'unmet',
-        count: 2,
-        targetCount: 2,
-        completed: true,
-      }),
+    await vi.waitFor(() => expect(successes()).toEqual(['Goal updated']));
+    expect(sentRequests().find(({ request }) => request.startsWith('POST'))).toMatchObject({
+      request: 'POST courses/1/admin/users/2/goals/unmet/progress',
+      body: { progress: { uuid: 'unmet', count: 2, targetCount: 2, completed: true } },
+    });
+    await vi.waitFor(() =>
+      expect(sent().filter(request => request === STUDENT_GOALS)).toHaveLength(2),
     );
   });
 
-  test('warns when the user or the goal is missing', () => {
-    setup(Role.Staff);
+  test('tells that the progress of a student could not be set', async () => {
+    answer('POST courses/1/admin/users/2/goals/unmet/progress', { status: 400 });
+    await setup(Role.Staff);
+    pick('No User Selected', 'Grace');
+    await vi.waitFor(() => expect(sent()).toContain(STUDENT_GOALS));
+    await settle();
+    pick('No Goal Selected', 'Goal unmet');
     fireEvent.click(screen.getByRole('button', { name: 'Update Goal' }));
 
-    expect(showWarningMessage).toHaveBeenCalledWith('Goal not selected');
-    expect(showWarningMessage).toHaveBeenCalledWith('User not selected');
+    await vi.waitFor(() => expect(warnings()).toHaveLength(1));
+    expect(successes()).toEqual([]);
   });
 
-  test('opens the prerequisites of a task', () => {
-    setup(Role.Student);
+  test('warns when the user or the goal is missing', async () => {
+    await setup(Role.Staff);
+    fireEvent.click(screen.getByRole('button', { name: 'Update Goal' }));
+
+    expect(warnings()).toEqual(['Goal not selected', 'User not selected']);
+  });
+
+  test('opens the prerequisites of a task', async () => {
+    await setup(Role.Student);
     const task = screen.getByRole('heading', { name: 'PARENT' }).closest('li')!;
     fireEvent.click(screen.getByRole('heading', { name: 'PARENT' }));
 
