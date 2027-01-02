@@ -34,9 +34,6 @@ describe('the dialog that creates a course', () => {
     type(/^Course Name/, 'Programming Methodology');
     type(/^Course Short Name/, 'CS1101S');
     type(/^LLM API Key/, 'key');
-    for (const name of ['Viewable', 'Enable Achievements', 'Enable Game', 'Enable LLM Grading']) {
-      fireEvent.click(screen.getByRole('checkbox', { name }));
-    }
     fireEvent.change(document.getElementById('moduleHelpText')!, { target: { value: '**Help**' } });
     fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
     expect(screen.getByText('Help').tagName).toBe('STRONG');
@@ -44,18 +41,39 @@ describe('the dialog that creates a course', () => {
 
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
+        type: 'academy/createCourse',
         payload: {
           courseName: 'Programming Methodology',
           courseShortName: 'CS1101S',
-          viewable: false,
-          enableGame: false,
-          enableAchievements: false,
-          enableLlmGrading: true,
+          viewable: true,
+          enableGame: true,
+          enableAchievements: true,
+          enableLlmGrading: false,
           moduleHelpText: '**Help**',
           llmApiKey: 'key',
         },
       }),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  // One at a time, so that a switch bound to the setting of another is caught
+  test.each([
+    ['Viewable', 'viewable', false],
+    ['Enable Achievements', 'enableAchievements', false],
+    ['Enable Game', 'enableGame', false],
+    ['Enable LLM Grading', 'enableLlmGrading', true],
+  ])('has a switch "%s"', (name, setting, value) => {
+    type(/^Course Name/, 'Course');
+    fireEvent.click(screen.getByRole('checkbox', { name }));
+    create();
+
+    expect(dispatch.mock.lastCall![0].payload).toMatchObject({
+      viewable: true,
+      enableAchievements: true,
+      enableGame: true,
+      enableLlmGrading: false,
+      [setting]: value,
+    });
   });
 });
