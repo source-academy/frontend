@@ -9,16 +9,7 @@ import type {
   Tokens,
   User,
 } from '../application/types/SessionTypes';
-import type {
-  Assessment,
-  AssessmentConfiguration,
-  AssessmentOverview,
-  ContestEntry,
-  IContestVotingQuestion,
-  IProgrammingQuestion,
-} from '../assessment/AssessmentTypes';
-import { QuestionTypes } from '../assessment/AssessmentTypes';
-import { castLibrary } from '../utils/CastBackend';
+import type { AssessmentConfiguration } from '../assessment/AssessmentTypes';
 import Constants from '../utils/Constants';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import { request } from '../utils/RequestHelper';
@@ -128,28 +119,6 @@ export const putLatestViewedCourse = async (
 };
 
 /**
- * GET /courses/{courseId}/assessments
- */
-export const getAssessmentOverviews = async (
-  tokens: Tokens,
-): Promise<AssessmentOverview[] | null> => {
-  const resp = await request(`${courseId()}/assessments`, 'GET', {
-    ...tokens,
-  });
-  if (!resp || !resp.ok) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const assessmentOverviews = await resp.json();
-
-  return assessmentOverviews.map((overview: any) => {
-    delete overview.gradedCount;
-    delete overview.questionCount;
-
-    return overview as AssessmentOverview;
-  });
-};
-
-/**
  * GET /courses/{courseId}/user/total_xp
  */
 export const getTotalXp = async (tokens: Tokens, courseRegId?: number): Promise<number | null> => {
@@ -171,160 +140,6 @@ export const getTotalXp = async (tokens: Tokens, courseRegId?: number): Promise<
   }
   const totalXp = await resp.json();
   return totalXp;
-};
-
-/**
- * GET /courses/{courseId}/assessments/{assessmentId}
- * Note: if assessment is password-protected, a corresponding unlock request will be sent to
- * POST /courses/{courseId}/assessments/{assessmentId}/unlock
- */
-export const getAssessment = async (
-  assessmentId: number,
-  tokens: Tokens,
-  courseRegId?: number,
-  password?: string,
-): Promise<Assessment | null> => {
-  let resp;
-  if (courseRegId !== undefined) {
-    // If courseRegId is provided, we are getting the assessment for another user as an admin
-    resp = await request(
-      `${courseId()}/admin/users/${courseRegId}/assessments/${assessmentId}`,
-      'GET',
-      {
-        ...tokens,
-      },
-    );
-  } else {
-    // Otherwise, we are getting the assessment for the current user
-    if (password === undefined) {
-      // No password required (either not password-protected, or already previously unlocked)
-      resp = await request(`${courseId()}/assessments/${assessmentId}`, 'GET', {
-        ...tokens,
-      });
-    } else {
-      // First-time unlocking password-protected assessments
-      resp = await request(`${courseId()}/assessments/${assessmentId}/unlock`, 'POST', {
-        ...tokens,
-        body: { password },
-        errorMessage: 'Incorrect password',
-      });
-    }
-  }
-
-  if (!resp || !resp.ok) {
-    // Failed to load assessment, go back
-    window.history.back();
-    return null;
-  }
-
-  const assessment = (await resp.json()) as Assessment;
-
-  assessment.questions = assessment.questions.map(q => {
-    if (q.type === QuestionTypes.programming) {
-      const question = q as IProgrammingQuestion;
-      question.autogradingResults = question.autogradingResults || [];
-      question.prepend = question.prepend || '';
-      question.postpend = question.postpend || '';
-      question.testcases = question.testcases || [];
-      q = question;
-    }
-
-    if (q.type === QuestionTypes.voting) {
-      const question = q as IContestVotingQuestion;
-      question.prepend = question.prepend || '';
-      question.postpend = question.postpend || '';
-    }
-
-    // If the backend returns :nil (null) for grader, then the question is not graded
-    // Delete the grader and gradedAt attributes
-    if (q.grader === null) {
-      delete q.grader;
-      delete q.gradedAt;
-    }
-
-    // Make library.external.name uppercase
-    q.library.external.name = q.library.external.name.toUpperCase();
-    // Make globals into an Array of (string, value)
-    q.library.globals = Object.entries(q.library.globals as object).map(entry => {
-      try {
-        entry[1] = window.eval(entry[1]);
-      } catch (e) {
-        // Preserve the original value when it cannot be evaluated as JavaScript.
-      }
-      return entry;
-    });
-    // The language and evaluator are null for a question without them (not yet converted above:
-    // `castLibrary` takes the library as the backend sends it, with the globals as an object)
-    q.library = {
-      ...q.library,
-      language: q.library.language ?? undefined,
-      evaluator: q.library.evaluator ?? undefined,
-    };
-    // The library that the test cases run under is cast like the question's own, and absent (not
-    // null) for a question without
-    if (q.frontendGradingLibrary) {
-      q.frontendGradingLibrary = castLibrary(q.frontendGradingLibrary);
-    } else {
-      delete q.frontendGradingLibrary;
-    }
-
-    return q;
-  });
-  return assessment;
-};
-
-/**
- * POST /courses/{courseId}/assessments/question/{questionId}/answer
- */
-export const postAnswer = async (
-  id: number,
-  answer: string | number | ContestEntry[],
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/assessments/question/${id}/answer`, 'POST', {
-    ...tokens,
-    body: typeof answer == 'object' ? { answer: answer } : { answer: `${answer}` },
-    noHeaderAccept: true,
-  });
-  return resp;
-};
-
-/**
- * POST /courses/{courseId}/assessments/question/{questionId}/answer
- */
-export const checkAnswerLastModifiedAt = async (
-  id: number,
-  lastModifiedAt: string,
-  tokens: Tokens,
-): Promise<boolean | null> => {
-  const resp = await request(
-    `${courseId()}/assessments/question/${id}/answerLastModified`,
-    'POST',
-    {
-      ...tokens,
-      body: {
-        lastModifiedAt: lastModifiedAt,
-      },
-      noHeaderAccept: true,
-    },
-  );
-  if (!resp) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const answerIsModified = await resp.json();
-  return answerIsModified.lastModified;
-};
-
-/**
- * POST /courses/{courseId}/assessments/{assessmentId}/submit
- */
-export const postAssessment = async (id: number, tokens: Tokens): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/assessments/${id}/submit`, 'POST', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
 };
 
 /**

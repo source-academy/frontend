@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
+import { showApiError } from 'src/commons/api/showApiError';
 import type { Assessment, IProgrammingQuestion } from 'src/commons/assessment/AssessmentTypes';
-import { getAssessment, getAssessmentOverviews } from 'src/commons/sagas/RequestsSaga';
+import { getAssessmentOrGoBack, getAssessmentOverviews } from 'src/features/assessments/api';
 
 import ImageAssets from '../../assets/ImageAssets';
 import GameModeSequence from '../../mode/sequence/GameModeSequence';
 import { GamePhaseType } from '../../phase/GamePhaseTypes';
-import SourceAcademyGame, { type RoomProgram } from '../../SourceAcademyGame';
+import type { RoomProgram } from '../../SourceAcademyGame';
 import { HexColor } from '../../utils/StyleUtils';
 import { createBitmapText } from '../../utils/TextUtils';
 import type RoomPreview from './RoomPreview';
@@ -22,10 +23,7 @@ export async function getRoomPreviewCode(): Promise<RoomProgram> {
   if (!roomAssessmentId) {
     return {};
   }
-  const mission = await getAssessment(
-    roomAssessmentId,
-    SourceAcademyGame.getInstance().getAccountInfo(),
-  );
+  const mission = await getAssessmentOrGoBack(roomAssessmentId);
   return getStudentRoomProgram(mission);
 }
 
@@ -35,9 +33,7 @@ export async function getRoomPreviewCode(): Promise<RoomProgram> {
  * @param {AccountInfo} accInfo - students' account information
  */
 async function getRoomAssessmentId() {
-  const assessments = await getAssessmentOverviews(
-    SourceAcademyGame.getInstance().getAccountInfo(),
-  );
+  const assessments = await getAssessmentOverviews().catch(showApiError);
   const roomAssessment = (assessments || []).find(
     assessment => assessment.number === RoomConstants.assessmentNumber,
   );

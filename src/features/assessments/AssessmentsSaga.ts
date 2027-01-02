@@ -1,8 +1,9 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import { call, fork, put, select, take } from 'redux-saga/effects';
+import { showApiError } from 'src/commons/api/showApiError';
+import { toResponse } from 'src/commons/api/toResponse';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import type { OverallState } from 'src/commons/application/ApplicationTypes';
-import type { Tokens } from 'src/commons/application/types/SessionTypes';
 import {
   type Assessment,
   type AssessmentOverview,
@@ -10,21 +11,21 @@ import {
   type Question,
 } from 'src/commons/assessment/AssessmentTypes';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { selectTokens } from 'src/commons/sagas/BackendSaga';
-import {
-  checkAnswerLastModifiedAt,
-  getAssessment,
-  getAssessmentOverviews,
-  handleResponseError,
-  postAnswer,
-  postAssessment,
-} from 'src/commons/sagas/RequestsSaga';
+import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { showSuccessMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
+
+import {
+  checkAnswerLastModified,
+  getAssessmentOrGoBack,
+  getAssessmentOverviews,
+  submitAnswer,
+  submitAssessment,
+} from './api';
 
 /** Which assessment's language was asked for last: an older one that waits for the directory must not apply. */
 let assessmentLanguageRequest = 0;
@@ -77,27 +78,18 @@ function* selectAssessmentLanguageSaga(
 
 const AssessmentsSaga = combineSagaHandlers({
   [SessionActions.fetchAssessmentOverviews.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const assessmentOverviews: AssessmentOverview[] | null = yield call(
-      getAssessmentOverviews,
-      tokens,
+    const assessmentOverviews: AssessmentOverview[] | null = yield call(() =>
+      getAssessmentOverviews().catch(showApiError),
     );
     if (assessmentOverviews) {
       yield put(actions.updateAssessmentOverviews(assessmentOverviews));
     }
   },
   [SessionActions.fetchAssessment.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const { assessmentId, assessmentPassword } = action.payload;
 
-    const assessment: Assessment | null = yield call(
-      getAssessment,
-      assessmentId,
-      tokens,
-      undefined,
-      assessmentPassword,
+    const assessment: Assessment | null = yield call(() =>
+      getAssessmentOrGoBack(assessmentId, undefined, assessmentPassword),
     );
     if (assessment) {
       yield put(actions.updateAssessment(assessment));
@@ -105,15 +97,10 @@ const AssessmentsSaga = combineSagaHandlers({
     }
   },
   [SessionActions.fetchAssessmentAdmin.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     const { assessmentId, courseRegId } = action.payload;
 
-    const assessment: Assessment | null = yield call(
-      getAssessment,
-      assessmentId,
-      tokens,
-      courseRegId,
+    const assessment: Assessment | null = yield call(() =>
+      getAssessmentOrGoBack(assessmentId, courseRegId),
     );
     if (assessment) {
       yield put(actions.updateAssessment(assessment));
@@ -121,11 +108,10 @@ const AssessmentsSaga = combineSagaHandlers({
     }
   },
   [SessionActions.submitAnswer.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const questionId = action.payload.id;
     const answer = action.payload.answer;
 
-    const resp: Response | null = yield call(postAnswer, questionId, answer, tokens);
+    const resp: Response | null = yield call(() => toResponse(submitAnswer(questionId, answer)));
     if (!resp || !resp.ok) {
       yield put(WorkspaceActions.updateSaveStatus('assessment', 'saveFailed'));
       return yield handleResponseError(resp);
@@ -154,24 +140,19 @@ const AssessmentsSaga = combineSagaHandlers({
     return yield put(WorkspaceActions.updateSaveStatus('assessment', 'saved'));
   },
   [SessionActions.checkAnswerLastModifiedAt.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const questionId = action.payload.id;
     const lastModifiedAt = action.payload.lastModifiedAt;
     const saveAnswer = action.payload.saveAnswer;
 
-    const resp: boolean | null = yield call(
-      checkAnswerLastModifiedAt,
-      questionId,
-      lastModifiedAt,
-      tokens,
+    const resp: boolean | null = yield call(() =>
+      checkAnswerLastModified(questionId, lastModifiedAt).catch(showApiError),
     );
     saveAnswer(resp);
   },
   [SessionActions.submitAssessment.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const assessmentId = action.payload;
 
-    const resp: Response | null = yield call(postAssessment, assessmentId, tokens);
+    const resp: Response | null = yield call(() => toResponse(submitAssessment(assessmentId)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
