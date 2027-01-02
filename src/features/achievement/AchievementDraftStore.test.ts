@@ -105,7 +105,7 @@ describe('AchievementDraftStore', () => {
     expect(store.getSnapshot().inferencer.getAchievement(achievement.uuid).title).toBe(
       'Unpublished',
     );
-    store.markPublished();
+    store.beginPublication().done();
     store.receiveSources([{ ...achievement, title: 'Published' }], [goal]);
     expect(store.getSnapshot().inferencer.getAchievement(achievement.uuid).title).toBe('Published');
     expect(store.getSnapshot().isDirty).toBe(false);
@@ -120,9 +120,33 @@ describe('AchievementDraftStore', () => {
     expect(store.getSnapshot().deletedGoalUuids).toEqual([goal.uuid]);
     expect(store.getSnapshot().deletedAchievementUuids).toEqual([achievement.uuid]);
     expect(store.getSnapshot().inferencer.getAllAchievements()).toEqual([]);
-    store.markPublished();
+    const { failed } = store.beginPublication();
     expect(store.getSnapshot().deletedGoalUuids).toEqual([]);
     expect(store.getSnapshot().deletedAchievementUuids).toEqual([]);
+    failed();
+    expect(store.getSnapshot()).toMatchObject({
+      isDirty: true,
+      deletedGoalUuids: [goal.uuid],
+      deletedAchievementUuids: [achievement.uuid],
+    });
+  });
+
+  test('shows what is being published while the two collections are fetched one by one', () => {
+    const second = { ...achievement, uuid: 'second' };
+    const store = new AchievementDraftStore([achievement, second], [goal]);
+    const title = () => store.getSnapshot().inferencer.getAchievement(achievement.uuid).title;
+    const edited = { ...achievement, title: 'Edited' };
+    store.modifyAchievement(edited);
+    store.removeAchievement(second.uuid);
+    const { done } = store.beginPublication();
+    store.receiveSources([achievement, second], [{ ...goal }]);
+    expect(title()).toBe('Edited');
+    store.receiveSources([edited], [{ ...goal }]);
+    done();
+    expect(store.getSnapshot().inferencer.getAllAchievementUuids()).toEqual([achievement.uuid]);
+
+    store.receiveSources([{ ...edited, title: 'Later' }], [goal]);
+    expect(title()).toBe('Later');
   });
 
   test('creates independent entries without mutating shared templates', () => {
