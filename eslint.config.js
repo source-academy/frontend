@@ -94,6 +94,24 @@ export default tseslint.config(
     rules: { 'layers/commons-knows-no-feature': ['error', allowedCommonsImports] },
   },
   {
+    files: ['src/features/**/*.{ts,tsx}'],
+    rules: {
+      // The TypeScript variant, so that the options of `no-restricted-imports` above still apply
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(src/|(\\.\\./)+)routes(/|$)',
+              message:
+                'A feature does not import a page (docs/source-layout.md): routes put features together.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.ts*'],
     plugins: {
       'simple-import-sort': simpleImportSort,
