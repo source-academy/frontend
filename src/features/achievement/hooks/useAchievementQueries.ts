@@ -43,5 +43,6 @@ export function useAchievementUsersQuery() {
   return useQuery({
     ...courseUserQueries.list(courseId),
     enabled: courseId !== undefined && canManageAchievements,
+    staleTime,
   });
 }
