@@ -1,6 +1,6 @@
 import { Button, Checkbox, MenuItem, NumericInput } from '@blueprintjs/core';
 import { type ItemPredicate, type ItemRenderer, Select } from '@blueprintjs/select';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import { AchievementContext } from 'src/features/achievement/AchievementConstants';
 import type {
@@ -30,12 +30,11 @@ type Props = {
   userState: [AchievementUser | undefined, any];
   studio: string;
   users: AchievementUser[];
-  getUsers: () => void;
-  updateGoalProgress: (studentCourseRegId: number, progress: GoalProgress) => void;
+  updateGoalProgress: (update: { courseRegId: number; progress: GoalProgress }) => void;
 };
 
 function AchievementManualEditor(props: Props) {
-  const { userState, hiddenState, studio, getUsers, updateGoalProgress } = props;
+  const { userState, hiddenState, studio, updateGoalProgress } = props;
   const users =
     studio === 'Staff'
       ? // The name can be null for users who have yet to log in. We push these to the back of the array.
@@ -58,10 +57,6 @@ function AchievementManualEditor(props: Props) {
                   : -1, // user2.name is null, user1 < user2
           );
 
-  useEffect(() => {
-    getUsers();
-  }, [getUsers]);
-
   const inferencer = useContext(AchievementContext);
   const manualAchievements: AchievementGoal[] = inferencer
     .getAllGoals()
@@ -80,7 +75,7 @@ function AchievementManualEditor(props: Props) {
         targetCount: goal.targetCount,
         completed: count >= goal.targetCount,
       };
-      updateGoalProgress(selectedUser.courseRegId, progress);
+      updateGoalProgress({ courseRegId: selectedUser.courseRegId, progress });
     } else {
       if (!goal) {
         showWarningMessage('Goal not selected');

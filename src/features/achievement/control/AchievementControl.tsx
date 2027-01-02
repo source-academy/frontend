@@ -1,36 +1,36 @@
-import { useEffect } from 'react';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import NavigationPrompt from 'src/commons/navigation/NavigationPrompt';
 import classes from 'src/styles/AchievementControl.module.scss';
 
-import AchievementActions from '../AchievementActions';
 import { AchievementContext } from '../AchievementConstants';
 import { AchievementDraftContext } from '../AchievementDraftContext';
+import type { AchievementGoal, AchievementItem } from '../AchievementTypes';
+import { usePublishAchievements } from '../hooks/useAchievementMutations';
+import { useAchievementsQuery, useGoalsQuery } from '../hooks/useAchievementQueries';
 import { useAchievementDraft } from '../useAchievementDraft';
 import AchievementEditor from './AchievementEditor';
 import AchievementPreview from './AchievementPreview';
 import GoalEditor from './GoalEditor';
 
+// Constants, because the draft starts anew from every other value
+const noAchievements: AchievementItem[] = [];
+const noGoals: AchievementGoal[] = [];
+
 function AchievementControl() {
-  const dispatch = useAppDispatch();
-  const achievements = useAppSelector(state => state.achievement.achievements);
-  const goals = useAppSelector(state => state.achievement.goals);
+  const { data: achievements = noAchievements } = useAchievementsQuery();
+  const { data: goals = noGoals } = useGoalsQuery();
+  const publish = usePublishAchievements();
   const courseId = useAppSelector(state => state.session.courseId);
   const [draft, snapshot] = useAchievementDraft(achievements, goals, courseId);
   const { inferencer, isDirty, deletedAchievementUuids, deletedGoalUuids } = snapshot;
 
-  useEffect(() => {
-    dispatch(AchievementActions.getAchievements());
-    dispatch(AchievementActions.getOwnGoals());
-  }, [dispatch, courseId]);
-
   function publishChanges() {
-    // Goals must exist in the backend before achievements can refer to them.
-    dispatch(AchievementActions.bulkUpdateGoals(inferencer.getAllGoals()));
-    dispatch(AchievementActions.bulkUpdateAchievements(inferencer.getAllAchievements()));
-    deletedGoalUuids.forEach(uuid => dispatch(AchievementActions.removeGoal(uuid)));
-    deletedAchievementUuids.forEach(uuid => dispatch(AchievementActions.removeAchievement(uuid)));
+    publish({
+      goals: inferencer.getAllGoals(),
+      achievements: inferencer.getAllAchievements(),
+      deletedGoalUuids,
+      deletedAchievementUuids,
+    });
     draft.markPublished();
   }
 

@@ -1,6 +1,5 @@
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
 
-import type { AchievementState } from '../../features/achievement/AchievementTypes';
 import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
 import type { PluginDirectoryState } from '../../features/directory/PluginDirectoryTypes';
 import type { LeaderboardState } from '../../features/leaderboard/LeaderboardTypes';
@@ -20,7 +19,6 @@ import type { VscodeState } from './types/VscodeTypes';
 
 export type OverallState = {
   readonly router: RouterState;
-  readonly achievement: AchievementState;
   readonly leaderboard: LeaderboardState;
   readonly playground: PlaygroundState;
   readonly session: SessionState;
@@ -115,13 +113,6 @@ export enum Role {
 }
 
 export const defaultRouter: RouterState = null;
-
-export const defaultAchievement: AchievementState = {
-  achievements: [],
-  goals: [],
-  users: [],
-  assessmentOverviews: [],
-};
 
 export const defaultLeaderboard: LeaderboardState = {
   code: '',
@@ -283,7 +274,6 @@ export const defaultPluginDirectory: PluginDirectoryState = {
 
 export const defaultState: OverallState = {
   router: defaultRouter,
-  achievement: defaultAchievement,
   leaderboard: defaultLeaderboard,
   playground: defaultPlayground,
   session: defaultSession,

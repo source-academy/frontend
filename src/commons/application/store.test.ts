@@ -7,7 +7,6 @@ import { createStore } from './store';
 import type { SavedState } from './storedState';
 
 const mockChangedStoredState: SavedState = {
-  achievements: [],
   featureFlags: [],
   session: {
     accessToken: 'yep',
