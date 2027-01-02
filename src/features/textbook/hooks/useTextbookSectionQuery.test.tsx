@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { createStore } from 'src/commons/application/store';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
-import { queries } from 'src/queryKeys';
+import { sicpQueries } from 'src/features/sicp/queries';
 import { describe, expect, test, vi } from 'vitest';
 
 import { textbookAt, textbookContentUrl } from '../textbooks';
@@ -30,7 +30,7 @@ function renderSection(route: string) {
   const textbook = textbookAt(languages, route)!;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(
-    queries.sicp.section(textbookContentUrl(textbook), '1.1').queryKey,
+    sicpQueries.section(textbookContentUrl(textbook), '1.1').queryKey,
     section,
   );
   const store = createStore();

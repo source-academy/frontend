@@ -15,7 +15,7 @@ function SicpToc({ handleClick, toc }: Props) {
   const [sidebarContent, setSidebarContent] = useState(toc);
   const [previousToc, setPreviousToc] = useState(toc);
 
-  // toc now arrives from a network fetch (see queryKeys/sicp.ts), so it starts
+  // toc now arrives from a network fetch (see features/sicp/queries.ts), so it starts
   // out empty and is replaced once the request resolves.
   if (previousToc !== toc) {
     setPreviousToc(toc);

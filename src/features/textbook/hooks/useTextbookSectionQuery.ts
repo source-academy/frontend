@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { setLocalStorage } from 'src/commons/hooks/useLocalStorageState';
 import { type JsonType, parseArr, ParseJsonError } from 'src/features/sicp/parser/ParseJson';
-import { queries } from 'src/queryKeys';
+import { sicpQueries } from 'src/features/sicp/queries';
 
 import { type Textbook, textbookContentUrl, textbookHighlightLanguage } from '../textbooks';
 
@@ -69,7 +69,7 @@ export function useTextbookSectionQuery(textbook: Textbook, section: string | un
     textbookHighlightLanguage(s.languageDirectory.languages, route),
   );
   const { data, error, isPending, isFetching } = useQuery({
-    ...queries.sicp.section(contentUrl, section ?? ''),
+    ...sicpQueries.section(contentUrl, section ?? ''),
     enabled: !!section && section !== TEXTBOOK_INDEX,
     select: json => {
       try {

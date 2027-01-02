@@ -1,9 +1,9 @@
 import { H1, H2 } from '@blueprintjs/core';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
+import { sicpQueries } from 'src/features/sicp/queries';
 import { type Textbook, textbookContentUrl } from 'src/features/textbook/textbooks';
 import SicpToc from 'src/features/textbook/toc/SicpToc';
-import { queries } from 'src/queryKeys';
 import classes from 'src/styles/Sicp.module.scss';
 
 import TextbookAuthors from './TextbookAuthors';
@@ -23,8 +23,8 @@ type Props = {
 
 function TextbookIndexPage({ textbook }: Props) {
   const contentUrl = textbookContentUrl(textbook);
-  const { data: toc, isError: tocError } = useQuery(queries.sicp.toc(contentUrl));
-  const { data: front, error: frontError } = useQuery(queries.sicp.frontPage(contentUrl));
+  const { data: toc, isError: tocError } = useQuery(sicpQueries.toc(contentUrl));
+  const { data: front, error: frontError } = useQuery(sicpQueries.frontPage(contentUrl));
   const navigate = useNavigate();
 
   return (

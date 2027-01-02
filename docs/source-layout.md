@@ -9,7 +9,6 @@ Where code goes.
 - `commons/`: what knows no feature: the application store, reusable UI, hooks, navigation, permissions, the workspace and its parts.
 - `bootstrap/`: what runs once at start-up.
 - `assets/`: images and icons that the code imports.
-- `queryKeys/`: the keys of the server queries, gathered into one store.
 - `sw/`: what the service worker precaches.
 - `styles/`: style sheets (see [CSS modules](css-modules.md)). They stay here when a feature moves. `commons/ui/` keeps its styles beside its components, and a style sheet that already sits beside a component moves with it.
 

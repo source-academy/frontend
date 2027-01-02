@@ -4,7 +4,7 @@ import {
   showSuccessMessage,
   showWarningMessage,
 } from 'src/commons/utils/notifications/NotificationsHelper';
-import { queries } from 'src/queryKeys';
+import { gradingQueries } from 'src/features/grading/queries';
 
 import {
   publishSubmissionGrading,
@@ -52,7 +52,7 @@ function useSubmissionMutation(
     onSuccess: async resp => {
       notify(resp);
       if (resp?.ok) {
-        await queryClient.invalidateQueries({ queryKey: queries.grading.overviews._def });
+        await queryClient.invalidateQueries({ queryKey: gradingQueries.overviews._def });
       }
     },
   });
