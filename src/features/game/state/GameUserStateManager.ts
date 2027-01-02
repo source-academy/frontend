@@ -1,5 +1,6 @@
-import { getAssessmentOverviews } from 'src/commons/sagas/RequestsSaga';
+import { showApiError } from 'src/commons/api/showApiError';
 import type { AchievementGoal } from 'src/features/achievement/AchievementTypes';
+import { getAssessmentOverviews } from 'src/features/assessments/api';
 
 import type { ItemId } from '../commons/CommonTypes';
 import { promptWithChoices } from '../effects/Prompt';
@@ -50,9 +51,7 @@ export default class GameUserStateManager {
    * IMPT: The assessments are ordered from earliest close date.
    */
   public async loadAssessments() {
-    const assessments = await getAssessmentOverviews(
-      SourceAcademyGame.getInstance().getAccountInfo(),
-    );
+    const assessments = await getAssessmentOverviews().catch(showApiError);
     this.assessments = new Set(
       (assessments || [])
         .filter(assessment => assessment.status === 'submitted')
