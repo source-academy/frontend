@@ -1,5 +1,6 @@
 import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
+import AdminPanelSaga from 'src/features/adminPanel/AdminPanelSaga';
 import GradingSaga from 'src/features/grading/GradingSaga';
 import GroundControlSaga from 'src/features/groundControl/GroundControlSaga';
 import LeaderboardSaga from 'src/features/leaderboard/LeaderboardSaga';
@@ -24,10 +25,9 @@ import { watchAutoSave, watchSavingStatus } from './WorkspaceSaga/helpers/versio
 export default function* MainSaga(): SagaIterator {
   yield all([
     fork(Constants.useBackend ? BackendSaga : mockBackendSaga),
-    // Without a backend, the mock saga handles the grading and team actions, and ground control does
-    // nothing
+    // Without a backend, the mock saga stands in for some of these, and the other actions do nothing
     ...(Constants.useBackend
-      ? [fork(GradingSaga), fork(GroundControlSaga), fork(TeamFormationSaga)]
+      ? [fork(AdminPanelSaga), fork(GradingSaga), fork(GroundControlSaga), fork(TeamFormationSaga)]
       : []),
     fork(WorkspaceSaga),
     fork(LoginSaga),

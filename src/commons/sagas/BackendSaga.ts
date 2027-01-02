@@ -1,24 +1,18 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
 import { all, call, fork, put, select, take } from 'redux-saga/effects';
-import { coursePaths } from 'src/commons/navigation/coursePaths';
-import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
-import AcademyActions from 'src/features/academy/AcademyActions';
-import type { UsernameRoleGroup } from 'src/features/adminPanel/subcomponents/AddUserPanel';
 import DashboardActions from 'src/features/dashboard/DashboardActions';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
 
 import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
 import SessionActions from '../application/actions/SessionActions';
-import { type OverallState, Role } from '../application/ApplicationTypes';
+import { type OverallState } from '../application/ApplicationTypes';
 import type { RouterState } from '../application/types/CommonsTypes';
 import type {
-  AdminPanelCourseRegistration,
   CourseConfiguration,
   CourseRegistration,
   Tokens,
-  UpdateCourseConfiguration,
   User,
 } from '../application/types/SessionTypes';
 import {
@@ -38,33 +32,22 @@ import type { WorkspaceLocation } from '../workspace/WorkspaceTypes';
 import {
   checkAnswerLastModifiedAt,
   getAssessment,
-  getAssessmentConfigs,
   getAssessmentOverviews,
-  getCourseConfig,
   getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
   getNotifications,
   getTotalXp,
   getUser,
-  getUserCourseRegistrations,
   handleResponseError,
   postAcknowledgeNotifications,
   postAnswer,
   postAssessment,
   postAuth,
-  postCreateCourse,
-  putAssessmentConfigs,
-  putCourseConfig,
-  putCourseResearchAgreement,
   putLatestViewedCourse,
-  putNewUsers,
-  putUserRole,
-  removeAssessmentConfig,
-  removeUserCourseRegistration,
 } from './RequestsSaga';
 import { safeTakeEvery as takeEvery } from './SafeEffects';
 
-function selectTokens() {
+export function selectTokens() {
   return select((state: OverallState) => ({
     accessToken: state.session.accessToken,
     refreshToken: state.session.refreshToken,
@@ -192,13 +175,6 @@ const newBackendSagaOne = combineSagaHandlers({
       yield put(actions.setCourseRegistration(courseRegistration));
       yield put(actions.setCourseConfiguration(courseConfiguration));
       yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
-    }
-  },
-  [SessionActions.fetchCourseConfig.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-    const { config }: { config: CourseConfiguration | null } = yield call(getCourseConfig, tokens);
-    if (config) {
-      yield put(actions.setCourseConfiguration(config));
     }
   },
   [SessionActions.fetchAssessmentOverviews.type]: function* () {
@@ -372,18 +348,6 @@ const newBackendSagaTwo = combineSagaHandlers({
       return yield handleResponseError(resp);
     }
   },
-  [WorkspaceActions.changeDefaultLanguage.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { sourceChapter } = action.payload;
-
-    const resp: Response | null = yield call(putCourseConfig, tokens, { sourceChapter });
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.setCourseConfiguration({ sourceChapter }));
-    yield call(showSuccessMessage, 'Updated successfully!', BRIEF_NOTIFICATION_TIMEOUT_MS);
-  },
   [SessionActions.updateLatestViewedCourse.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();
     const { courseId } = action.payload;
@@ -413,184 +377,6 @@ const newBackendSagaTwo = combineSagaHandlers({
     yield put(actions.setCourseRegistration(courseRegistration));
 
     yield call(showSuccessMessage, `Switched to ${courseConfiguration.courseName}!`, 5000);
-  },
-  [SessionActions.updateCourseConfig.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const courseConfig: UpdateCourseConfiguration = action.payload;
-    const selectCourseId = (state: OverallState) => state.session.courseId;
-    const courseId: number | undefined = yield select(selectCourseId);
-
-    const resp: Response | null = yield call(putCourseConfig, tokens, courseConfig);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    // The response may arrive after the user has moved to another course.
-    if (courseId === (yield select(selectCourseId))) {
-      yield put(actions.setCourseConfiguration(courseConfig));
-    }
-    yield call(showSuccessMessage, 'Updated successfully!', BRIEF_NOTIFICATION_TIMEOUT_MS);
-  },
-  [SessionActions.fetchAssessmentConfigs.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const assessmentConfigs: AssessmentConfiguration[] | null = yield call(
-      getAssessmentConfigs,
-      tokens,
-    );
-    if (assessmentConfigs) {
-      yield put(actions.setAssessmentConfigurations(assessmentConfigs));
-    }
-  },
-  [SessionActions.updateAssessmentConfigs.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const assessmentConfigs: AssessmentConfiguration[] = action.payload;
-
-    const resp: Response | null = yield call(putAssessmentConfigs, tokens, assessmentConfigs);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    const updatedAssessmentConfigs: AssessmentConfiguration[] | null = yield call(
-      getAssessmentConfigs,
-      tokens,
-    );
-
-    if (updatedAssessmentConfigs) {
-      yield put(actions.setAssessmentConfigurations(updatedAssessmentConfigs));
-    }
-    yield call(showSuccessMessage, 'Updated successfully!', BRIEF_NOTIFICATION_TIMEOUT_MS);
-  },
-  [SessionActions.deleteAssessmentConfig.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const assessmentConfig: AssessmentConfiguration = action.payload;
-
-    const resp: Response | null = yield call(removeAssessmentConfig, tokens, assessmentConfig);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-  },
-  [SessionActions.fetchAdminPanelCourseRegistrations.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
-    const courseRegistrations: AdminPanelCourseRegistration[] | null = yield call(
-      getUserCourseRegistrations,
-      tokens,
-    );
-    if (courseRegistrations) {
-      yield put(actions.setAdminPanelCourseRegistrations(courseRegistrations));
-    }
-  },
-  [AcademyActions.createCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const courseConfig: UpdateCourseConfiguration = action.payload;
-
-    const resp: Response | null = yield call(postCreateCourse, tokens, courseConfig);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    const {
-      user,
-      courseRegistration,
-      courseConfiguration,
-    }: {
-      user: User | null;
-      courseRegistration: CourseRegistration | null;
-      courseConfiguration: CourseConfiguration | null;
-      assessmentConfigurations: AssessmentConfiguration[] | null;
-    } = yield call(getUser, tokens);
-
-    if (!user || !courseRegistration || !courseConfiguration) {
-      return yield showWarningMessage('An error occurred. Please try again.');
-    }
-
-    /**
-     * setUser updates the Dropdown course selection menu with the updated courses
-     *
-     * Setting the role here handles an edge case where a user creates his first ever course.
-     * Without it, the history.push below would not work as the /courses routes will not be rendered
-     * (see Application.tsx)
-     */
-    yield put(actions.setUser(user));
-    yield put(actions.setCourseRegistration({ role: Role.Student }));
-
-    const placeholderAssessmentConfig: AssessmentConfiguration[] = [
-      {
-        type: 'Missions',
-        assessmentConfigId: -1,
-        isManuallyGraded: true,
-        isGradingAutoPublished: false,
-        displayInDashboard: true,
-        isMinigame: false,
-        hoursBeforeEarlyXpDecay: 0,
-        hasTokenCounter: false,
-        hasVotingFeatures: false,
-        earlySubmissionXp: 0,
-        isAutosaveEnabled: true,
-      },
-    ];
-
-    const resp1: Response | null = yield call(
-      putAssessmentConfigs,
-      tokens,
-      placeholderAssessmentConfig,
-      courseRegistration.courseId,
-    );
-    if (!resp1 || !resp1.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield call(showSuccessMessage, 'Successfully created your new course!');
-    yield routerNavigate(coursePaths(courseRegistration.courseId).course);
-  },
-  [AcademyActions.addNewUsersToCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { users, provider }: { users: UsernameRoleGroup[]; provider: string } = action.payload;
-
-    const resp: Response | null = yield call(putNewUsers, tokens, users, provider);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.fetchAdminPanelCourseRegistrations());
-    yield call(showSuccessMessage, 'Users added!');
-  },
-  [SessionActions.updateCourseResearchAgreement.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { agreedToResearch } = action.payload;
-
-    const resp: Response | null = yield call(putCourseResearchAgreement, tokens, agreedToResearch);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.setCourseRegistration({ agreedToResearch }));
-    yield call(showSuccessMessage, 'Research preference saved!');
-  },
-  [SessionActions.updateUserRole.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { courseRegId, role }: { courseRegId: number; role: Role } = action.payload;
-
-    const resp: Response | null = yield call(putUserRole, tokens, courseRegId, role);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.fetchAdminPanelCourseRegistrations());
-    yield call(showSuccessMessage, 'Role updated!');
-  },
-  [SessionActions.deleteUserCourseRegistration.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const { courseRegId }: { courseRegId: number } = action.payload;
-
-    const resp: Response | null = yield call(removeUserCourseRegistration, tokens, courseRegId);
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.fetchAdminPanelCourseRegistrations());
-    yield call(showSuccessMessage, 'User deleted!');
   },
 });
 
