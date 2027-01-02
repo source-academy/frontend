@@ -1,27 +1,24 @@
 import { call, put, select } from 'redux-saga/effects';
 
+import { showApiError } from '../api/showApiError';
+import { toResponse } from '../api/toResponse';
 import SessionActions from '../application/actions/SessionActions';
 import type { OverallState } from '../application/ApplicationTypes';
-import type { Tokens } from '../application/types/SessionTypes';
 import { combineSagaHandlers } from '../redux/utils';
-import { selectTokens } from '../sagas/BackendSaga';
-import {
-  getNotifications,
-  handleResponseError,
-  postAcknowledgeNotifications,
-} from '../sagas/RequestsSaga';
+import { handleResponseError } from '../sagas/RequestsSaga';
 import { actions } from '../utils/ActionsHelper';
+import { acknowledgeNotifications, getNotifications } from './api';
 import type { Notification, NotificationFilterFunction } from './NotificationTypes';
 
 const NotificationSaga = combineSagaHandlers({
   [SessionActions.fetchNotifications.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-    const notifications: Notification[] = yield call(getNotifications, tokens);
+    const notifications: Notification[] | null = yield call(() =>
+      getNotifications().catch(showApiError),
+    );
 
-    yield put(actions.updateNotifications(notifications));
+    yield put(actions.updateNotifications(notifications ?? []));
   },
   [SessionActions.acknowledgeNotifications.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const notificationFilter: NotificationFilterFunction | undefined = action.payload.withFilter;
     const notifications: Notification[] = yield select(
       (state: OverallState) => state.session.notifications,
@@ -44,7 +41,7 @@ const NotificationSaga = combineSagaHandlers({
 
     yield put(actions.updateNotifications(newNotifications));
 
-    const resp: Response | null = yield call(postAcknowledgeNotifications, tokens, ids);
+    const resp: Response | null = yield call(() => toResponse(acknowledgeNotifications(ids)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }

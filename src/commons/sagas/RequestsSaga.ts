@@ -18,7 +18,6 @@ import type {
   IProgrammingQuestion,
 } from '../assessment/AssessmentTypes';
 import { QuestionTypes } from '../assessment/AssessmentTypes';
-import type { Notification } from '../notifications/NotificationTypes';
 import { castLibrary } from '../utils/CastBackend';
 import Constants from '../utils/Constants';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
@@ -323,51 +322,6 @@ export const postAssessment = async (id: number, tokens: Tokens): Promise<Respon
   const resp = await request(`${courseId()}/assessments/${id}/submit`, 'POST', {
     ...tokens,
     noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * GET /courses/{courseId}/notifications
- */
-export const getNotifications = async (tokens: Tokens): Promise<Notification[]> => {
-  const resp: Response | null = await request(`${courseId()}/notifications`, 'GET', {
-    ...tokens,
-  });
-
-  let notifications: Notification[] = [];
-
-  if (!resp || !resp.ok) {
-    return notifications;
-  }
-
-  const result = await resp.json();
-
-  notifications = result.map((notification: any) => {
-    return {
-      id: notification.id,
-      type: notification.type,
-      assessment_id: notification.assessment_id || undefined,
-      assessment_type: notification.assessment ? notification.assessment.type : undefined,
-      assessment_title: notification.assessment ? notification.assessment.title : undefined,
-      submission_id: notification.submission_id || undefined,
-    } as Notification;
-  });
-
-  return notifications;
-};
-
-/**
- * POST /courses/{courseId}/notifications/acknowledge
- */
-export const postAcknowledgeNotifications = async (
-  tokens: Tokens,
-  ids: number[],
-): Promise<Response | null> => {
-  const resp: Response | null = await request(`${courseId()}/notifications/acknowledge`, 'POST', {
-    ...tokens,
-    body: { notificationIds: ids },
   });
 
   return resp;
