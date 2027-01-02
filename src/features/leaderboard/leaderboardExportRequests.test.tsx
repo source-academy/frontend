@@ -56,7 +56,7 @@ const cases = [
     file: 'Runes Popular Vote Leaderboard.csv',
     csv: 'Rank,Name,Username,Score,Code\n2,Alan,e3,7,"""b"";"',
   },
-];
+] as const;
 
 describe.each(cases)('exporting the $type leaderboard', ({ type, request, json, file, csv }) => {
   const open = () =>

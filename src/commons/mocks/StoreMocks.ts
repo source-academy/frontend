@@ -5,7 +5,6 @@ import mockStore from 'redux-mock-store';
 import { OutputStore } from '../../features/execution/outputStore';
 import {
   defaultAchievement,
-  defaultDashboard,
   defaultFileSystem,
   defaultLanguageDirectory,
   defaultLeaderboard,
@@ -30,7 +29,6 @@ export function mockInitialStore(
     router: defaultRouter,
     achievement: defaultAchievement,
     leaderboard: defaultLeaderboard,
-    dashboard: defaultDashboard,
     playground: defaultPlayground,
     workspaces: defaultWorkspaceManager,
     session: defaultSession,

@@ -1,7 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { queryClient } from 'src/queryClient';
 
 import { store } from './fakeBackend';
 
@@ -9,11 +10,10 @@ type Props = React.PropsWithChildren;
 
 /** What a screen needs around it to work against `fakeBackend`. */
 export function backendWrapper() {
-  const client = new QueryClient();
   function BackendWrapper({ children }: Props) {
     return (
       <Provider store={store}>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       </Provider>
     );
   }

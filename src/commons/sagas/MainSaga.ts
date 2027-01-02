@@ -2,10 +2,8 @@ import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
 import AdminPanelSaga from 'src/features/adminPanel/AdminPanelSaga';
 import AssessmentsSaga from 'src/features/assessments/AssessmentsSaga';
-import DashboardSaga from 'src/features/dashboard/DashboardSaga';
 import GradingSaga from 'src/features/grading/GradingSaga';
 import GroundControlSaga from 'src/features/groundControl/GroundControlSaga';
-import LeaderboardSaga from 'src/features/leaderboard/LeaderboardSaga';
 import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
 import TeamFormationSaga from 'src/features/teamFormation/TeamFormationSaga';
@@ -34,7 +32,6 @@ export default function* MainSaga(): SagaIterator {
       ? [
           fork(AdminPanelSaga),
           fork(AssessmentsSaga),
-          fork(DashboardSaga),
           fork(GradingSaga),
           fork(GroundControlSaga),
           fork(NotificationSaga),
@@ -46,7 +43,6 @@ export default function* MainSaga(): SagaIterator {
     fork(LoginSaga),
     fork(PlaygroundSaga),
     fork(AchievementSaga),
-    fork(LeaderboardSaga),
     fork(PersistenceSaga),
     fork(GitHubPersistenceSaga),
     fork(RemoteExecutionSaga),
