@@ -1,8 +1,13 @@
 import { Button, Divider, H1, Intent, Tab, Tabs } from '@blueprintjs/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCourseUsersQuery } from 'src/commons/courseUsers/useCourseUsersQuery';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
-import AcademyActions from 'src/features/academy/AcademyActions';
+import {
+  useAddUsers,
+  useRemoveUser,
+  useUpdateUserRole,
+} from 'src/features/adminPanel/hooks/useCourseUserMutations';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import type { UpdateCourseConfiguration } from '../../../commons/application/types/SessionTypes';
@@ -47,6 +52,10 @@ function AdminPanel() {
 
   const dispatch = useAppDispatch();
   const session = useSession();
+  const { data: users } = useCourseUsersQuery();
+  const addUsers = useAddUsers();
+  const updateUserRole = useUpdateUserRole();
+  const removeUser = useRemoveUser();
   const [languageDraft, setLanguageDraft] = useLanguageDraft(
     session.courseId,
     session.languageConfig,
@@ -55,7 +64,6 @@ function AdminPanel() {
   useEffect(() => {
     dispatch(SessionActions.fetchCourseConfig());
     dispatch(SessionActions.fetchAssessmentConfigs());
-    dispatch(SessionActions.fetchAdminPanelCourseRegistrations());
   }, [dispatch]);
 
   const savedCourseConfiguration = useMemo(
@@ -206,13 +214,9 @@ function AdminPanel() {
           panel={
             <UserConfigPanel
               courseRegId={session.courseRegId}
-              userCourseRegistrations={session.userCourseRegistrations}
-              handleUpdateUserRole={(courseRegId, role) =>
-                dispatch(SessionActions.updateUserRole(courseRegId, role))
-              }
-              handleDeleteUserFromCourse={(courseRegId: number) =>
-                dispatch(SessionActions.deleteUserCourseRegistration(courseRegId))
-              }
+              users={users}
+              handleUpdateUserRole={(courseRegId, role) => updateUserRole({ courseRegId, role })}
+              handleDeleteUserFromCourse={removeUser}
             />
           }
         />
@@ -221,9 +225,7 @@ function AdminPanel() {
           title="Add Users"
           panel={
             <AddUserPanel
-              handleAddNewUsersToCourse={(users, provider) =>
-                dispatch(AcademyActions.addNewUsersToCourse(users, provider))
-              }
+              handleAddNewUsersToCourse={(users, provider) => addUsers({ users, provider })}
             />
           }
         />

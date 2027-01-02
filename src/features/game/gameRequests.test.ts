@@ -1,3 +1,5 @@
+import { answerOverviews, OVERVIEWS } from 'src/commons/assessment/__fixtures__/overviewBackend';
+import { AssessmentStatuses } from 'src/commons/assessment/AssessmentTypes';
 import { answer, resetBackend, sentRequests } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { beforeEach, expect, test, vi } from 'vitest';
 
@@ -20,16 +22,14 @@ vi.mock('./SourceAcademyGame', () => ({
   GameType: { Game: 'Game', Simulator: 'Simulator' },
 }));
 
-const OVERVIEWS = 'GET courses/1/assessments';
-const listed = [
-  { id: 3, number: 'M1', type: 'Missions', status: 'submitted', closeAt: '2030-01-01' },
-  { id: 4, number: 'MYROOM', type: 'Missions', status: 'attempting', closeAt: '2030-01-02' },
-];
 const overviews = { request: OVERVIEWS, token: 'access' };
 
 beforeEach(() => {
   resetBackend();
-  answer(OVERVIEWS, { json: listed });
+  answerOverviews([
+    { id: 3, number: 'M1', status: AssessmentStatuses.submitted },
+    { id: 4, number: 'MYROOM', status: AssessmentStatuses.attempting },
+  ]);
 });
 
 test('a challenge opens the assessment with that number in a new tab', async () => {

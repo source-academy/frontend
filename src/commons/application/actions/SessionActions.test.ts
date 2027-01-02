@@ -204,30 +204,6 @@ test('setAssessmentConfigurations generates correct action object', () => {
   });
 });
 
-test('setAdminPanelCourseRegistrations generates correct action object', async () => {
-  const userCourseRegistrations = [
-    {
-      courseRegId: 1,
-      courseId: 1,
-      name: 'Bob',
-      username: 'test/bob123',
-      role: Role.Student,
-    },
-    {
-      courseRegId: 2,
-      courseId: 1,
-      name: 'Avenger',
-      username: 'test/avenger456',
-      role: Role.Staff,
-    },
-  ];
-  const action = SessionActions.setAdminPanelCourseRegistrations(userCourseRegistrations);
-  expect(action).toEqual({
-    type: SessionActions.setAdminPanelCourseRegistrations.type,
-    payload: userCourseRegistrations,
-  });
-});
-
 test('setGitHubOctokitInstance generates correct action object', async () => {
   const authToken = 'testAuthToken12345';
   const action = SessionActions.setGitHubOctokitObject(authToken);
@@ -593,38 +569,11 @@ test('deleteAssessmentConfig generates correct action object', () => {
   });
 });
 
-test('fetchAdminPanelCourseRegistrations generates correct action object', () => {
-  const action = SessionActions.fetchAdminPanelCourseRegistrations();
-  expect(action).toEqual({
-    type: SessionActions.fetchAdminPanelCourseRegistrations.type,
-    payload: {},
-  });
-});
-
-test('updateUserRole generates correct action object', () => {
-  const courseRegId = 1;
-  const role = Role.Staff;
-  const action = SessionActions.updateUserRole(courseRegId, role);
-  expect(action).toEqual({
-    type: SessionActions.updateUserRole.type,
-    payload: { courseRegId, role },
-  });
-});
-
 test('updateCourseResearchAgreement generates correct action object', () => {
   const agreedToResearch = true;
   const action = SessionActions.updateCourseResearchAgreement(agreedToResearch);
   expect(action).toEqual({
     type: SessionActions.updateCourseResearchAgreement.type,
     payload: { agreedToResearch },
-  });
-});
-
-test('deleteUserCourseRegistration generates correct action object', () => {
-  const courseRegId = 1;
-  const action = SessionActions.deleteUserCourseRegistration(courseRegId);
-  expect(action).toEqual({
-    type: SessionActions.deleteUserCourseRegistration.type,
-    payload: { courseRegId },
   });
 });

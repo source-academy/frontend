@@ -108,11 +108,3 @@ describe('creating a course', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 });
-
-test('a conflict over new users is reported in the words of the backend', async () => {
-  answer('PUT courses/1/admin/users', { status: 409, text: 'Already enrolled' });
-  await dispatch(AcademyActions.addNewUsersToCourse([], 'provider'));
-
-  expect(warnings()).toEqual(['Already enrolled']);
-  expect(successes()).toEqual([]);
-});

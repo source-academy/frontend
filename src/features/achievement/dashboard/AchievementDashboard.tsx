@@ -1,6 +1,7 @@
 import { IconNames } from '@blueprintjs/icons';
 import { useEffect, useMemo, useState } from 'react';
 import SessionActions from 'src/commons/application/actions/SessionActions';
+import { useCourseUsersQuery } from 'src/commons/courseUsers/useCourseUsersQuery';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
@@ -13,7 +14,6 @@ import { FilterStatus } from '../AchievementTypes';
 import { useUpdateGoalProgress } from '../hooks/useAchievementMutations';
 import {
   useAchievementsQuery,
-  useAchievementUsersQuery,
   useGoalsQuery,
   useStudentAssessmentsQuery,
 } from '../hooks/useAchievementQueries';
@@ -42,7 +42,7 @@ function AchievementDashboard() {
 
   const courseRegId = selectedUser?.courseRegId;
   const { data: studentAssessments } = useStudentAssessmentsQuery(courseRegId);
-  const { data: users = [] } = useAchievementUsersQuery();
+  const { data: users = [] } = useCourseUsersQuery();
   const { data: achievements } = useAchievementsQuery();
   const { data: goals } = useGoalsQuery(courseRegId);
   const updateGoalProgress = useUpdateGoalProgress();

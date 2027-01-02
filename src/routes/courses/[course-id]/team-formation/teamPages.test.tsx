@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { failedChangeMessage } from 'src/commons/api/showApiError';
 import { Role } from 'src/commons/application/ApplicationTypes';
+import { haveOverviews } from 'src/commons/assessment/__fixtures__/overviewBackend';
 import {
   answer,
   resetBackend,
@@ -96,9 +97,7 @@ const click = async (text: string) => fireEvent.click(await screen.findByText(te
 beforeEach(() => {
   resetBackend();
   vi.mocked(showSimpleConfirmDialog).mockResolvedValue(true);
-  store.dispatch(
-    actions.updateAssessmentOverviews([{ id: 2, title: 'Runes', maxTeamSize: 2 }] as any),
-  );
+  haveOverviews({ id: 2, title: 'Runes', maxTeamSize: 2 });
   answer(STUDENTS, { json: [ann, bob] });
   answer('GET courses/1/notifications', { json: [] });
   answer(

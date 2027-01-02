@@ -6,7 +6,7 @@ import { coursePaths } from 'src/commons/navigation/coursePaths';
 import type { GradingQuery, GradingQuestion } from '../../features/grading/GradingTypes';
 import SessionActions from '../application/actions/SessionActions';
 import { type OverallState, Role } from '../application/ApplicationTypes';
-import type { AdminPanelCourseRegistration, Tokens } from '../application/types/SessionTypes';
+import type { Tokens } from '../application/types/SessionTypes';
 import {
   type AssessmentOverview,
   AssessmentStatuses,
@@ -22,12 +22,7 @@ import {
   mockAssessments,
 } from './AssessmentMocks';
 import { mockFetchGrading, mockGradingQuery } from './GradingMocks';
-import {
-  mockAdminPanelCourseRegistrations,
-  mockCourseConfigurations,
-  mockCourseRegistrations,
-  mockUser,
-} from './UserMocks';
+import { mockCourseConfigurations, mockCourseRegistrations, mockUser } from './UserMocks';
 
 // TODO(#4771): Removal/implementation pending on outcome of
 // https://github.com/source-academy/frontend/issues/2974
@@ -249,16 +244,6 @@ export function* mockBackendSaga(): SagaIterator {
 
       yield put(actions.setAssessmentConfigurations(assessmentConfig));
       yield call(showSuccessMessage, 'Updated successfully!', 1000);
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.fetchAdminPanelCourseRegistrations.type,
-    function* (action: ReturnType<typeof actions.fetchAdminPanelCourseRegistrations>) {
-      const courseRegistrations: AdminPanelCourseRegistration[] = [
-        ...mockAdminPanelCourseRegistrations,
-      ];
-      yield put(actions.setAdminPanelCourseRegistrations(courseRegistrations));
     },
   );
 }

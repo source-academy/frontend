@@ -1,5 +1,6 @@
 import { refetchChanged } from 'src/commons/api/refetchChanged';
 import { showApiError } from 'src/commons/api/showApiError';
+import { store } from 'src/commons/application/store';
 import { queryClient } from 'src/queryClient';
 
 import type { AchievementItem, EventType } from './AchievementTypes';
@@ -15,13 +16,24 @@ let counting: Promise<void> = Promise.resolve();
  * for the other, because each adds to the counts that the one before has saved.
  */
 export function countEvents(courseId: number | undefined, loggedEvents: EventType[][]) {
-  const count = () => countBatch(courseId, loggedEvents);
+  const { userId } = store.getState().session;
+  // What a user has done is not for the goals of another, who may have logged in meanwhile
+  const isSameUser = () => store.getState().session.userId === userId;
+  const count = async () => {
+    if (isSameUser()) {
+      await countBatch(courseId, loggedEvents, isSameUser);
+    }
+  };
   const counted = counting.then(count, count);
   counting = counted;
   return counted;
 }
 
-async function countBatch(courseId: number | undefined, loggedEvents: EventType[][]) {
+async function countBatch(
+  courseId: number | undefined,
+  loggedEvents: EventType[][],
+  isSameUser: () => boolean,
+) {
   const { queryKey: listKey } = achievementQueries.list(courseId);
   const { queryKey: goalsKey } = achievementQueries.goals(courseId);
   // Not through the query client, where a change elsewhere could cancel the fetch
@@ -29,6 +41,9 @@ async function countBatch(courseId: number | undefined, loggedEvents: EventType[
     getAchievements(courseId).catch(showApiError),
     getOwnGoals(courseId).catch(showApiError),
   ]);
+  if (!isSameUser()) {
+    return;
+  }
   if (fetched) {
     queryClient.setQueryData(listKey, fetched);
   }
@@ -50,6 +65,9 @@ async function countBatch(courseId: number | undefined, loggedEvents: EventType[
   );
 
   for (const uuid of updatedGoals) {
+    if (!isSameUser()) {
+      return;
+    }
     const sent = await updateOwnGoalProgress(inferencer.getGoalProgress(uuid), courseId).catch(
       showApiError,
     );

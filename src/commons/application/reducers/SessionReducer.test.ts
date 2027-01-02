@@ -193,36 +193,6 @@ test('SET_ASSESSMENT_CONFIGURATIONS works correctly', () => {
   });
 });
 
-test('SET_ADMIN_PANEL_COURSE_REGISTRATIONS works correctly', () => {
-  const payload = [
-    {
-      courseRegId: 1,
-      courseId: 1,
-      name: 'Bob',
-      username: 'E1234567',
-      role: Role.Student,
-    },
-    {
-      courseRegId: 2,
-      courseId: 1,
-      name: 'Avenger',
-      username: 'E7654321',
-      role: Role.Staff,
-    },
-  ];
-
-  const action = {
-    type: SessionActions.setAdminPanelCourseRegistrations.type,
-    payload,
-  } as const;
-  const result: SessionState = SessionsReducer(defaultSession, action);
-
-  expect(result).toEqual({
-    ...defaultSession,
-    userCourseRegistrations: payload,
-  });
-});
-
 test('SET_GITHUB_ACCESS_TOKEN works correctly', () => {
   const token = 'githubAccessToken';
   const action = {
