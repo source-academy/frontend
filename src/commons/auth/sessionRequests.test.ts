@@ -106,3 +106,21 @@ describe('switching course', () => {
     expect(navigate).toHaveBeenCalledWith('/welcome');
   });
 });
+
+test.each([
+  ['signing in', actions.fetchUserAndCourse(), 'GET user'],
+  ['switching course', actions.updateLatestViewedCourse(3), 'GET user/latest_viewed_course'],
+])('%s stores the assessment types of the course', async (_, action, request) => {
+  const assessmentConfigurations = [{ type: 'Quests', assessmentConfigId: 3 }];
+  answer(request, {
+    json: {
+      user: { userId: 1, courses: [] },
+      courseRegistration: { courseId: 3 },
+      courseConfiguration: { courseName: 'SICP' },
+      assessmentConfigurations,
+    },
+  });
+  await dispatch(action);
+
+  expect(store.getState().session.assessmentConfigurations).toEqual(assessmentConfigurations);
+});
