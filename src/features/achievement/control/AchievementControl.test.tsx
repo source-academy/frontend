@@ -1,9 +1,17 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { resetBackend, sentRequests, settle } from 'src/commons/sagas/__fixtures__/fakeBackend';
+import { act, fireEvent, screen } from '@testing-library/react';
+import {
+  dispatch,
+  resetBackend,
+  sent,
+  sentRequests,
+  settle,
+} from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import { expect, test, vi } from 'vitest';
 
 import { answerAchievements, answerGoals, OWN_GOALS } from '../__fixtures__/achievementBackend';
+import { EventType } from '../AchievementTypes';
 import AchievementControl from './AchievementControl';
 import { achievementTemplate } from './achievementEditor/AchievementTemplate';
 
@@ -18,9 +26,10 @@ vi.mock('./GoalEditor', () => import('src/commons/utils/__fixtures__/EmptyCompon
 vi.mock('./AchievementPreview', () => import('./__fixtures__/AchievementPreviewFixture'));
 vi.mock('./AchievementEditor', () => import('./__fixtures__/AchievementEditorFixture'));
 
-test('the preview follows repeated edits, and the draft is published', async () => {
+test('the preview follows repeated edits, and the draft is published despite a refresh', async () => {
   resetBackend();
-  answerAchievements([{ ...achievementTemplate, uuid: 'achievement', title: 'Original' }]);
+  const achievement = { ...achievementTemplate, uuid: 'achievement', title: 'Original' };
+  answerAchievements([achievement], [{ ...achievement, title: 'Remote' }]);
   answerGoals(OWN_GOALS, []);
   renderWithBackend(<AchievementControl />);
   expect(await screen.findByText('Original')).toBeInTheDocument();
@@ -28,6 +37,10 @@ test('the preview follows repeated edits, and the draft is published', async () 
 
   fireEvent.click(screen.getByRole('button', { name: 'Edit achievement' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit achievement' }));
+  expect(screen.getByText('Original!!')).toBeInTheDocument();
+  // Events fetch the achievements anew while the page is open
+  await act(() => dispatch(actions.handleEvent([[EventType.RUN_CODE]])));
+  expect(sent().filter(request => request === 'GET courses/1/achievements')).toHaveLength(2);
   expect(screen.getByText('Original!!')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
 
