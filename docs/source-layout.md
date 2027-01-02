@@ -24,11 +24,11 @@ One folder holds the feature's components, types, actions, reducer, saga, reques
 - A feature may import from another feature.
 - The store, the root reducer and the root saga gather the features, so they import from them. These are exceptions to the direction, not a pattern to copy.
 
-`commons` still imports from features in places, such as the navigation bar. Those imports are removed one by one, and requests move out of `commons/sagas/RequestsSaga.ts` separately. Do not add new ones.
+`commons` still imports from features in places, such as the navigation bar. Those imports are removed one by one. Do not add new ones.
 
 ## Backend requests
 
-A feature's requests go in its `api.ts` and use `apiClient` from `commons/api/`, which handles the tokens and rejects with typed errors. `.catch(showApiError)` tells the user about a failure.
+A feature's requests go in its `api.ts`, and those of `commons` in an `api.ts` beside the code that they serve. They use `apiClient` from `commons/api/`, which handles the tokens and rejects with typed errors. `.catch(showApiError)` tells the user about a failure.
 
 ## Moving code
 
