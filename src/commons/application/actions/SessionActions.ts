@@ -7,10 +7,6 @@ import type {
   AssessmentOverview,
   ContestEntry,
 } from '../../assessment/AssessmentTypes';
-import type {
-  Notification,
-  NotificationFilterFunction,
-} from '../../notifications/NotificationTypes';
 import { generateOctokitInstance } from '../../utils/GitHubPersistenceHelper';
 import { Role } from '../ApplicationTypes';
 import type {
@@ -34,8 +30,6 @@ const SessionActions = createActions('session', {
     courseRegId,
   }),
   fetchAssessmentOverviews: () => ({}),
-  fetchTotalXp: () => ({}),
-  fetchTotalXpAdmin: (courseRegId: number) => courseRegId,
   fetchGrading: (submissionId: number) => submissionId,
   login: (providerId: string) => providerId,
   logoutGoogle: () => ({}),
@@ -74,7 +68,6 @@ const SessionActions = createActions('session', {
   ) => ({ submissionId, questionId, xpAdjustment, comments }),
   reautogradeAnswer: (submissionId: number, questionId: number) => ({ submissionId, questionId }),
   updateAssessmentOverviews: (overviews: AssessmentOverview[]) => overviews,
-  updateTotalXp: (totalXp: number) => totalXp,
   updateAssessment: (assessment: Assessment) => assessment,
   /**
    * An extra id parameter is included here because of
@@ -82,10 +75,6 @@ const SessionActions = createActions('session', {
    */
   updateGrading: (submissionId: number, grading: GradingQuery) => ({ submissionId, grading }),
   // Publishing / unpublishing actions
-  // Notification actions
-  fetchNotifications: () => ({}),
-  acknowledgeNotifications: (withFilter?: NotificationFilterFunction) => ({ withFilter }),
-  updateNotifications: (notifications: Notification[]) => notifications,
   updateLatestViewedCourse: (courseId: number) => ({ courseId }),
   updateCourseConfig: (courseConfiguration: UpdateCourseConfiguration) => courseConfiguration,
   fetchAssessmentConfigs: () => ({}),

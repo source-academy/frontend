@@ -8,6 +8,7 @@ import SessionActions from '../application/actions/SessionActions';
 import { AssessmentStatuses, type AssessmentType } from '../assessment/AssessmentTypes';
 import Constants from '../utils/Constants';
 import ProfileCard from './ProfileCard';
+import { useTotalXpQuery } from './useTotalXpQuery';
 
 const XP_PER_FULFILLMENT_LEVEL = 1_000;
 
@@ -19,8 +20,6 @@ type OwnProps = {
 };
 
 function Profile(props: ProfileProps) {
-  // FIXME(#4773): `xp` is actually of type number | undefined here!
-  // Fix the session type, then remove the typecast below
   const {
     isLoggedIn,
     isEnrolledInACourse,
@@ -28,7 +27,6 @@ function Profile(props: ProfileProps) {
     role,
     assessmentOverviews,
     assessmentConfigurations,
-    xp,
     courseId,
   } = useSession();
 
@@ -38,13 +36,9 @@ function Profile(props: ProfileProps) {
       // If assessment overviews are not loaded, fetch them
       dispatch(SessionActions.fetchAssessmentOverviews());
     }
-  }, [assessmentOverviews, dispatch, isLoggedIn, isEnrolledInACourse, xp]);
+  }, [assessmentOverviews, dispatch, isLoggedIn, isEnrolledInACourse]);
 
-  useEffect(() => {
-    if (isEnrolledInACourse && !xp) {
-      dispatch(SessionActions.fetchTotalXp());
-    }
-  }, [isEnrolledInACourse, dispatch, xp]);
+  const { data: userXp = 0 } = useTotalXpQuery({ enabled: props.isOpen && isEnrolledInACourse });
 
   const isLoaded = isLoggedIn && isEnrolledInACourse && assessmentOverviews;
 
@@ -59,7 +53,6 @@ function Profile(props: ProfileProps) {
       item => item.status === AssessmentStatuses.submitted,
     ).length;
 
-    const userXp = xp || 0;
     const caFulfillmentLevel = Constants.caFulfillmentLevel;
     const fullXp = caFulfillmentLevel * XP_PER_FULFILLMENT_LEVEL;
 

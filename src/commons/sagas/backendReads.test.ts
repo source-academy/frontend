@@ -54,22 +54,6 @@ const cases: FetchCase[] = [
     stored: () => state().session.userCourseRegistrations,
     expected: [{ courseRegId: 2, username: 'e1' }],
   },
-  {
-    name: 'the total XP of the user',
-    action: actions.fetchTotalXp(),
-    request: 'GET courses/1/user/total_xp',
-    json: { totalXp: 120 },
-    stored: () => state().session.xp,
-    expected: 120,
-  },
-  {
-    name: 'the total XP of a student',
-    action: actions.fetchTotalXpAdmin(7),
-    request: 'GET courses/1/admin/users/7/total_xp',
-    json: { totalXp: 130 },
-    stored: () => state().session.xp,
-    expected: 130,
-  },
 ];
 
 testFetches(cases);
@@ -138,16 +122,6 @@ test('a submission is fetched for grading', async () => {
   expect(graded.question).toMatchObject({ id: 4, prepend: '', postpend: '', testcases: [] });
   expect(graded.grade).toEqual({ xp: 5, xpAdjustment: 1, comments: 'ok' });
   expect(graded.ai_comments).toEqual(['a', 'b']);
-});
-
-test('notifications are stored with the title of their assessment', async () => {
-  answer('GET courses/1/notifications', {
-    json: [{ id: 1, type: 'new', assessment_id: 2, assessment: { type: 'Quests', title: 'Q' } }],
-  });
-  await dispatch(actions.fetchNotifications());
-  expect(state().session.notifications).toEqual([
-    { id: 1, type: 'new', assessment_id: 2, assessment_type: 'Quests', assessment_title: 'Q' },
-  ]);
 });
 
 test('nothing is asked about a course when none is selected', async () => {

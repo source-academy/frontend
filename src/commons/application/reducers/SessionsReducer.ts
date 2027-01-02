@@ -53,14 +53,8 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
     .addCase(SessionActions.updateAssessmentOverviews, (state, action) => {
       state.assessmentOverviews = action.payload;
     })
-    .addCase(SessionActions.updateTotalXp, (state, action) => {
-      state.xp = action.payload;
-    })
     .addCase(SessionActions.updateGrading, (state, action) => {
       state.gradings[action.payload.submissionId] = action.payload.grading;
-    })
-    .addCase(SessionActions.updateNotifications, (state, action) => {
-      state.notifications = action.payload;
     })
     .addCase(RemoteExecutionActions.remoteExecUpdateDevices, (state, action) => {
       state.remoteExecutionDevices = action.payload;

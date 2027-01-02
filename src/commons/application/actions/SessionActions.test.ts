@@ -7,20 +7,8 @@ import {
   type AssessmentOverview,
   AssessmentStatuses,
 } from '../../assessment/AssessmentTypes';
-import type { Notification } from '../../notifications/NotificationTypes';
 import { type GameState, Role, type Story } from '../ApplicationTypes';
 import SessionActions from './SessionActions';
-
-test('acknowledgeNotifications generates correct action object', () => {
-  const action = SessionActions.acknowledgeNotifications();
-
-  expect(action).toEqual({
-    type: SessionActions.acknowledgeNotifications.type,
-    payload: {
-      withFilter: undefined,
-    },
-  });
-});
 
 test('fetchAuth generates correct action object', () => {
   const code = 'luminus-code-test';
@@ -70,15 +58,6 @@ test('fetchGrading generates correct action object', () => {
   expect(action).toEqual({
     type: SessionActions.fetchGrading.type,
     payload: submissionId,
-  });
-});
-
-test('fetchNotifications generates correct action object', () => {
-  const action = SessionActions.fetchNotifications();
-
-  expect(action).toEqual({
-    type: SessionActions.fetchNotifications.type,
-    payload: {},
   });
 });
 
@@ -467,32 +446,6 @@ test('updateGrading generates correct action object', async () => {
       submissionId,
       grading,
     },
-  });
-});
-
-test('updateNotifications generates correct action object', () => {
-  const notifications: Notification[] = [
-    {
-      id: 1,
-      type: 'new',
-      assessment_id: 1,
-      assessment_type: 'Mission',
-      assessment_title: 'The Secret to Streams',
-    },
-    {
-      id: 2,
-      type: 'new',
-      assessment_id: 2,
-      assessment_type: 'Sidequest',
-      assessment_title: 'A sample Sidequest',
-    },
-  ];
-
-  const action = SessionActions.updateNotifications(notifications);
-
-  expect(action).toEqual({
-    type: SessionActions.updateNotifications.type,
-    payload: notifications,
   });
 });
 

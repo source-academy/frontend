@@ -1,6 +1,3 @@
-import SessionActions from '../application/actions/SessionActions';
-import { useAppDispatch } from '../hooks/useAppDispatch';
-import { useSession } from '../hooks/useSession';
 import NotificationBadge from '../ui/notificationBadge/NotificationBadge';
 import { filterNotificationsById } from './NotificationBadgeHelper';
 import {
@@ -8,6 +5,8 @@ import {
   type NotificationType,
   NotificationTypes,
 } from './NotificationTypes';
+import { useAcknowledgeNotifications } from './useAcknowledgeNotifications';
+import { useNotificationsQuery } from './useNotificationsQuery';
 
 type Props = {
   className?: string;
@@ -36,8 +35,8 @@ function notificationMessage(type: NotificationType) {
 }
 
 function SessionNotificationBadge({ notificationFilter, ...presentationProps }: Props) {
-  const dispatch = useAppDispatch();
-  const { notifications } = useSession();
+  const { data: notifications = [] } = useNotificationsQuery();
+  const acknowledge = useAcknowledgeNotifications();
   const filtered = notificationFilter ? notificationFilter(notifications) : notifications;
   return (
     <NotificationBadge
@@ -46,9 +45,7 @@ function SessionNotificationBadge({ notificationFilter, ...presentationProps }: 
         id: notification.id,
         message: notificationMessage(notification.type),
       }))}
-      onRemove={id =>
-        dispatch(SessionActions.acknowledgeNotifications(filterNotificationsById(id)))
-      }
+      onRemove={id => acknowledge(filterNotificationsById(id))}
     />
   );
 }

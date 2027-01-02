@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
+import { useNotificationsQuery } from 'src/commons/notifications/useNotificationsQuery';
 import ResearchAgreementPrompt from 'src/commons/researchAgreementPrompt/ResearchAgreementPrompt';
 import Constants from 'src/commons/utils/Constants';
 import classes from 'src/styles/Academy.module.scss';
@@ -12,11 +13,8 @@ import SessionActions from '../../../commons/application/actions/SessionActions'
 import { numberRegExp } from '../../../features/academy/AcademyTypes';
 
 function Academy() {
-  const dispatch = useAppDispatch();
-  useEffect(() => {
-    dispatch(SessionActions.fetchNotifications());
-  }, [dispatch]);
-
+  // On a small screen the navigation, which shows them, is not there until it is opened
+  useNotificationsQuery();
   const { agreedToResearch } = useSession();
 
   return (

@@ -235,7 +235,6 @@ export const defaultSession: SessionState = {
     completed_quests: [],
     collectibles: {},
   },
-  xp: 0,
   story: {
     story: '',
     playStory: false,
@@ -246,7 +245,6 @@ export const defaultSession: SessionState = {
   sessionId: Date.now(),
   githubOctokitObject: { octokit: undefined },
   gradings: {},
-  notifications: [],
 };
 
 export const defaultFileSystem: FileSystemState = {

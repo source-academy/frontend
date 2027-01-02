@@ -10,8 +10,6 @@ import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/
 import AchievementSaga from '../../features/achievement/AchievementSaga';
 import SessionSaga from '../auth/SessionSaga';
 import { mockBackendSaga } from '../mocks/BackendMocks';
-import NotificationSaga from '../notifications/NotificationSaga';
-import XpSaga from '../profile/XpSaga';
 import Constants from '../utils/Constants';
 import FeatureFlagSaga from './FeatureFlagSaga';
 import GitHubPersistenceSaga from './GitHubPersistenceSaga';
@@ -28,14 +26,7 @@ export default function* MainSaga(): SagaIterator {
     fork(Constants.useBackend ? SessionSaga : mockBackendSaga),
     // Without a backend, the mock saga stands in for some of these, and the other actions do nothing
     ...(Constants.useBackend
-      ? [
-          fork(AdminPanelSaga),
-          fork(AssessmentsSaga),
-          fork(GradingSaga),
-          fork(GroundControlSaga),
-          fork(NotificationSaga),
-          fork(XpSaga),
-        ]
+      ? [fork(AdminPanelSaga), fork(AssessmentsSaga), fork(GradingSaga), fork(GroundControlSaga)]
       : []),
     fork(WorkspaceSaga),
     fork(LoginSaga),
