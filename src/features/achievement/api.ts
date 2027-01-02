@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { apiClient, coursePath } from 'src/commons/api/apiClient';
 import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
+import { z } from 'zod';
 
 import type { AchievementItem, GoalDefinition, GoalProgress } from './AchievementTypes';
 import { achievementSchema, goalSchema } from './schemas';

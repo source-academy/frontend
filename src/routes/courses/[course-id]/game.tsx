@@ -2,9 +2,11 @@ import { Button, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useFullscreenElement } from '@mantine/hooks';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import AchievementActions from 'src/features/achievement/AchievementActions';
+import {
+  useAchievementsQuery,
+  useGoalsQuery,
+} from 'src/features/achievement/hooks/useAchievementQueries';
 import { createSourceAcademyGame } from 'src/features/game/createSourceAcademyGame';
 import GameDisplay from 'src/features/game/GameDisplay';
 import { saveData } from 'src/features/game/save/GameSaveRequests';
@@ -17,19 +19,12 @@ const GAME_RESIZE_SETTLE_DELAY_MS = 100;
 
 function Game() {
   const session = useAppSelector(state => state.session);
-  const dispatch = useAppDispatch();
-
-  const achievements = useAppSelector(state => state.achievement.achievements);
-  const goals = useAppSelector(state => state.achievement.goals);
+  const { data: achievements } = useAchievementsQuery();
+  const { data: goals } = useGoalsQuery();
 
   const isTestStudent = process.env.NODE_ENV === 'development';
   const [isUsingMock, setIsUsingMock] = useState(isTestStudent);
   const isVscode = useAppSelector(state => state.vscode.isVscode);
-
-  useEffect(() => {
-    dispatch(AchievementActions.getAchievements());
-    dispatch(AchievementActions.getOwnGoals());
-  }, [dispatch]);
 
   useEffect(() => {
     const game = createSourceAcademyGame();
@@ -47,8 +42,8 @@ function Game() {
       role: session.role,
       name: session.name,
     } as AccountInfo);
-    SourceAcademyGame.getInstance().setAchievements(achievements);
-    SourceAcademyGame.getInstance().setGoals(goals);
+    SourceAcademyGame.getInstance().setAchievements(achievements ?? []);
+    SourceAcademyGame.getInstance().setGoals(goals ?? []);
 
     if (process.env.NODE_ENV === 'development') {
       SourceAcademyGame.getInstance().toggleUsingMock(true);
