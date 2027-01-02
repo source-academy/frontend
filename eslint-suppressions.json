@@ -1,0 +1,347 @@
+{
+  "src/commons/api/sessionExpiry.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/application/ApplicationTypes.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "src/commons/application/ApplicationWrapper.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/application/ApplicationWrapper.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/application/actions/SessionActions.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/application/actions/SessionActions.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/application/reducers/SessionReducer.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/application/reducers/SessionsReducer.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/application/storedState.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/application/types/SessionTypes.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/controlBar/ControlBarChapterSelect.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/controlBar/ControlBarEvalButton.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/controlBar/ControlBarGoogleDriveButtons.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/controlBar/ControlBarShareButton.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/controlBar/github/ControlBarGitHubButtons.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/dropdown/DropdownCreateCourse.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/editor/EditorCompleters.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/editor/UseEditorCommands.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/UseEditorCommands.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/UseHighlighting.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/UseHover.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/UseTypeWarnings.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/UseTypeWarnings.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/languageEditorCommands.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/languageEditorCommands.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/typeWarningAnnotations.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/useActiveAceMode.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/editor/useAnalysis.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/editor/useAnalysis.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/featureFlags/publicFlags.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/gitHubOverlay/FileExplorerDialog.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/gitHubOverlay/FileExplorerDialog.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/gitHubOverlay/GitHubTreeNodeCreator.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/gitHubOverlay/GitHubTreeNodeCreator.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/mobileWorkspace/MobileWorkspace.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/mocks/AchievementMocks.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/mocks/BackendMocks.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/mocks/GradingMocks.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/mocks/StoreMocks.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/mocks/TeamFormationMocks.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/navigation/coursePaths.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/navigationBar/NavigationBar.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/navigationBar/subcomponents/NavigationBarLangSelectButton.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/navigationBar/subcomponents/NavigationBarLangSelectButton.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "src/commons/sagas/CourseLanguages.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/sagas/GitHubPersistenceSaga.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/sagas/LanguageDirectorySaga.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/LanguageDirectorySaga.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 10
+    }
+  },
+  "src/commons/sagas/LanguageProgram.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/sagas/LoginSaga.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/PersistenceSaga.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/sagas/PersistenceSaga.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/sagas/PlaygroundSaga.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/PlaygroundSaga.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/sagas/PluginDirectorySaga.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/sagas/WorkspaceSaga.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/sagas/WorkspaceSaga/helpers/evalCode.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 6
+    }
+  },
+  "src/commons/sagas/WorkspaceSaga/helpers/evalEditor.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "src/commons/sagas/WorkspaceSaga/helpers/runTestCase.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "src/commons/sagas/WorkspaceSaga/helpers/versionHistory.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/sagas/WorkspaceSaga/index.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 7
+    }
+  },
+  "src/commons/sagas/helpers/conductorEvaluatorCache.test.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 4
+    }
+  },
+  "src/commons/sagas/helpers/conductorEvaluatorCache.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 5
+    }
+  },
+  "src/commons/sagas/openFileInPlaygroundSaga.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "src/commons/sideContent/SideContentHelper.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/sideContent/content/SideContentDocumentation.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/ui/dateTimePickers/DatePicker.test.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "src/commons/utils/ActionsHelper.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 11
+    }
+  },
+  "src/commons/workspace/Workspace.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  }
+}

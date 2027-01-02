@@ -81,6 +81,30 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/commons/**/*.{ts,tsx}'],
+    // These gather the features
+    ignores: [
+      'src/commons/application/reducers/RootReducer.ts',
+      'src/commons/application/store.ts',
+      'src/commons/sagas/MainSaga.ts',
+    ],
+    rules: {
+      // The TypeScript variant, so that the imports of today can be suppressed on their own
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(src/|(\\.\\./)+)(features|routes)(/|$)',
+              message:
+                'commons knows no feature (docs/source-layout.md): move the code to the feature, or the shared type down to commons.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.ts*'],
     plugins: {
       'simple-import-sort': simpleImportSort,

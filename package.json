@@ -28,7 +28,7 @@
     "test:ui": "cross-env TZ=Asia/Singapore vitest --ui --no-open",
     "test-coveralls": "yarn coverage --coverage.reporter=lcov --coverage.reporter=text-summary",
     "update-ui-snapshots": "vitest run --update",
-    "lint": "eslint src --cache --cache-strategy content --cache-location .cache/eslint.json && node --test eslint-rules/todo-needs-issue.test.mjs",
+    "lint": "eslint src --pass-on-unpruned-suppressions --cache --cache-strategy content --cache-location .cache/eslint.json && node --test eslint-rules/todo-needs-issue.test.mjs",
     "knip": "knip",
     "knip:fix": "knip --fix",
     "prepare": "husky",
@@ -196,7 +196,7 @@
   "lint-staged": {
     "src/**/*.{js,jsx,ts,tsx}": [
       "oxfmt --write",
-      "eslint"
+      "eslint --pass-on-unpruned-suppressions"
     ],
     "src/**/*.{scss,json}": [
       "oxfmt --write"
