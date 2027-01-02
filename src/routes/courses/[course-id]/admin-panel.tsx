@@ -140,7 +140,7 @@ function AdminPanel() {
     if (hasChangesAssessmentConfig) {
       // New rows carry a negative transient id assigned client-side; the
       // backend treats `assessmentConfigId: -1` as "create" (see the course
-      // creation flow in BackendSaga) and returns real ids on the next
+      // creation flow in AdminPanelSaga) and returns real ids on the next
       // fetchAssessmentConfigs round-trip, which re-syncs `assessmentConfigs`.
       dispatch(SessionActions.updateAssessmentConfigs(assessmentConfigs));
       setHasChangesAssessmentConfig(false);

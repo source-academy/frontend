@@ -12,10 +12,11 @@ import type {
   User,
 } from 'src/commons/application/types/SessionTypes';
 import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentTypes';
+import { selectTokens } from 'src/commons/auth/SessionSaga';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { routerNavigate, selectTokens } from 'src/commons/sagas/BackendSaga';
 import { getUser, handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { routerNavigate } from 'src/commons/sagas/routerNavigate';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import {
