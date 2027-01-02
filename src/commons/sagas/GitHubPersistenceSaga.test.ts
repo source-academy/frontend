@@ -51,7 +51,6 @@ const state = {
 const dispatch = (action: { type: string }) =>
   expectSaga(GitHubPersistenceSaga).withState(state).dispatch(action).silentRun();
 
-/** The props that each dialog was opened with */
 const dialogs = () =>
   vi.mocked(promisifyDialog).mock.calls.map(([, props]) => (props as any)(() => {}));
 
