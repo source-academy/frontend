@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { Provider } from 'react-redux';
@@ -89,12 +90,14 @@ const createMemoryRouterWithRoutes = (props: AssessmentWorkspaceProps) => {
     },
   ];
   return (
-    <RouterProvider
-      router={createMemoryRouter(routes, {
-        initialEntries: ['/courses/1/missions/1/0'],
-        initialIndex: 0,
-      })}
-    />
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider
+        router={createMemoryRouter(routes, {
+          initialEntries: ['/courses/1/missions/1/0'],
+          initialIndex: 0,
+        })}
+      />
+    </QueryClientProvider>
   );
 };
 
