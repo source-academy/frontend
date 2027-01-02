@@ -35,6 +35,7 @@ async function countBatch(courseId: number | undefined, loggedEvents: EventType[
   if (!goals) {
     return;
   }
+  queryClient.setQueryData(goalsKey, goals);
 
   const achievements = fetched ?? queryClient.getQueryData<AchievementItem[]>(listKey) ?? [];
   const inferencer = new AchievementInferencer(achievements, goals);
