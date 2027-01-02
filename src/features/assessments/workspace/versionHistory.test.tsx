@@ -26,6 +26,9 @@ vi.mock('src/commons/controlBar/AceDiffViewer', () => ({
   default: ({ versionCode }: any) => <pre>{versionCode}</pre>,
 }));
 
+// The autosave waits for 3 seconds without a change
+const AUTOSAVE_TIMEOUT_MS = 5_000;
+
 const QUESTION = 'courses/1/assessments/question/31';
 const LIST = `GET ${QUESTION}/versions`;
 const RENAME = `PUT ${QUESTION}/versions/1/name`;
@@ -130,6 +133,26 @@ test('a changed answer is saved when the history is opened, and becomes a versio
     expect.objectContaining({ request: SAVE, body: { answer: 'changed;' } }),
   );
 });
+
+test('a version whose saving is under way when the history is opened is listed once it is there', async () => {
+  await openHistory();
+  fireEvent.click(screen.getByLabelText('Close'));
+  const saved = Promise.withResolvers<void>();
+  answer(SAVE, { after: saved.promise });
+  act(() => {
+    store.dispatch(WorkspaceActions.updateEditorValue('assessment', 0, 'changed;'));
+  });
+  await vi.waitFor(() => expect(sent()).toContain(SAVE), AUTOSAVE_TIMEOUT_MS);
+  const fetched = sent().filter(request => request === LIST).length;
+  fireEvent.click(screen.getByText('History'));
+  await vi.waitFor(() =>
+    expect(sent().filter(request => request === LIST)).toHaveLength(fetched + 1),
+  );
+  answer(LIST, { json: [version(3, 'newest'), newer, older] });
+  saved.resolve();
+
+  await vi.waitFor(() => expect(entry('newest')).toBeTruthy());
+}, 10_000);
 
 test('entries without an id or a date are left out', async () => {
   answer(LIST, { json: [newer, { id: null, inserted_at: null }, { ...older, inserted_at: null }] });
