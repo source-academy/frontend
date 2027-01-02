@@ -9,6 +9,7 @@ import {
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { actions } from 'src/commons/utils/ActionsHelper';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import AcademyActions from 'src/features/academy/AcademyActions';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -31,6 +32,28 @@ test('a saved configuration is not given to the course that the user has moved t
 
   expect(store.getState().session.courseName).not.toBe('New');
   expect(successes()).toHaveLength(1);
+});
+
+test.each([
+  ['the configuration', actions.updateCourseConfig({ courseName: 'New' }), { courseName: 'New' }],
+  ['the default language', WorkspaceActions.changeDefaultLanguage(3), { sourceChapter: 3 }],
+  [
+    'a research preference',
+    actions.updateCourseResearchAgreement(true),
+    { agreedToResearch: true },
+  ],
+])('%s is stored once saved', async (_, action, stored) => {
+  await dispatch(action);
+
+  expect(store.getState().session).toMatchObject(stored);
+});
+
+test('the assessment types are stored as the backend has them once saved', async () => {
+  const types = [{ type: 'Quests', assessmentConfigId: 3 }] as any;
+  answer('GET courses/1/admin/config/assessment_configs', { json: types });
+  await dispatch(actions.updateAssessmentConfigs([]));
+
+  expect(store.getState().session.assessmentConfigurations).toEqual(types);
 });
 
 describe('creating a course', () => {
