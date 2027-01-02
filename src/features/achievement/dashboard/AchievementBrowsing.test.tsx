@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { Role } from 'src/commons/application/ApplicationTypes';
+import { answerOverviews } from 'src/commons/assessment/__fixtures__/overviewBackend';
 import {
   type AssessmentOverview,
   AssessmentStatuses,
@@ -92,7 +93,7 @@ beforeEach(() => {
   resetBackend();
   answerAchievements(achievements);
   answerGoals(OWN_GOALS, [goal('met', true), goal('unmet', false)]);
-  answer('GET courses/1/assessments', { json: [overview] });
+  answerOverviews([overview]);
   answer('GET courses/1/user/total_xp', { json: { totalXp: 100 } });
   answer('GET courses/1/admin/users/2/total_xp', { json: { totalXp: 0 } });
   answer('GET courses/1/admin/users', {
