@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { refetchChanged } from 'src/commons/api/refetchChanged';
 import { showChangeError } from 'src/commons/api/showApiError';
 import { assessmentQueries } from 'src/commons/assessment/queries';
+import Constants from 'src/commons/utils/Constants';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import { showSuccessMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 
@@ -14,13 +15,15 @@ import {
   uploadAssessment,
 } from '../api';
 
+const ignoreChange = () => {};
+
 /** `done` is what to tell the user, if anything. */
 function useGroundControlMutation<Change, Result>(
   send: (change: Change) => Promise<Result>,
   done: (change: Change, result: Result) => string | undefined,
 ) {
   const queryClient = useQueryClient();
-  return useMutation({
+  const { mutate } = useMutation({
     mutationFn: send,
     onSuccess: (result, change) => {
       const message = done(change, result);
@@ -30,7 +33,8 @@ function useGroundControlMutation<Change, Result>(
       return refetchChanged(queryClient, assessmentQueries.overviews._def);
     },
     onError: showChangeError,
-  }).mutate;
+  });
+  return Constants.useBackend ? mutate : ignoreChange;
 }
 
 type Update = { id: number; changes: AssessmentChanges };

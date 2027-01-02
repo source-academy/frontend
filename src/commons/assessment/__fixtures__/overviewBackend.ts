@@ -8,7 +8,7 @@ import { assessmentOverviewSchema } from '../schemas';
 export const OVERVIEWS = 'GET courses/1/assessments';
 
 /** An overview as the backend sends it. */
-const overviewJson = (overview: Partial<AssessmentOverview>) => ({
+export const overviewJson = (overview: Partial<AssessmentOverview>) => ({
   id: 2,
   courseId: 1,
   title: 'Runes',
