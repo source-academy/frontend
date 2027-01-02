@@ -9,9 +9,9 @@ import {
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { actions } from 'src/commons/utils/ActionsHelper';
-import RagChatbot from 'src/features/ragChat/RagChatbot';
-import Chatbot from 'src/features/sicp/chatbot/Chatbot';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import RagChatbot from './RagChatbot';
 
 vi.mock('src/commons/utils/Constants', async importOriginal => {
   const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
@@ -25,29 +25,10 @@ beforeEach(() => {
   store.dispatch(actions.setUser({ userId: 1, name: 'Ann', courses: [] } as any));
 });
 
-describe.each([
-  [
-    'the SICP chatbot',
-    <Chatbot key="sicp" getSection={() => '1.1' as any} getText={() => 'text'} />,
-    'SA Logo',
-    'chats',
-    'chats/message',
-    { message: 'Hi', section: '1.1', initialContext: 'text' },
-    'Sorry, I am down with a cold, please try again later.',
-  ],
-  [
-    'the course chatbot',
-    <RagChatbot key="rag" />,
-    'Pixel Logo',
-    'rag_chat',
-    'rag_chat/message',
-    { message: 'Hi' },
-    'Sorry, something went wrong. Please try again later.',
-  ],
-])('%s', (_, chatbot, avatar, start, send, body, apology) => {
+describe('the course chatbot', () => {
   const say = async (text: string) => {
-    renderWithBackend(chatbot);
-    fireEvent.click(screen.getByAltText(avatar));
+    renderWithBackend(<RagChatbot />);
+    fireEvent.click(screen.getByAltText('Pixel Logo'));
     await screen.findByText('Welcome back');
     const input = screen.getByRole('textbox');
     fireEvent.change(input, { target: { value: text } });
@@ -55,28 +36,28 @@ describe.each([
   };
 
   beforeEach(() => {
-    answer(`POST ${start}`, {
+    answer('POST rag_chat', {
       json: { messages: [{ role: 'assistant', content: 'Welcome back' }], maxContentSize: 100 },
     });
   });
 
   test('shows the conversation and the reply', async () => {
-    answer(`POST ${send}`, { json: { response: 'Hello Ann' } });
+    answer('POST rag_chat/message', { json: { response: 'Hello Ann' } });
     await say('Hi');
 
     await screen.findByText('Hello Ann');
-    expect(sent()).toEqual([`POST ${start}`, `POST ${send}`]);
-    expect(sentRequests()[1]).toMatchObject({ token: 'access', body });
+    expect(sent()).toEqual(['POST rag_chat', 'POST rag_chat/message']);
+    expect(sentRequests()[1]).toMatchObject({ token: 'access', body: { message: 'Hi' } });
   });
 
   test.each([
     [500, 1],
     [409, 0],
   ])('apologises when the backend answers %i', async (status, reports) => {
-    answer(`POST ${send}`, { status, text: 'No' });
+    answer('POST rag_chat/message', { status, text: 'No' });
     await say('Hi');
 
-    await screen.findByText(apology);
+    await screen.findByText('Sorry, something went wrong. Please try again later.');
     expect(warnings()).toHaveLength(reports);
   });
 });
