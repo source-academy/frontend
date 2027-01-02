@@ -130,18 +130,19 @@ export type IGradingTableProperties = {
  * Encapsulates information regarding grading a
  * particular question in a submission.
  */
-export type GradingQuestion = {
+type GradingQuestion = {
   id: number;
   question: AnsweredQuestion;
   team?: Array<{
-    username: any;
+    username: string;
     name: string;
     id: number;
   }>;
+  /** Empty for the submission of a team */
   student: {
-    name: string;
-    username: string;
-    id: number;
+    name?: string;
+    username?: string;
+    id?: number;
   };
   grade: {
     xp: number;
@@ -153,8 +154,6 @@ export type GradingQuestion = {
     };
     gradedAt?: string;
   };
-  autogradingResults: AutogradingResult[];
-  autoGradingStatus: string;
   ai_comments?: string[];
   prompts: LLMPrompt[];
 };

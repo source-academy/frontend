@@ -2,7 +2,6 @@ import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
 import AdminPanelSaga from 'src/features/adminPanel/AdminPanelSaga';
 import AssessmentsSaga from 'src/features/assessments/AssessmentsSaga';
-import GradingSaga from 'src/features/grading/GradingSaga';
 import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
 
@@ -24,9 +23,7 @@ export default function* MainSaga(): SagaIterator {
   yield all([
     fork(Constants.useBackend ? SessionSaga : mockBackendSaga),
     // Without a backend, the mock saga stands in for some of these, and the other actions do nothing
-    ...(Constants.useBackend
-      ? [fork(AdminPanelSaga), fork(AssessmentsSaga), fork(GradingSaga)]
-      : []),
+    ...(Constants.useBackend ? [fork(AdminPanelSaga), fork(AssessmentsSaga)] : []),
     fork(WorkspaceSaga),
     fork(LoginSaga),
     fork(PlaygroundSaga),

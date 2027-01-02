@@ -1,5 +1,6 @@
 import type { OverallState } from '../../commons/application/ApplicationTypes';
 import type { IProgrammingQuestion } from '../../commons/assessment/AssessmentTypes';
+import { fetchedGrading } from '../grading/fetchedGrading';
 import { resolveLibraryLanguage } from './libraryLanguage';
 
 /** What of a question decides its languages. */
@@ -18,7 +19,7 @@ function activeQuestion(
     const answers =
       currentSubmission === undefined
         ? undefined
-        : state.session.gradings[currentSubmission]?.answers;
+        : fetchedGrading(state, currentSubmission)?.answers;
     const question = answers?.[currentQuestion ?? 0]?.question;
     return question && 'library' in question ? question : undefined;
   }

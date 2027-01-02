@@ -6,7 +6,6 @@ import {
   sent,
   sentRequests,
   settle,
-  store,
   successes,
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
@@ -15,13 +14,14 @@ import {
   renderWithBackend,
 } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { captureDownloads } from 'src/commons/utils/__fixtures__/downloads';
-import { actions } from 'src/commons/utils/ActionsHelper';
+import { queryClient } from 'src/queryClient';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { GradingOverviewsParams } from './GradingTypes';
 import { useGradingMutations } from './hooks/useGradingMutations';
 import { useGradingOverviewsQuery } from './hooks/useGradingOverviewsQuery';
 import Grading from './overview/Grading';
+import { gradingQueries } from './queries';
 import GradingEditor from './workspace/GradingEditor';
 
 vi.mock('src/commons/utils/Constants', async importOriginal => {
@@ -216,6 +216,7 @@ describe('the comments on an answer', () => {
         solution="return 1;"
         questionId={2}
         submissionId={3}
+        nextPath="/courses/1/grading/3/1"
         initialXp={100}
         xpAdjustment={0}
         maxXp={200}
@@ -223,8 +224,6 @@ describe('the comments on an answer', () => {
         studentUsernames={['e1']}
         is_llm
         comments=""
-        autoGradingStatus="success"
-        autoGradingResults={[]}
         studentAnswer="return 1;"
       />,
     );
@@ -250,9 +249,6 @@ describe('the comments on an answer', () => {
   });
 
   test('that cannot be kept are reported, and the grade is still saved', async () => {
-    store.dispatch(
-      actions.updateGrading(3, { answers: [{ question: { id: 2 }, grade: {} }] } as any),
-    );
     answer('POST courses/1/admin/save-final-comment/9', { status: 500 });
     open();
     fireEvent.change(screen.getByRole('textbox', { name: '' }), { target: { value: 'Great' } });
@@ -263,10 +259,6 @@ describe('the comments on an answer', () => {
   });
 
   test('are kept as the final comment when saved', async () => {
-    // Saving the grade also writes it into the stored grading of the submission
-    store.dispatch(
-      actions.updateGrading(3, { answers: [{ question: { id: 2 }, grade: {} }] } as any),
-    );
     answer('POST courses/1/admin/save-final-comment/9', { text: 'OK' });
     open();
     fireEvent.change(screen.getByRole('textbox', { name: '' }), { target: { value: 'Great' } });
@@ -278,6 +270,41 @@ describe('the comments on an answer', () => {
       token: 'access',
       body: { comment: 'Great' },
     });
-    expect(store.getState().session.gradings[3].answers[0].grade.comments).toBe('Great');
+    expect(sentRequests()).toContainEqual({
+      request: 'POST courses/1/admin/grading/3/2',
+      token: 'access',
+      body: { grading: { xpAdjustment: 0, comments: 'Great' } },
+    });
   });
+});
+
+test('the grading of a submission is read from what the backend may leave out', async () => {
+  const library = { chapter: 1, external: { name: 'NONE' }, globals: {} };
+  answer('GET courses/1/admin/grading/12', {
+    json: {
+      enable_llm_grading: false,
+      assessment: { id: 1 },
+      answers: [
+        {
+          id: 3,
+          student: { id: 2 },
+          question: { id: 4, type: 'programming', library, maxXp: 10 },
+          grade: { xp: 5, xpAdjustment: 1, comments: 'ok', grader: null },
+          ai_comments: { response: 'a|||b' },
+        },
+        {
+          id: 5,
+          student: { id: 2 },
+          question: { id: 6, type: 'voting', library, maxXp: 10, answer: [] },
+          grade: { xp: 0, xpAdjustment: 0, comments: null, grader: null },
+        },
+      ],
+    },
+  });
+  const { answers } = await queryClient.fetchQuery(gradingQueries.submission(1, 12));
+
+  expect(answers[0].question).toMatchObject({ id: 4, prepend: '', postpend: '', testcases: [] });
+  expect(answers[0].grade).toEqual({ xp: 5, xpAdjustment: 1, comments: 'ok' });
+  expect(answers[0].ai_comments).toEqual(['a', 'b']);
+  expect(answers[1].question.answer).toEqual([]);
 });

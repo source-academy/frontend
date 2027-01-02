@@ -1,11 +1,6 @@
 import type { HighlightedLines, Position } from '../editor/EditorTypes';
 import { createActions } from '../redux/utils';
-import type {
-  CodeVersionMetadata,
-  SaveStatus,
-  WorkspaceLocation,
-  WorkspaceState,
-} from './WorkspaceTypes';
+import type { SaveStatus, WorkspaceLocation, WorkspaceState } from './WorkspaceTypes';
 
 const newActions = createActions('workspace', {
   setTokenCount: (workspaceLocation: WorkspaceLocation, tokenCount: number) => ({
@@ -138,26 +133,8 @@ const newActions = createActions('workspace', {
     options,
   }),
   // For grading table
-  fetchVersionHistory: (workspaceLocation: WorkspaceLocation, skipAutoSave?: boolean) => ({
-    workspaceLocation,
-    skipAutoSave: skipAutoSave ?? false,
-  }),
-  receiveVersionHistory: (
-    workspaceLocation: WorkspaceLocation,
-    versions: CodeVersionMetadata[],
-  ) => ({
-    workspaceLocation,
-    versions,
-  }),
-  selectVersion: (workspaceLocation: WorkspaceLocation, version: CodeVersionMetadata | null) => ({
-    workspaceLocation,
-    version,
-  }),
-  receiveVersionCode: (workspaceLocation: WorkspaceLocation, versionId: string, code: string) => ({
-    workspaceLocation,
-    versionId,
-    code,
-  }),
+  /** Saves the answer in the editor, if it should be, so that it becomes a version. */
+  saveVersion: (workspaceLocation: WorkspaceLocation) => ({ workspaceLocation }),
   restoreVersion: (
     workspaceLocation: WorkspaceLocation,
     versionId: string,
@@ -171,12 +148,6 @@ const newActions = createActions('workspace', {
     timestamp,
     code,
   }),
-  nameVersion: (workspaceLocation: WorkspaceLocation, versionId: string, name: string) => ({
-    workspaceLocation,
-    versionId,
-    name,
-  }),
-  toggleHistoryPanel: (workspaceLocation: WorkspaceLocation) => ({ workspaceLocation }),
   updateSaveStatus: (workspaceLocation: WorkspaceLocation, saveStatus: SaveStatus) => ({
     workspaceLocation,
     saveStatus,

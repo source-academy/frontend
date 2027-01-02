@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { haveAssessment } from 'src/commons/assessment/__fixtures__/assessmentBackend';
 import {
   answer,
   resetBackend,
@@ -26,8 +27,8 @@ beforeEach(() => {
 });
 
 describe('the course chatbot', () => {
-  const say = async (text: string) => {
-    renderWithBackend(<RagChatbot />);
+  const say = async (text: string, chatbot = <RagChatbot />) => {
+    renderWithBackend(chatbot);
     fireEvent.click(screen.getByAltText('Pixel Logo'));
     await screen.findByText('Welcome back');
     const input = screen.getByRole('textbox');
@@ -48,6 +49,16 @@ describe('the course chatbot', () => {
     await screen.findByText('Hello Ann');
     expect(sent()).toEqual(['POST rag_chat', 'POST rag_chat/message']);
     expect(sentRequests()[1]).toMatchObject({ token: 'access', body: { message: 'Hi' } });
+  });
+
+  test('is told which question is on the screen', async () => {
+    haveAssessment([{ id: 2 }, { id: 4, content: 'Draw a heart' }]);
+    answer('POST rag_chat/message', { json: { response: 'Try beside' } });
+    await say('Help', <RagChatbot assessmentId={8} questionId={1} />);
+
+    await screen.findByText('Try beside');
+    const { body } = sentRequests().find(({ request }) => request === 'POST rag_chat/message')!;
+    expect(JSON.stringify(body)).toContain('Draw a heart');
   });
 
   test.each([

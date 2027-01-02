@@ -45,7 +45,7 @@ export enum QuestionTypes {
   mcq = 'mcq',
   voting = 'voting',
 }
-export type QuestionType = keyof typeof QuestionTypes;
+type QuestionType = keyof typeof QuestionTypes;
 
 /*
  * Used to display information regarding an assessment in the UI.

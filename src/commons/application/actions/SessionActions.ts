@@ -1,6 +1,5 @@
 import { createActions } from 'src/commons/redux/utils';
 
-import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import type {
   Assessment,
   AssessmentConfiguration,
@@ -26,7 +25,6 @@ const SessionActions = createActions('session', {
     assessmentId,
     courseRegId,
   }),
-  fetchGrading: (submissionId: number) => submissionId,
   login: (providerId: string) => providerId,
   logoutGoogle: () => ({}),
   loginGitHub: () => ({}),
@@ -47,25 +45,11 @@ const SessionActions = createActions('session', {
     lastModifiedAt,
     saveAnswer,
   }),
-  submitGrading: (
-    submissionId: number,
-    questionId: number,
-    xpAdjustment: number = 0,
-    comments?: string,
-  ) => ({ submissionId, questionId, xpAdjustment, comments }),
-  submitGradingAndContinue: (
-    submissionId: number,
-    questionId: number,
-    xpAdjustment: number = 0,
-    comments?: string,
-  ) => ({ submissionId, questionId, xpAdjustment, comments }),
-  reautogradeAnswer: (submissionId: number, questionId: number) => ({ submissionId, questionId }),
   updateAssessment: (assessment: Assessment) => assessment,
   /**
    * An extra id parameter is included here because of
    * no id for Grading.
    */
-  updateGrading: (submissionId: number, grading: GradingQuery) => ({ submissionId, grading }),
   // Publishing / unpublishing actions
   updateLatestViewedCourse: (courseId: number) => ({ courseId }),
   updateCourseConfig: (courseConfiguration: UpdateCourseConfiguration) => courseConfiguration,
