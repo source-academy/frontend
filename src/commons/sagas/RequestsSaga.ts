@@ -1,6 +1,5 @@
 import { call } from 'redux-saga/effects';
 
-import { store } from '../application/store';
 import type {
   CourseConfiguration,
   CourseRegistration,
