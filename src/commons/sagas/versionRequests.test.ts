@@ -107,7 +107,9 @@ describe('the versions of an answer', () => {
   });
 
   test('that come without code are reported', async () => {
-    answer(`GET ${VERSIONS}/4`, { json: { id: 4 } });
+    answer(`GET ${VERSIONS}/4`, {
+      json: { id: 4, inserted_at: '2030-01-01T00:00:00Z', content: {} },
+    });
     await dispatch(actions.selectVersion('assessment', stored));
 
     expect(warnings()).toContain('Failed to load version code');

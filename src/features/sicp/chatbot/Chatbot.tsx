@@ -8,8 +8,6 @@ import type { SicpSection } from 'src/features/sicp/chatCompletion/chatCompletio
 
 import SicpMessageRenderer from './SicpMessageRenderer';
 
-const init = (tokens: Tokens) => initChat(tokens);
-
 type Props = {
   getSection: () => SicpSection;
   getText: () => string;
@@ -17,7 +15,7 @@ type Props = {
 
 function Chatbot({ getSection, getText }: Props) {
   const send = useCallback(
-    (tokens: Tokens, userInput: string) => continueChat(tokens, userInput, getSection(), getText()),
+    (_: Tokens, userInput: string) => continueChat(userInput, getSection(), getText()),
     [getSection, getText],
   );
 
@@ -34,7 +32,7 @@ function Chatbot({ getSection, getText }: Props) {
           setActiveSnippetId={setActiveSnippetId}
           isExpanded={isExpanded}
           toggleExpanded={toggleExpanded}
-          initChat={init}
+          initChat={initChat}
           sendMessage={send}
           initialMessage="Ask me something about this paragraph!"
           errorMessage="Sorry, I am down with a cold, please try again later."
