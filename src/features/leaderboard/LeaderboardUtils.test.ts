@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { NetworkError } from '../../commons/api/errors';
 import { queryClient } from '../../queryClient';
 import { contestLeaderboardLoader, leaderboardLoader } from './LeaderboardUtils';
 
@@ -57,6 +58,21 @@ describe('contestLeaderboardLoader', () => {
     expect(await destination(contestLeaderboardLoader, path)).toBe(
       '/courses/7/leaderboard/contests/4/score',
     );
+  });
+
+  test('finds a contest that has just been published', async () => {
+    getAllContests.mockResolvedValue([{ contest_id: 4, title: 'Runes', published: false }]);
+    expect(await destination(contestLeaderboardLoader, path)).toBe('/courses/7/not-found');
+
+    getAllContests.mockResolvedValue([{ contest_id: 4, title: 'Runes', published: true }]);
+    expect(await destination(contestLeaderboardLoader, path)).toBe(
+      '/courses/7/leaderboard/contests/4/score',
+    );
+  });
+
+  test('turns away when the contests cannot be fetched', async () => {
+    getAllContests.mockRejectedValue(new NetworkError());
+    expect(await destination(contestLeaderboardLoader, path)).toBe('/courses/7/not-found');
   });
 
   test('turns away from an unknown kind of leaderboard', async () => {
