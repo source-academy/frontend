@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { Role } from '../application/ApplicationTypes';
 import { actions } from '../utils/ActionsHelper';
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import {
@@ -25,7 +24,6 @@ const state = () => store.getState();
 beforeEach(resetBackend);
 
 const config = { type: 'Quests', assessmentConfigId: 3 } as any;
-const registrations = ['GET courses/1/admin/users'];
 
 /** Changes that tell the user when they succeed */
 const announced: ChangeCase[] = [
@@ -58,19 +56,6 @@ const announced: ChangeCase[] = [
     action: actions.updateCourseResearchAgreement(true),
     request: 'PUT courses/1/user/research_agreement',
     body: { agreedToResearch: true },
-  },
-  {
-    name: 'changing a role',
-    action: actions.updateUserRole(2, Role.Admin),
-    request: 'PUT courses/1/admin/users/2/role',
-    body: { role: Role.Admin },
-    then: registrations,
-  },
-  {
-    name: 'removing a user',
-    action: actions.deleteUserCourseRegistration(2),
-    request: 'DELETE courses/1/admin/users/2',
-    then: registrations,
   },
   {
     name: 'regrading an answer',

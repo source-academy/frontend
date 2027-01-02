@@ -1,10 +1,10 @@
 import { type GameState, Role } from '../application/ApplicationTypes';
 import type {
-  AdminPanelCourseRegistration,
   CourseConfiguration,
   CourseRegistration,
   User,
 } from '../application/types/SessionTypes';
+import type { CourseUser } from '../courseUsers/schemas';
 import { type Notification, NotificationTypes } from '../notifications/NotificationTypes';
 
 /**
@@ -338,27 +338,27 @@ export const mockCourseRegistrations: CourseRegistration[] = [
   },
 ];
 
-export const mockAdminPanelCourseRegistrations: AdminPanelCourseRegistration[] = [
+export const mockCourseUsers: CourseUser[] = [
   {
     courseRegId: 1,
-    courseId: 1,
     name: 'DevAdmin',
     username: 'test/admin',
     role: Role.Admin,
+    group: null,
   },
   {
     courseRegId: 3,
-    courseId: 1,
     name: 'Dummy student',
     username: 'test/student',
     role: Role.Student,
+    group: null,
   },
   {
     courseRegId: 4,
-    courseId: 1,
     name: 'Dummy staff',
     username: 'test/staff',
     role: Role.Staff,
+    group: null,
   },
 ];
 

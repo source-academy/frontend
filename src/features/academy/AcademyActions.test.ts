@@ -1,26 +1,7 @@
-import { Role } from 'src/commons/application/ApplicationTypes';
 import type { UpdateCourseConfiguration } from 'src/commons/application/types/SessionTypes';
-import type { UsernameRoleGroup } from 'src/features/adminPanel/subcomponents/AddUserPanel';
 import { expect, test } from 'vitest';
 
 import AcademyActions from './AcademyActions';
-
-test('addNewUsersToCourse generates correct action object', () => {
-  const users: UsernameRoleGroup[] = [
-    { username: 'student1', role: Role.Student },
-    { username: 'staff1', role: Role.Staff },
-  ];
-  const provider: string = 'test';
-
-  const action = AcademyActions.addNewUsersToCourse(users, provider);
-  expect(action).toEqual({
-    type: AcademyActions.addNewUsersToCourse.type,
-    payload: {
-      users,
-      provider,
-    },
-  });
-});
 
 test('createCourse generates correct action object', () => {
   const courseConfig: UpdateCourseConfiguration = {

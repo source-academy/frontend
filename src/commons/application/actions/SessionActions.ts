@@ -8,9 +8,7 @@ import type {
   ContestEntry,
 } from '../../assessment/AssessmentTypes';
 import { generateOctokitInstance } from '../../utils/GitHubPersistenceHelper';
-import { Role } from '../ApplicationTypes';
 import type {
-  AdminPanelCourseRegistration,
   CourseRegistration,
   Tokens,
   UpdateCourseConfiguration,
@@ -41,8 +39,6 @@ const SessionActions = createActions('session', {
   setCourseRegistration: (courseRegistration: Partial<CourseRegistration>) => courseRegistration,
   setAssessmentConfigurations: (assessmentConfigurations: AssessmentConfiguration[]) =>
     assessmentConfigurations,
-  setAdminPanelCourseRegistrations: (courseRegistrations: AdminPanelCourseRegistration[]) =>
-    courseRegistrations,
   setGoogleUser: (user?: string) => user,
   setGitHubOctokitObject: (authToken?: string) => generateOctokitInstance(authToken || ''),
   setGitHubAccessToken: (authToken?: string) => authToken,
@@ -80,9 +76,6 @@ const SessionActions = createActions('session', {
   fetchAssessmentConfigs: () => ({}),
   updateAssessmentConfigs: (assessmentConfigs: AssessmentConfiguration[]) => assessmentConfigs,
   deleteAssessmentConfig: (assessmentConfig: AssessmentConfiguration) => assessmentConfig,
-  fetchAdminPanelCourseRegistrations: () => ({}),
-  updateUserRole: (courseRegId: number, role: Role) => ({ courseRegId, role }),
-  deleteUserCourseRegistration: (courseRegId: number) => ({ courseRegId }),
   updateCourseResearchAgreement: (agreedToResearch: boolean) => ({ agreedToResearch }),
 });
 

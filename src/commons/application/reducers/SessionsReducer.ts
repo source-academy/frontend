@@ -44,9 +44,6 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
     .addCase(SessionActions.setAssessmentConfigurations, (state, action) => {
       state.assessmentConfigurations = action.payload;
     })
-    .addCase(SessionActions.setAdminPanelCourseRegistrations, (state, action) => {
-      state.userCourseRegistrations = action.payload;
-    })
     .addCase(SessionActions.updateAssessment, (state, action) => {
       state.assessments[action.payload.id] = action.payload;
     })

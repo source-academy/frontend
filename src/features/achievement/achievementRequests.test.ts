@@ -163,6 +163,30 @@ describe('events', () => {
     expect(sentRequests().slice(2)).toEqual([counted('g'), counted('h')]);
   });
 
+  describe('of one user', () => {
+    const logIn = (userId: number) =>
+      store.dispatch(actions.setUser({ userId, name: `User ${userId}`, courses: [] } as any));
+
+    beforeEach(() => logIn(1));
+
+    test('that wait do not count for the next', async () => {
+      store.dispatch(ran);
+      logIn(2);
+      await settle();
+      expect(sent()).toEqual([]);
+    });
+
+    test('that are being counted do not count for the next', async () => {
+      const backend = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementationOnce((...request) => {
+        logIn(2);
+        return backend(...request);
+      });
+      await dispatch(ran);
+      expect(sent()).toEqual(fetches);
+    });
+  });
+
   test('leave behind the goals that were fetched, even if none waits for them', async () => {
     await dispatch(actions.handleEvent([[EventType.ERROR]]));
     expect(sent()).toEqual(fetches);
