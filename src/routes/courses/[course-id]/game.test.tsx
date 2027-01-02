@@ -1,7 +1,14 @@
+import { resetBackend } from 'src/commons/sagas/__fixtures__/fakeBackend';
+import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
+import {
+  answerAchievements,
+  answerGoals,
+  OWN_GOALS,
+} from 'src/features/achievement/__fixtures__/achievementBackend';
+import { type AchievementGoal, GoalType } from 'src/features/achievement/AchievementTypes';
+import { achievementTemplate } from 'src/features/achievement/control/achievementEditor/AchievementTemplate';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { renderAt } from '../../../commons/utils/__fixtures__/renderAt';
-import AchievementActions from '../../../features/achievement/AchievementActions';
 import { Component as Game } from './game';
 
 const { game, instance } = vi.hoisted(() => ({
@@ -13,6 +20,10 @@ const { game, instance } = vi.hoisted(() => ({
     toggleUsingMock: vi.fn(),
   },
 }));
+vi.mock('src/commons/utils/Constants', async importOriginal => {
+  const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
+  return withBackend(await importOriginal());
+});
 vi.mock('src/features/game/createSourceAcademyGame', () => ({
   createSourceAcademyGame: () => game,
 }));
@@ -25,22 +36,35 @@ vi.mock(
 );
 vi.mock('src/features/game/save/GameSaveRequests', () => ({ saveData: vi.fn() }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(resetBackend);
+
+const goal: AchievementGoal = {
+  uuid: 'g',
+  text: 'Play',
+  achievementUuids: ['a'],
+  meta: { type: GoalType.MANUAL, targetCount: 2 },
+  count: 1,
+  targetCount: 2,
+  completed: false,
+};
 
 describe('the game page', () => {
-  test('gives the game the account and the achievements, and ends it on leaving', () => {
-    const { store, unmount } = renderAt(<Game />, {
-      state: { session: { name: 'Ada', accessToken: 'a' }, achievement: { goals: [] } },
-    });
+  test('gives the game the account and the achievements, and ends it on leaving', async () => {
+    answerAchievements([{ ...achievementTemplate, uuid: 'a', title: 'Player' }]);
+    answerGoals(OWN_GOALS, [goal]);
+    const { unmount } = renderWithBackend(<Game />);
 
     expect(instance.setAccountInfo).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Ada', accessToken: 'a' }),
+      expect.objectContaining({ accessToken: 'access', refreshToken: 'refresh' }),
     );
-    expect(instance.setGoals).toHaveBeenCalledWith([]);
-    expect(store.getActions()).toEqual([
-      AchievementActions.getAchievements(),
-      AchievementActions.getOwnGoals(),
-    ]);
+    await vi.waitFor(() => {
+      expect(instance.setAchievements).toHaveBeenLastCalledWith([
+        expect.objectContaining({ uuid: 'a', title: 'Player' }),
+      ]);
+      expect(instance.setGoals).toHaveBeenLastCalledWith([
+        expect.objectContaining({ uuid: 'g', count: 1, completed: false }),
+      ]);
+    });
 
     unmount();
     expect(game.destroy).toHaveBeenCalledWith(true);
