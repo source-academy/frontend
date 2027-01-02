@@ -6,16 +6,14 @@ import { type OverallState, Role } from 'src/commons/application/ApplicationType
 import type {
   AdminPanelCourseRegistration,
   CourseConfiguration,
-  CourseRegistration,
-  Tokens,
   UpdateCourseConfiguration,
-  User,
 } from 'src/commons/application/types/SessionTypes';
 import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentTypes';
+import { getUser } from 'src/commons/auth/api';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { routerNavigate, selectTokens } from 'src/commons/sagas/BackendSaga';
-import { getUser, handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { routerNavigate } from 'src/commons/sagas/routerNavigate';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import {
@@ -124,7 +122,6 @@ const AdminPanelSaga = combineSagaHandlers({
     }
   },
   [AcademyActions.createCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const courseConfig: UpdateCourseConfiguration = action.payload;
 
     const resp: Response | null = yield call(() => toResponse(createCourse(courseConfig)));
@@ -132,16 +129,10 @@ const AdminPanelSaga = combineSagaHandlers({
       return yield handleResponseError(resp);
     }
 
-    const {
-      user,
-      courseRegistration,
-      courseConfiguration,
-    }: {
-      user: User | null;
-      courseRegistration: CourseRegistration | null;
-      courseConfiguration: CourseConfiguration | null;
-      assessmentConfigurations: AssessmentConfiguration[] | null;
-    } = yield call(getUser, tokens);
+    const response: Awaited<ReturnType<typeof getUser>> | null = yield call(() =>
+      getUser().catch(showApiError),
+    );
+    const { user, courseRegistration, courseConfiguration } = response ?? {};
 
     if (!user || !courseRegistration || !courseConfiguration) {
       return yield showWarningMessage('An error occurred. Please try again.');

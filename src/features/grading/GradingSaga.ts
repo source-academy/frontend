@@ -6,8 +6,8 @@ import { type OverallState, Role } from 'src/commons/application/ApplicationType
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { permissionsFor } from 'src/commons/permissions/permissions';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { routerNavigate } from 'src/commons/sagas/BackendSaga';
 import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { routerNavigate } from 'src/commons/sagas/routerNavigate';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';

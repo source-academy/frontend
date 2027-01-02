@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { sicpQueries } from 'src/features/sicp/queries';
 import { getNext, getPrev } from 'src/features/sicp/TableOfContentsHelper';
-import { queries } from 'src/queryKeys';
 
 import { type Textbook, textbookContentUrl } from '../textbooks';
 import { fetchSearchData } from './autocomplete/query';
@@ -12,8 +12,8 @@ type Props = {
 
 function TextbookNavigationBar({ textbook }: Props) {
   const contentUrl = textbookContentUrl(textbook);
-  const { data: toc, isError: tocError } = useQuery(queries.sicp.toc(contentUrl));
-  const { data: tocNavigation } = useQuery(queries.sicp.tocNavigation(contentUrl));
+  const { data: toc, isError: tocError } = useQuery(sicpQueries.toc(contentUrl));
+  const { data: tocNavigation } = useQuery(sicpQueries.tocNavigation(contentUrl));
 
   return (
     <SicpTextbookNavigationBar
