@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { type ColDef, themeAlpine } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 import { useEffect, useMemo } from 'react';
@@ -8,7 +9,7 @@ import { coursePaths } from 'src/commons/navigation/coursePaths';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import type {
   ContestLeaderboardRow,
-  LeaderboardContestDetails,
+  ContestLeaderboardType,
 } from 'src/features/leaderboard/LeaderboardTypes';
 import classes from 'src/styles/Leaderboard.module.scss';
 
@@ -18,9 +19,11 @@ import LeaderboardDropdown from './LeaderboardDropdown';
 import LeaderboardExportButton from './LeaderboardExportButton';
 import LeaderboardPodium from './LeaderboardPodium';
 import { convertToRandomNumber } from './LeaderboardUtils';
+import { leaderboardQueries } from './queries';
+import type { LeaderboardContestDetails } from './schemas';
 
 type Props = {
-  type: 'score' | 'popularvote';
+  type: ContestLeaderboardType;
   contest: LeaderboardContestDetails;
 };
 
@@ -32,30 +35,20 @@ function ContestLeaderboard({
   const visibleEntries = useAppSelector(store => store.session?.topContestLeaderboardDisplay ?? 10);
   const dispatch = useAppDispatch();
 
-  // Retrieve Contest Score Data from store
-  const leaderboard: ContestLeaderboardRow[] = useAppSelector(store =>
-    type === 'score' ? store.leaderboard.contestScore : store.leaderboard.contestPopularVote,
-  );
+  const { data: leaderboard } = useQuery({
+    ...leaderboardQueries.contest(courseID, contestId, type, visibleEntries),
+    enabled: courseID !== undefined,
+    // Votes change it
+    staleTime: 0,
+  });
   const rankedLeaderboard = useMemo(
     () =>
-      leaderboard.map(row => ({
+      (leaderboard ?? []).map(row => ({
         ...row,
         avatar: `/assets/Sample_Profile_${convertToRandomNumber(row.username)}.jpg`,
       })),
     [leaderboard],
   );
-
-  useEffect(() => {
-    if (type === 'score') {
-      dispatch(LeaderboardActions.getAllContestScores(contestId, visibleEntries));
-    } else {
-      dispatch(LeaderboardActions.getAllContestPopularVotes(contestId, visibleEntries));
-    }
-  }, [dispatch, contestId, type, visibleEntries]);
-
-  useEffect(() => {
-    dispatch(LeaderboardActions.getContests());
-  }, [dispatch]);
 
   // Temporary loading of leaderboard background
   useEffect(() => {

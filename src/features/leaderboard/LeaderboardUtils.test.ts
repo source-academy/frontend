@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { queryClient } from '../../queryClient';
 import { contestLeaderboardLoader, leaderboardLoader } from './LeaderboardUtils';
 
 const state = vi.hoisted(() => ({
   session: { enableOverallLeaderboard: true, enableContestLeaderboard: true },
-  leaderboard: { contests: [{ contest_id: 4, published: true }] },
 }));
+const getAllContests = vi.hoisted(() => vi.fn());
+vi.mock('./api', () => ({ getAllContests }));
 vi.mock('src/commons/application/store', () => ({ store: { getState: () => state } }));
 
 const destination = async (
@@ -22,7 +24,8 @@ const destination = async (
 
 beforeEach(() => {
   state.session = { enableOverallLeaderboard: true, enableContestLeaderboard: true };
-  state.leaderboard = { contests: [{ contest_id: 4, published: true }] };
+  queryClient.clear();
+  getAllContests.mockResolvedValue([{ contest_id: 4, title: 'Runes', published: true }]);
 });
 
 describe('leaderboardLoader', () => {
@@ -62,7 +65,7 @@ describe('contestLeaderboardLoader', () => {
   });
 
   test('turns away when no contest is published', async () => {
-    state.leaderboard.contests = [];
+    getAllContests.mockResolvedValue([]);
     expect(await destination(contestLeaderboardLoader, path)).toBe('/courses/7/not-found');
   });
 

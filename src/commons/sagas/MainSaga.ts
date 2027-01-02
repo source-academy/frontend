@@ -4,7 +4,6 @@ import AdminPanelSaga from 'src/features/adminPanel/AdminPanelSaga';
 import AssessmentsSaga from 'src/features/assessments/AssessmentsSaga';
 import GradingSaga from 'src/features/grading/GradingSaga';
 import GroundControlSaga from 'src/features/groundControl/GroundControlSaga';
-import LeaderboardSaga from 'src/features/leaderboard/LeaderboardSaga';
 import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
 import TeamFormationSaga from 'src/features/teamFormation/TeamFormationSaga';
@@ -44,7 +43,6 @@ export default function* MainSaga(): SagaIterator {
     fork(LoginSaga),
     fork(PlaygroundSaga),
     fork(AchievementSaga),
-    fork(LeaderboardSaga),
     fork(PersistenceSaga),
     fork(GitHubPersistenceSaga),
     fork(RemoteExecutionSaga),

@@ -1,6 +1,9 @@
 import { type LoaderFunction, redirect, replace } from 'react-router';
 import { store } from 'src/commons/application/store';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
+import { queryClient } from 'src/queryClient';
+
+import { leaderboardQueries } from './queries';
 
 export const leaderboardLoader: LoaderFunction = ({ request, params }) => {
   const paths = coursePaths(params.courseId);
@@ -21,13 +24,15 @@ export const leaderboardLoader: LoaderFunction = ({ request, params }) => {
     : replace(paths.contestLeaderboard());
 };
 
-export const contestLeaderboardLoader: LoaderFunction = ({ request, params }) => {
+export const contestLeaderboardLoader: LoaderFunction = async ({ params }) => {
   const paths = coursePaths(params.courseId);
-  const { enableContestLeaderboard } = store.getState().session;
+  const { enableContestLeaderboard, courseId } = store.getState().session;
   if (!enableContestLeaderboard) {
     return redirect(paths.notFound);
   }
-  const contests = store.getState().leaderboard.contests;
+  const contests = await queryClient
+    .ensureQueryData(leaderboardQueries.contests(courseId))
+    .catch(() => []);
   const fallback = contests.find(c => c.published);
   if (!fallback) {
     // No contests are ready to show scores yet
