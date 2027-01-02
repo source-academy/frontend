@@ -68,7 +68,7 @@ beforeEach(() => {
   answer(`${LIST}/2`, { json: { ...newer, content: { code: 'newer code' } } });
 });
 
-async function openPage() {
+async function openHistory() {
   renderWithBackend(
     <AssessmentWorkspace
       assessmentId={8}
@@ -80,13 +80,7 @@ async function openPage() {
       assessmentConfiguration={{ type: 'Missions' } as any}
     />,
   );
-  await screen.findByText('History');
-  await act(settle);
-}
-
-async function openHistory() {
-  await openPage();
-  fireEvent.click(screen.getByText('History'));
+  fireEvent.click(await screen.findByText('History'));
   await act(settle);
 }
 
@@ -116,7 +110,7 @@ test('the newest version is shown first, and another one when it is chosen', asy
 });
 
 test('an answer that is saved already is shown as saved, and is not sent again', async () => {
-  await openPage();
+  await openHistory();
 
   expect(screen.getByText('Saved')).toBeInTheDocument();
   expect(sent()).not.toContain(SAVE);
