@@ -1,52 +1,70 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { Role } from 'src/commons/application/ApplicationTypes';
+import {
+  answerOverviews,
+  haveOverviews,
+  OVERVIEWS,
+} from 'src/commons/assessment/__fixtures__/overviewBackend';
+import {
+  answer,
+  resetBackend,
+  sent,
+  sentRequests,
+  settle,
+  store,
+  successes,
+  warnings,
+} from 'src/commons/sagas/__fixtures__/fakeBackend';
+import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
+import { actions } from 'src/commons/utils/ActionsHelper';
+import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import SessionActions from '../../../commons/application/actions/SessionActions';
-import { Role } from '../../../commons/application/ApplicationTypes';
-import { renderAt } from '../../../commons/utils/__fixtures__/renderAt';
-import WorkspaceActions from '../../../commons/workspace/WorkspaceActions';
-import GroundControlActions from '../../../features/groundControl/GroundControlActions';
 import { Component as GroundControl } from './ground-control';
 
+vi.mock('src/commons/utils/Constants', async importOriginal => {
+  const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
+  return withBackend(await importOriginal());
+});
 vi.mock('ag-grid-react', async () => ({
-  AgGridReact: (await import('../../../commons/utils/__fixtures__/AgGridRows')).default,
-}));
-vi.mock('../../../commons/utils/notifications/NotificationsHelper', () => ({
-  showSuccessMessage: vi.fn(),
-  showWarningMessage: vi.fn(),
+  AgGridReact: (await import('src/commons/utils/__fixtures__/AgGridRows')).default,
 }));
 
-const assessment = {
+const CONFIG = 'GET courses/1/config';
+const ASSESSMENT = 'courses/1/admin/assessments/5';
+const GRADING = 'POST courses/1/admin/grading/5';
+
+const mission = {
   id: 5,
-  number: 'M1',
   title: 'Mission One',
-  type: 'Missions',
   openAt: '2020-01-01T00:00:00.000Z',
   closeAt: '2021-01-01T00:00:00.000Z',
   maxTeamSize: 2,
   isPublished: false,
+  isAutosaveEnabled: false,
 };
 
+beforeEach(() => {
+  resetBackend();
+  store.dispatch(actions.setCourseRegistration({ role: Role.Admin }));
+  store.dispatch(actions.setCourseConfiguration({ sourceChapter: 1 }));
+  store.dispatch(
+    actions.setAssessmentConfigurations([{ assessmentConfigId: 3, type: 'Missions' } as any]),
+  );
+  store.dispatch(
+    LanguageDirectoryActions.setLanguages([
+      { id: 'source1', name: 'Source §1', evaluators: [] },
+      { id: 'source2', name: 'Source §2', evaluators: [] },
+    ] as any),
+  );
+  answer(CONFIG, { json: { config: { sourceChapter: 1 } } });
+  haveOverviews(mission);
+});
+
 const open = async () => {
-  const view = renderAt(<GroundControl />, {
-    state: {
-      session: {
-        role: Role.Admin,
-        accessToken: 'access',
-        refreshToken: 'refresh',
-        sourceChapter: 1,
-        assessmentOverviews: [assessment as any],
-        assessmentConfigurations: [{ assessmentConfigId: 3, type: 'Missions' } as any],
-      },
-      languageDirectory: {
-        languages: [
-          { id: 'source1', name: 'Source §1' },
-          { id: 'source2', name: 'Source §2' },
-        ] as any,
-      },
-    },
-  });
+  const view = renderWithBackend(<GroundControl />);
   await screen.findByText('Mission One');
+  await act(settle);
   return view;
 };
 
@@ -55,84 +73,164 @@ const icon = (name: string, scope: ParentNode = document) =>
   scope.querySelector(`[data-icon="${name}"]`)!.closest('button')!;
 const press = (element: Element) => act(async () => fireEvent.click(element));
 const confirm = () => press(screen.getByRole('button', { name: 'Confirm' }));
+const fetches = () => sent().filter(request => request === OVERVIEWS);
+const change = () => sentRequests().find(({ request }) => !request.startsWith('GET'));
 
-describe('ground control', () => {
-  test('fetches the assessments and the course on opening, and on request', async () => {
-    const { store } = await open();
-    expect(store.getActions()).toContainEqual(SessionActions.fetchCourseConfig());
+test('the assessments and the course are fetched on opening, and the assessments on request', async () => {
+  await open();
+  expect([...sent()].sort()).toEqual([OVERVIEWS, CONFIG]);
 
-    await press(screen.getByRole('button', { name: /Refresh assessments/ }));
+  answerOverviews([{ ...mission, title: 'Mission Two' }]);
+  await press(screen.getByRole('button', { name: /Refresh assessments/ }));
 
-    expect(
-      store.getActions().filter(a => a.type === SessionActions.fetchAssessmentOverviews.type),
-    ).toHaveLength(2);
+  expect(await screen.findByText('Mission Two')).toBeInTheDocument();
+});
+
+test('assessments that cannot be fetched again stay, and the failure is reported', async () => {
+  answer(OVERVIEWS, { status: 500 });
+  await open();
+
+  expect(warnings()).toHaveLength(1);
+  expect(screen.getByText('Mission One')).toBeInTheDocument();
+});
+
+type Change = {
+  name: string;
+  act: (container: HTMLElement) => Promise<unknown>;
+  request: string;
+  body?: unknown;
+  message: string;
+};
+
+const changes: Change[] = [
+  {
+    name: 'publishing an assessment',
+    act: async container => {
+      await press(container.querySelector('td input[type="checkbox"]')!);
+      await confirm();
+    },
+    request: `POST ${ASSESSMENT}`,
+    body: { isPublished: true },
+    message: 'Published successfully!',
+  },
+  {
+    name: 'deleting an assessment',
+    act: async () => {
+      await press(icon('trash'));
+      await confirm();
+    },
+    request: `DELETE ${ASSESSMENT}`,
+    message: 'Deleted successfully!',
+  },
+  {
+    name: 'withdrawing all grading',
+    act: async () => {
+      await press(icon('cross-circle'));
+      await confirm();
+    },
+    request: `${GRADING}/unpublish_all_grades`,
+    message: 'Unpublished all submissons successfully!',
+  },
+  {
+    name: 'releasing all grading',
+    act: async () => {
+      await press(icon('endorsed'));
+      await confirm();
+    },
+    request: `${GRADING}/publish_all_grades`,
+    message: 'Published all graded submissons successfully!',
+  },
+  {
+    name: 'a larger team',
+    act: () => press(icon('plus')),
+    request: `POST ${ASSESSMENT}`,
+    body: { maxTeamSize: 3 },
+    message: 'Team size updated successfully!',
+  },
+  {
+    name: 'a smaller team',
+    act: () => press(icon('minus')),
+    request: `POST ${ASSESSMENT}`,
+    body: { maxTeamSize: 1 },
+    message: 'Team size updated successfully!',
+  },
+  {
+    name: 'configuring an assessment',
+    act: async () => {
+      await press(icon('cog'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Enable autosave' }));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Enable voting features' }));
+      await press(screen.getByRole('button', { name: /Save/ }));
+    },
+    request: `POST ${ASSESSMENT}`,
+    body: { hasVotingFeatures: true, hasTokenCounter: false, isAutosaveEnabled: true },
+    message: 'Updated successfully!',
+  },
+  {
+    name: 'changing the dates of an assessment',
+    act: async container => {
+      await press(icon('edit', container));
+      await confirm();
+    },
+    request: `POST ${ASSESSMENT}`,
+    body: { openAt: mission.openAt, closeAt: mission.closeAt },
+    message: 'Updated successfully!',
+  },
+];
+
+describe.each(changes)('$name', ({ act: perform, request, body, message }) => {
+  test('is sent and announced, and the assessments are fetched again', async () => {
+    const { container } = await open();
+    await perform(container);
+
+    await vi.waitFor(() => expect(successes()).toEqual([message]));
+    await vi.waitFor(() => expect(fetches()).toHaveLength(2));
+    expect(change()).toEqual({ request, token: 'access', ...(body !== undefined && { body }) });
+    expect(warnings()).toEqual([]);
   });
 
-  test('publishes an assessment once that is confirmed', async () => {
-    const { store, container } = await open();
-    await press(container.querySelector('td input[type="checkbox"]')!);
-    await confirm();
+  test('that is refused is reported, and fetches nothing', async () => {
+    answer(request, { status: 409, text: 'Not now' });
+    const { container } = await open();
+    await perform(container);
 
-    expect(store.getActions()).toContainEqual(GroundControlActions.publishAssessment(true, 5));
+    await vi.waitFor(() => expect(warnings()).toEqual(['Not now']));
+    await act(settle);
+    expect(successes()).toEqual([]);
+    expect(fetches()).toHaveLength(1);
   });
+});
 
-  test('deletes an assessment once that is confirmed', async () => {
-    const { store } = await open();
-    await press(icon('trash'));
-    await confirm();
+test('a published assessment can be withdrawn', async () => {
+  haveOverviews({ ...mission, isPublished: true });
+  const { container } = await open();
+  await press(container.querySelector('td input[type="checkbox"]')!);
+  await confirm();
 
-    expect(store.getActions()).toContainEqual(GroundControlActions.deleteAssessment(5));
+  await vi.waitFor(() => expect(successes()).toEqual(['Unpublished successfully!']));
+  expect(change()).toMatchObject({ body: { isPublished: false } });
+});
+
+test('the entries for a voting are assigned once that is confirmed', async () => {
+  haveOverviews({ ...mission, hasVotingFeatures: true });
+  await open();
+  await press(icon('cog'));
+  await press(screen.getByRole('button', { name: /assign entries/i }));
+  await press(screen.getByRole('button', { name: /yes|confirm|assign/i }));
+
+  await vi.waitFor(() => expect(successes()).toEqual(['Updated successfully!']));
+  expect(change()).toMatchObject({
+    request: `POST ${ASSESSMENT}`,
+    body: { assignEntriesForVoting: true },
   });
+});
 
-  test.each([
-    ['cross-circle', GroundControlActions.unpublishGradingAll],
-    ['endorsed', GroundControlActions.publishGradingAll],
-  ])('the "%s" button releases or withdraws all grading', async (name, action) => {
-    const { store } = await open();
-    await press(icon(name));
-    await confirm();
+describe('uploading an assessment', () => {
+  const file = new File(['<xml/>'], 'mission.xml', { type: 'text/xml' });
 
-    expect(store.getActions()).toContainEqual(action(5));
-  });
-
-  test.each([
-    ['plus', 3],
-    ['minus', 1],
-  ])('the "%s" button sets the team size to %i', async (name, size) => {
-    const { store } = await open();
-    await press(icon(name));
-
-    expect(store.getActions()).toContainEqual(
-      GroundControlActions.changeTeamSizeAssessment(5, size),
-    );
-  });
-
-  test('saves the configuration of an assessment', async () => {
-    const { store } = await open();
-    await press(icon('cog'));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Enable autosave' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Enable voting features' }));
-    await press(screen.getByRole('button', { name: /Save/ }));
-
-    expect(store.getActions()).toContainEqual(
-      GroundControlActions.configureAssessment(5, true, false, true),
-    );
-  });
-
-  test('saves the dates of an assessment', async () => {
-    const { store, container } = await open();
-    await press(icon('edit', container));
-    await confirm();
-
-    expect(store.getActions()).toContainEqual(
-      GroundControlActions.changeDateAssessment(5, assessment.openAt, assessment.closeAt),
-    );
-  });
-
-  test('uploads an assessment file with its category', async () => {
-    const { store, container } = await open();
+  const upload = async () => {
+    const { container } = await open();
     await press(screen.getByRole('button', { name: /Upload assessment/ }));
-    const file = new File(['<xml/>'], 'mission.xml', { type: 'text/xml' });
     await act(async () => {
       fireEvent.change(container.querySelector('input[type="file"]')!, {
         target: { files: [file] },
@@ -142,18 +240,43 @@ describe('ground control', () => {
     fireEvent.click(within(prompt).getByRole('checkbox'));
     await press(screen.getByRole('button', { name: 'Yes' }));
     await press(screen.getByRole('button', { name: /Confirm Upload/ }));
+  };
 
-    expect(store.getActions()).toContainEqual(GroundControlActions.uploadAssessment(file, true, 3));
+  test.each([
+    ['OK', ['Uploaded successfully!']],
+    ['Force Update OK', ['Assessment force updated successfully!']],
+    ['Skipped', []],
+  ])('answered with "%s" fetches the assessments again', async (text, messages) => {
+    answer('POST courses/1/admin/assessments', { text });
+    await upload();
+
+    await vi.waitFor(() => expect(fetches()).toHaveLength(2));
+    expect(successes()).toEqual(messages);
+    const { request, body } = change()!;
+    expect(request).toBe('POST courses/1/admin/assessments');
+    expect(Object.fromEntries(body as FormData)).toMatchObject({
+      'assessment[file]': { name: 'mission.xml' },
+      forceUpdate: 'true',
+      assessmentConfigId: '3',
+    });
   });
 
-  test('changes the default language once that is confirmed', async () => {
-    const { store } = await open();
-    await press(screen.getByRole('button', { name: /Source §1/ }));
-    await press(screen.getByRole('menuitem', { name: 'Source §2' }));
-    await confirm();
+  test('that is refused is reported, and fetches nothing', async () => {
+    answer('POST courses/1/admin/assessments', { status: 400 });
+    await upload();
 
-    await waitFor(() =>
-      expect(store.getActions()).toContainEqual(WorkspaceActions.changeDefaultLanguage(2)),
-    );
+    await vi.waitFor(() => expect(warnings()).not.toEqual([]));
+    await act(settle);
+    expect(successes()).toEqual([]);
+    expect(fetches()).toHaveLength(1);
   });
+});
+
+test('the default language changes once that is confirmed', async () => {
+  await open();
+  await press(screen.getByRole('button', { name: /Source §1/ }));
+  await press(screen.getByRole('menuitem', { name: 'Source §2' }));
+  await confirm();
+
+  await vi.waitFor(() => expect(change()).toMatchObject({ body: { sourceChapter: 2 } }));
 });

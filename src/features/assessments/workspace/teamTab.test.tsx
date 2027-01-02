@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { haveOverviews } from 'src/commons/assessment/__fixtures__/overviewBackend';
 import { mockAssessments } from 'src/commons/mocks/AssessmentMocks';
 import {
   answer,
@@ -32,9 +33,7 @@ vi.mock('src/commons/workspace/Workspace', () => ({
 const TEAM = 'GET courses/1/team/1';
 
 const open = (maxTeamSize: number, assessmentId = 1) => {
-  store.dispatch(
-    actions.updateAssessmentOverviews([{ id: assessmentId, title: 'Runes', maxTeamSize } as any]),
-  );
+  haveOverviews({ id: assessmentId, title: 'Runes', maxTeamSize });
   return renderWithBackend(
     <AssessmentWorkspace
       assessmentId={assessmentId}

@@ -1,3 +1,4 @@
+import { haveOverviews } from 'src/commons/assessment/__fixtures__/overviewBackend';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { actions } from '../utils/ActionsHelper';
@@ -84,11 +85,7 @@ describe('the versions of an answer', () => {
   });
 
   test('name the version made by restoring an old one', async () => {
-    store.dispatch(
-      actions.updateAssessmentOverviews([
-        { id: 8, isAutosaveEnabled: true, maxTeamSize: 1 } as any,
-      ]),
-    );
+    haveOverviews({ id: 8, isAutosaveEnabled: true, maxTeamSize: 1 });
     store.dispatch(actions.addEditorTab('assessment', '/program.js', 'current;'));
     store.dispatch(actions.updateActiveEditorTabIndex('assessment', 0));
     answer(`GET ${VERSIONS}`, {
