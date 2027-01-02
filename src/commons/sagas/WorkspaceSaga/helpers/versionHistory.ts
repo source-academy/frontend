@@ -49,8 +49,13 @@ function* getCurrentQuestionId(): SagaIterator<number | undefined> {
 export function* saveVersionSaga(
   action: ReturnType<typeof WorkspaceActions.saveVersion>,
 ): SagaIterator {
-  const newVersionCreated: boolean = yield call(performAutoSave, action.payload.workspaceLocation);
-  if (newVersionCreated) {
+  const { workspaceLocation } = action.payload;
+  // `performAutoSave` waits for a save that is under way, which makes a version of its own
+  const wasSaving: boolean = yield select(
+    (state: OverallState) => state.workspaces[workspaceLocation].isAutoSaving,
+  );
+  const newVersionCreated: boolean = yield call(performAutoSave, workspaceLocation);
+  if (newVersionCreated || wasSaving) {
     yield call(refetchChanged, queryClient, versionQueries.list._def);
   }
 }
