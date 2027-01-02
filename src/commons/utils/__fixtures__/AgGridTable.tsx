@@ -35,11 +35,14 @@ function AgGridTable({ columnDefs, rowData, datasource, paginationPageSize = 10 
         <tbody>
           {(rowData ?? loaded.rows).map((row, index) => (
             <tr key={index}>
-              {columnDefs.map(({ field, cellRenderer: Cell }) => (
-                <td key={field}>
-                  {Cell ? <Cell value={row[field!]} data={row} /> : String(row[field!])}
-                </td>
-              ))}
+              {columnDefs.map(({ field, cellRenderer: Cell, valueFormatter }) => {
+                const value = row[field!];
+                const text =
+                  typeof valueFormatter === 'function'
+                    ? valueFormatter({ value, data: row } as any)
+                    : String(value);
+                return <td key={field}>{Cell ? <Cell value={value} data={row} /> : text}</td>;
+              })}
             </tr>
           ))}
         </tbody>
