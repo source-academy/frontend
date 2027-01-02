@@ -23,14 +23,6 @@ beforeEach(resetBackend);
 
 const cases: FetchCase[] = [
   {
-    name: 'the assessment overviews, without their counts',
-    action: actions.fetchAssessmentOverviews(),
-    request: 'GET courses/1/assessments',
-    json: [{ id: 1, title: 'One', gradedCount: 1, questionCount: 2 }],
-    stored: () => state().session.assessmentOverviews,
-    expected: [{ id: 1, title: 'One' }],
-  },
-  {
     name: 'the course configuration',
     action: actions.fetchCourseConfig(),
     request: 'GET courses/1/config',
@@ -118,7 +110,7 @@ test('a submission is fetched for grading', async () => {
 
 test('nothing is asked about a course when none is selected', async () => {
   store.dispatch(actions.logOut());
-  await dispatch(actions.fetchAssessmentOverviews());
+  await dispatch(actions.fetchCourseConfig());
   expect(sent()).toEqual([]);
   expect(warnings()).not.toEqual([]);
 });

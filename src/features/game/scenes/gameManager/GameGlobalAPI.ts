@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
 import { showApiError } from 'src/commons/api/showApiError';
+import { getAssessmentOverviews } from 'src/commons/assessment/api';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
-import { getAssessmentOverviews } from 'src/features/assessments/api';
 
 import type { GameAction } from '../../action/GameActionTypes';
 import type { SoundAsset } from '../../assets/AssetsTypes';

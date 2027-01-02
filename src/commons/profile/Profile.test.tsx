@@ -9,7 +9,12 @@ import { assertType, type DeepPartial } from 'src/commons/utils/TypeHelper';
 import { queryClient } from 'src/queryClient';
 import { expect, test } from 'vitest';
 
-import { type AssessmentConfiguration, AssessmentStatuses } from '../assessment/AssessmentTypes';
+import {
+  type AssessmentConfiguration,
+  type AssessmentOverview,
+  AssessmentStatuses,
+} from '../assessment/AssessmentTypes';
+import { assessmentQueries } from '../assessment/queries';
 import { mockAssessmentOverviews } from '../mocks/AssessmentMocks';
 import Profile, { type ProfileProps } from './Profile';
 
@@ -37,7 +42,11 @@ const assessmentConfigurations: AssessmentConfiguration[] = [
   isAutosaveEnabled: true,
 }));
 
-const createProfileWithStore = (storeOverrides?: DeepPartial<OverallState>) => {
+const createProfileWithStore = (
+  assessmentOverviews: AssessmentOverview[],
+  storeOverrides?: DeepPartial<OverallState>,
+) => {
+  queryClient.setQueryData(assessmentQueries.overviews(1).queryKey, assessmentOverviews);
   const props = assertType<ProfileProps>()({
     isOpen: true,
     onClose: () => {},
@@ -56,12 +65,11 @@ const createProfileWithStore = (storeOverrides?: DeepPartial<OverallState>) => {
 };
 
 test('Profile renders correctly when there are no closed assessments', async () => {
-  const profile = createProfileWithStore({
+  const profile = createProfileWithStore(mockNoClosedAssessmentOverviews, {
     session: {
       name: 'yeet',
       role: Role.Student,
       courseId: 1,
-      assessmentOverviews: mockNoClosedAssessmentOverviews,
       assessmentConfigurations,
     },
   });
@@ -81,12 +89,11 @@ test('Profile renders correctly when there are no closed assessments', async () 
 
 test('Profile renders correctly when there are closed and graded, or closed and not manually graded assessments', async () => {
   // Only closed and graded, and closed and not manually graded assessments will be rendered in the Profile
-  const profile = createProfileWithStore({
+  const profile = createProfileWithStore(mockAssessmentOverviews, {
     session: {
       name: 'yeeet',
       role: Role.Staff,
       courseId: 1,
-      assessmentOverviews: mockAssessmentOverviews,
       assessmentConfigurations,
     },
   });

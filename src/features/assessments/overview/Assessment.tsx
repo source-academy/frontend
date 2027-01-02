@@ -15,14 +15,13 @@ import { IconNames } from '@blueprintjs/icons';
 import { sortBy } from 'lodash-es';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLoaderData, useParams } from 'react-router';
-import SessionActions from 'src/commons/application/actions/SessionActions';
 import {
   type AssessmentConfiguration,
   type AssessmentOverview,
   AssessmentStatuses,
   type AssessmentWorkspaceParams,
 } from 'src/commons/assessment/AssessmentTypes';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import { useAssessmentOverviewsQuery } from 'src/commons/assessment/useAssessmentOverviewsQuery';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
@@ -34,6 +33,7 @@ import { beforeNow } from 'src/commons/utils/DateHelper';
 import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
 import { numberRegExp } from 'src/features/academy/AcademyTypes';
 import { canSaveAssessment } from 'src/features/assessments/AssessmentUtils';
+import { useSubmitAssessment } from 'src/features/assessments/hooks/useSubmitAssessment';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 import classes from 'src/styles/Assessment.module.scss';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
@@ -51,9 +51,10 @@ function Assessment() {
   const [showOpenedAssessments, setShowOpenedAssessments] = useState(true);
   const [showUpcomingAssessments, setShowUpcomingAssessments] = useState(true);
 
-  const { courseId, role, assessmentOverviews: assessmentOverviewsUnfiltered } = useSession();
+  const { courseId, role } = useSession();
+  const { data: assessmentOverviewsUnfiltered, refetch } = useAssessmentOverviewsQuery();
+  const submitAssessment = useSubmitAssessment();
   const { canAttemptUnreleased } = usePermissions();
-  const dispatch = useAppDispatch();
 
   useEffect(() => {
     if (assessmentOverviewsUnfiltered && courseId) {
@@ -78,7 +79,7 @@ function Assessment() {
   const setBetchaAssessmentNull = () => setBetchaAssessment(null);
   const handleSubmitAssessment = () => {
     if (betchaAssessment) {
-      dispatch(SessionActions.submitAssessment(betchaAssessment.id));
+      submitAssessment(betchaAssessment.id);
       setBetchaAssessmentNull();
     }
   };
@@ -297,7 +298,8 @@ function Assessment() {
     <div className={classes['Assessment']}>
       <ContentDisplay
         display={display}
-        onLoad={() => dispatch(SessionActions.fetchAssessmentOverviews())}
+        // Also on the way back from an assessment, where this component stays mounted
+        onLoad={() => courseId !== undefined && refetch({ cancelRefetch: false })}
       />
       {betchaDialog}
     </div>

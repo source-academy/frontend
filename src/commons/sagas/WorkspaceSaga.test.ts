@@ -9,6 +9,7 @@ import * as matchers from 'redux-saga-test-plan/matchers';
 import type { StaticProvider } from 'redux-saga-test-plan/providers';
 import { throwError } from 'redux-saga-test-plan/providers';
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
+import { queryClient } from 'src/queryClient';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
@@ -22,6 +23,7 @@ import {
   Role,
 } from '../application/ApplicationTypes';
 import { TestcaseTypes } from '../assessment/AssessmentTypes';
+import { assessmentQueries } from '../assessment/queries';
 import { ErrorType, type InterpreterError } from '../errors/InterpreterError';
 import { mockTestcases } from '../mocks/GradingMocks';
 import { actions } from '../utils/ActionsHelper';
@@ -39,6 +41,10 @@ import { evalCodeConductorSaga, flushReplOutput } from './WorkspaceSaga/helpers/
 import { evalEditorSaga } from './WorkspaceSaga/helpers/evalEditor';
 import { runTestCase, runTestCaseConductor } from './WorkspaceSaga/helpers/runTestCase';
 import { watchSavingStatus } from './WorkspaceSaga/helpers/versionHistory';
+
+/** The overviews that the open workspace has fetched. */
+const haveOverviews = (overviews: object[]) =>
+  queryClient.setQueryData(assessmentQueries.overviews(undefined).queryKey, overviews as any);
 
 function generateDefaultState(
   workspaceLocation: WorkspaceLocation,
@@ -1694,6 +1700,7 @@ describe('VERSION_HISTORY', () => {
       const tokens = { accessToken: 'test-access', refreshToken: 'test-refresh' };
       const base = versionHistoryState(workspaceLocation, tokens);
 
+      haveOverviews([{ id: mockAssessmentId, maxTeamSize: 4 }]);
       const state = {
         ...base,
         workspaces: {
@@ -1706,10 +1713,6 @@ describe('VERSION_HISTORY', () => {
               isHistoryPanelOpen: false,
             },
           },
-        },
-        session: {
-          ...base.session,
-          assessmentOverviews: [{ id: mockAssessmentId, maxTeamSize: 4 }],
         },
       };
 
@@ -1731,11 +1734,12 @@ describe('VERSION_HISTORY', () => {
       const tokens = { accessToken: 'test-access', refreshToken: 'test-refresh' };
       const base = versionHistoryState(workspaceLocation, tokens);
 
+      haveOverviews([{ id: mockAssessmentId, isAutosaveEnabled: true, maxTeamSize: 1 }]);
+
       const state = {
         ...base,
         session: {
           ...base.session,
-          assessmentOverviews: [{ id: mockAssessmentId, isAutosaveEnabled: true, maxTeamSize: 1 }],
           assessments: {
             [mockAssessmentId]: {
               questions: [{ id: mockQuestionDbId, type: 'programming', answer: code }],
@@ -1776,13 +1780,13 @@ describe('WATCH_SAVING_STATUS', () => {
   test('puts updateSaveStatus saving for assessment workspace', () => {
     const assessmentId = 42;
     const base = generateDefaultState('assessment', { currentAssessment: assessmentId });
+    haveOverviews([{ id: assessmentId, type: 'Missions', isAutosaveEnabled: true }]);
     const state = {
       ...base,
       session: {
         ...base.session,
         // May save whatever the close date is
         role: Role.Staff,
-        assessmentOverviews: [{ id: assessmentId, type: 'Missions', isAutosaveEnabled: true }],
       },
     };
     return expectSaga(watchSavingStatus)

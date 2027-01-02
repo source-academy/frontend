@@ -4,7 +4,6 @@ import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import type {
   Assessment,
   AssessmentConfiguration,
-  AssessmentOverview,
   ContestEntry,
 } from '../../assessment/AssessmentTypes';
 import { generateOctokitInstance } from '../../utils/GitHubPersistenceHelper';
@@ -27,7 +26,6 @@ const SessionActions = createActions('session', {
     assessmentId,
     courseRegId,
   }),
-  fetchAssessmentOverviews: () => ({}),
   fetchGrading: (submissionId: number) => submissionId,
   login: (providerId: string) => providerId,
   logoutGoogle: () => ({}),
@@ -49,7 +47,6 @@ const SessionActions = createActions('session', {
     lastModifiedAt,
     saveAnswer,
   }),
-  submitAssessment: (id: number) => id,
   submitGrading: (
     submissionId: number,
     questionId: number,
@@ -63,7 +60,6 @@ const SessionActions = createActions('session', {
     comments?: string,
   ) => ({ submissionId, questionId, xpAdjustment, comments }),
   reautogradeAnswer: (submissionId: number, questionId: number) => ({ submissionId, questionId }),
-  updateAssessmentOverviews: (overviews: AssessmentOverview[]) => overviews,
   updateAssessment: (assessment: Assessment) => assessment,
   /**
    * An extra id parameter is included here because of

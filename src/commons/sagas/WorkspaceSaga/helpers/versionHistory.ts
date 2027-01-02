@@ -7,6 +7,7 @@ import { reportApiError } from '../../../api/showApiError';
 import SessionActions from '../../../application/actions/SessionActions';
 import type { OverallState } from '../../../application/ApplicationTypes';
 import { QuestionTypes } from '../../../assessment/AssessmentTypes';
+import { fetchedOverview } from '../../../assessment/fetchedOverview';
 import { HTTP_STATUS } from '../../../utils/httpStatus';
 import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
 import { getVersionCode, getVersionHistory, updateVersionName } from '../../../workspace/api';
@@ -32,7 +33,7 @@ function* shouldAutoSaveCurrentAssessment(): SagaIterator<boolean> {
     if (assessmentId === undefined) {
       return false;
     }
-    const overview = state.session.assessmentOverviews?.find(o => o.id === assessmentId);
+    const overview = fetchedOverview(state, assessmentId);
     if (!overview) {
       return false;
     }
@@ -209,7 +210,7 @@ export function* restoreVersionSaga(
     if (assessmentId === undefined) {
       return false;
     }
-    const overview = state.session.assessmentOverviews?.find(o => o.id === assessmentId);
+    const overview = fetchedOverview(state, assessmentId);
     return overview ? overview.maxTeamSize !== 1 : false;
   });
 
@@ -303,7 +304,7 @@ function* performAutoSave(workspaceLocation: WorkspaceLocation): SagaIterator {
     if (assessmentId === undefined) {
       return false;
     }
-    const overview = state.session.assessmentOverviews?.find(o => o.id === assessmentId);
+    const overview = fetchedOverview(state, assessmentId);
     return overview ? overview.maxTeamSize !== 1 : false;
   });
 

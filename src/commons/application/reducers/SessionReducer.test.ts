@@ -1,11 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
-import {
-  type Assessment,
-  type AssessmentOverview,
-  AssessmentStatuses,
-} from '../../assessment/AssessmentTypes';
+import { type Assessment } from '../../assessment/AssessmentTypes';
 import CommonsActions from '../actions/CommonsActions';
 import SessionActions from '../actions/SessionActions';
 import { defaultSession, type GameState, Role, type Story } from '../ApplicationTypes';
@@ -285,87 +281,6 @@ test('UPDATE_ASSESSMENT works correctly in updating assessment', () => {
   const resultMap = SessionsReducer(newDefaultSession, action).assessments;
 
   expect(resultMap[assessmentTest2.id]).toEqual(assessmentTest2);
-});
-
-// Test data for UPDATE_ASSESSMENT_OVERVIEWS
-const assessmentOverviewsTest1: AssessmentOverview[] = [
-  {
-    type: 'Missions',
-    isManuallyGraded: true,
-    isPublished: false,
-    closeAt: 'test_string',
-    coverImage: 'test_string',
-    id: 0,
-    maxXp: 0,
-    earlySubmissionXp: 0,
-    openAt: 'test_string',
-    title: 'test_string',
-    shortSummary: 'test_string',
-    status: AssessmentStatuses.not_attempted,
-    story: null,
-    xp: 0,
-    isGradingPublished: false,
-    maxTeamSize: 5,
-    hasVotingFeatures: false,
-    hoursBeforeEarlyXpDecay: 0,
-  },
-];
-
-const assessmentOverviewsTest2: AssessmentOverview[] = [
-  {
-    type: 'Contests',
-    isManuallyGraded: true,
-    isPublished: false,
-    closeAt: 'test_string_0',
-    coverImage: 'test_string_0',
-    fileName: 'test_sting_0',
-    id: 1,
-    maxXp: 1,
-    earlySubmissionXp: 0,
-    openAt: 'test_string_0',
-    title: 'test_string_0',
-    shortSummary: 'test_string_0',
-    status: AssessmentStatuses.attempted,
-    story: null,
-    xp: 1,
-    isGradingPublished: false,
-    maxTeamSize: 1,
-    hasVotingFeatures: false,
-    hoursBeforeEarlyXpDecay: 0,
-  },
-];
-
-test('UPDATE_ASSESSMENT_OVERVIEWS works correctly in inserting assessment overviews', () => {
-  const action = {
-    type: SessionActions.updateAssessmentOverviews.type,
-    payload: assessmentOverviewsTest1,
-  } as const;
-
-  const result: SessionState = SessionsReducer(defaultSession, action);
-
-  expect(result).toEqual({
-    ...defaultSession,
-    assessmentOverviews: assessmentOverviewsTest1,
-  });
-});
-
-test('UPDATE_ASSESSMENT_OVERVIEWS works correctly in updating assessment overviews', () => {
-  const newDefaultSession = {
-    ...defaultSession,
-    assessmentOverviews: assessmentOverviewsTest1,
-  };
-  const assessmentOverviewsPayload = [...assessmentOverviewsTest2, ...assessmentOverviewsTest1];
-  const action = {
-    type: SessionActions.updateAssessmentOverviews.type,
-    payload: assessmentOverviewsPayload,
-  } as const;
-
-  const result: SessionState = SessionsReducer(newDefaultSession, action);
-
-  expect(result).toEqual({
-    ...defaultSession,
-    assessmentOverviews: assessmentOverviewsPayload,
-  });
 });
 
 // Test data for UPDATE_GRADING

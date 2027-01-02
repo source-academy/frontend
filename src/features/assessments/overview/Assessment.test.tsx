@@ -8,6 +8,7 @@ import type {
   AssessmentConfiguration,
   AssessmentOverview,
 } from 'src/commons/assessment/AssessmentTypes';
+import { assessmentQueries } from 'src/commons/assessment/queries';
 import { mockAssessmentOverviews } from 'src/commons/mocks/AssessmentMocks';
 import { mockInitialStore } from 'src/commons/mocks/StoreMocks';
 import { renderTreeJson } from 'src/commons/utils/TestUtils';
@@ -29,28 +30,22 @@ const mockAssessmentConfig: AssessmentConfiguration = {
   isAutosaveEnabled: true,
 };
 
-const getOverriddenStore = ({
-  assessmentOverviews,
-  role,
-}: {
-  assessmentOverviews?: AssessmentOverview[];
-  role?: Role;
-}) =>
-  mockInitialStore({
-    session: {
-      assessmentOverviews,
-      role,
-    },
-  });
+const getOverriddenStore = (role?: Role) => mockInitialStore({ session: { role } });
 
-const createTestComponent = (mockStore: Store<OverallState>) => {
+/** Without a course, nothing is fetched, and the page shows what is there already. */
+const createTestComponent = (
+  mockStore: Store<OverallState>,
+  assessmentOverviews?: AssessmentOverview[],
+) => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(assessmentQueries.overviews(undefined).queryKey, assessmentOverviews);
   const router = createMemoryRouter(
     [{ path: '/assessment', element: <Assessment />, loader: () => mockAssessmentConfig }],
     { initialEntries: ['/assessment'] },
   );
   return (
     <Provider store={mockStore}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
     </Provider>
@@ -58,7 +53,7 @@ const createTestComponent = (mockStore: Store<OverallState>) => {
 };
 
 test('Assessment page "loading" content renders correctly', async () => {
-  const mockStore = getOverriddenStore({});
+  const mockStore = getOverriddenStore();
   const app = createTestComponent(mockStore);
 
   const tree = await renderTreeJson(app);
@@ -68,8 +63,8 @@ test('Assessment page "loading" content renders correctly', async () => {
 });
 
 test('Assessment page with 0 missions renders correctly', async () => {
-  const mockStore = getOverriddenStore({ assessmentOverviews: [] });
-  const app = createTestComponent(mockStore);
+  const mockStore = getOverriddenStore();
+  const app = createTestComponent(mockStore, []);
 
   const tree = await renderTreeJson(app);
   expect(tree).toMatchSnapshot();
@@ -78,11 +73,8 @@ test('Assessment page with 0 missions renders correctly', async () => {
 });
 
 test('Assessment page with multiple loaded missions renders correctly', async () => {
-  const mockStore = getOverriddenStore({
-    assessmentOverviews: mockAssessmentOverviews,
-    role: Role.Staff,
-  });
-  const app = createTestComponent(mockStore);
+  const mockStore = getOverriddenStore(Role.Staff);
+  const app = createTestComponent(mockStore, mockAssessmentOverviews);
 
   const tree = await renderTreeJson(app);
   expect(tree).toMatchSnapshot();
@@ -91,11 +83,8 @@ test('Assessment page with multiple loaded missions renders correctly', async ()
 });
 
 test('Assessment page does not show attempt Button for upcoming assessments for student user', async () => {
-  const mockStore = getOverriddenStore({
-    assessmentOverviews: mockAssessmentOverviews,
-    role: Role.Student,
-  });
-  const app = createTestComponent(mockStore);
+  const mockStore = getOverriddenStore(Role.Student);
+  const app = createTestComponent(mockStore, mockAssessmentOverviews);
 
   const tree = await renderTreeJson(app);
   expect(tree).toMatchSnapshot();
@@ -116,8 +105,10 @@ test('Assessment page leads back to the listing when the assessment id is not a 
     { initialEntries: ['/courses/7/missions/abc'] },
   );
   render(
-    <Provider store={mockInitialStore({ session: { courseId: 7, assessmentOverviews: [] } })}>
-      <RouterProvider router={router} />
+    <Provider store={mockInitialStore({ session: { courseId: 7 } })}>
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
     </Provider>,
   );
   await waitFor(() => expect(router.state.location.pathname).toBe('/courses/7/missions'));

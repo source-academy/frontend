@@ -1,5 +1,5 @@
 import { apiClient, coursePath } from 'src/commons/api/apiClient';
-import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
+import { assessmentOverviewSchema } from 'src/commons/assessment/schemas';
 import { z } from 'zod';
 
 import type { AchievementItem, GoalDefinition, GoalProgress } from './AchievementTypes';
@@ -18,12 +18,11 @@ export const getGoals = async (studentCourseRegId: number) =>
 export const getOwnGoals = async (courseId?: number) =>
   apiClient.getValidated(coursePath('self/goals', courseId), z.array(goalSchema));
 
-export async function getUserAssessmentOverviews(courseRegId: number) {
-  const overviews = await apiClient.get<any[]>(
+export const getUserAssessmentOverviews = async (courseRegId: number) =>
+  apiClient.getValidated(
     coursePath(`admin/users/${courseRegId}/assessments`),
+    z.array(assessmentOverviewSchema),
   );
-  return overviews.map(({ gradedCount, questionCount, ...rest }) => rest as AssessmentOverview);
-}
 
 export const bulkUpdateAchievements = async (achievements: AchievementItem[], courseId?: number) =>
   apiClient.putForStatus(coursePath('admin/achievements', courseId), {

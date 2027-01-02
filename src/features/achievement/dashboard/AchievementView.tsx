@@ -3,6 +3,7 @@ import { IconNames } from '@blueprintjs/icons';
 import { useContext, useEffect } from 'react';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import type { Assessment } from 'src/commons/assessment/AssessmentTypes';
+import { useAssessmentOverviewsQuery } from 'src/commons/assessment/useAssessmentOverviewsQuery';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 
@@ -32,7 +33,6 @@ function AchievementView({ focusUuid, userState }: Props) {
 
   const dispatch = useAppDispatch();
   useEffect(() => {
-    dispatch(SessionActions.fetchAssessmentOverviews());
     if (!assessmentId) {
       return;
     }
@@ -49,8 +49,8 @@ function AchievementView({ focusUuid, userState }: Props) {
   const inferencer = useContext(AchievementContext);
   const assessments = useAppSelector(store => store.session.assessments);
   const selectedAssessment: Assessment | undefined = assessments[assessmentId!];
-  const allAssessmentConfigs = useAppSelector(store => store.session.assessmentOverviews) ?? [];
-  const selectedAssessmentConfig = allAssessmentConfigs.find(config => config.id === assessmentId);
+  const { data: assessmentOverviews } = useAssessmentOverviewsQuery();
+  const selectedAssessmentConfig = assessmentOverviews?.find(config => config.id === assessmentId);
 
   if (focusUuid === '') {
     return (
