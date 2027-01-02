@@ -1,7 +1,6 @@
 import { call } from 'redux-saga/effects';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 
-import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
 import { store } from '../application/store';
 import type {
   CourseConfiguration,
