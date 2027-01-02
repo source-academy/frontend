@@ -7,6 +7,8 @@ import { reactRefresh } from 'eslint-plugin-react-refresh';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import tseslint from 'typescript-eslint';
 
+import allowedCommonsImports from './eslint-rules/commons-imports-allowed.json' with { type: 'json' };
+import commonsKnowsNoFeature from './eslint-rules/commons-knows-no-feature.mjs';
 import todoNeedsIssue from './eslint-rules/todo-needs-issue.mjs';
 
 const reactRestrictedImports = [
@@ -88,21 +90,8 @@ export default tseslint.config(
       'src/commons/application/store.ts',
       'src/commons/sagas/MainSaga.ts',
     ],
-    rules: {
-      // The TypeScript variant, so that the imports of today can be suppressed on their own
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '^(src/|(\\.\\./)+)(features|routes)(/|$)',
-              message:
-                'commons knows no feature (docs/source-layout.md): move the code to the feature, or the shared type down to commons.',
-            },
-          ],
-        },
-      ],
-    },
+    plugins: { layers: { rules: { 'commons-knows-no-feature': commonsKnowsNoFeature } } },
+    rules: { 'layers/commons-knows-no-feature': ['error', allowedCommonsImports] },
   },
   {
     files: ['**/*.ts*'],
