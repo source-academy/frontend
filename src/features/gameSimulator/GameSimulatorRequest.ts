@@ -1,41 +1,29 @@
-import Constants from '../../commons/utils/Constants';
-import SourceAcademyGame from '../game/SourceAcademyGame';
-import { courseId } from '../game/utils/GameUtils';
+import { coursePath } from '../../commons/api/apiClient';
+import { ApiError } from '../../commons/api/errors';
+import { type RequestMethod, send } from '../../commons/api/send';
+import { store } from '../../commons/application/store';
 
+/**
+ * Resolves with the reply whatever its status, as the callers show what the backend says to a
+ * refusal.
+ */
 const sendRequest =
-  (route: string) =>
-  async (
-    requestPath: string,
-    method: string,
-    headerConfig: object = {},
-    requestDetails: object = {},
-  ) => {
-    const accessToken = SourceAcademyGame.getInstance().getAccountInfo().accessToken || '';
-
-    const headers = createHeaders(accessToken);
-    Object.entries(headerConfig).forEach(([key, value]: string[]) => {
-      headers.append(key, value);
+  (route: string) => async (requestPath: string, method: RequestMethod, body?: object) => {
+    const { accessToken, refreshToken } = store.getState().session;
+    return send(coursePath(`${route}/${requestPath}`), method, {
+      accessToken,
+      refreshToken,
+      body,
+      // A file goes as multipart data, which sets its own content type
+      noContentType: body instanceof FormData,
+    }).catch(error => {
+      if (error instanceof ApiError) {
+        return error.response;
+      }
+      throw error;
     });
-
-    const config = {
-      method,
-      headers,
-      ...requestDetails,
-    };
-
-    return fetch(
-      Constants.backendUrl + `/v2/courses/${courseId()}/${route}/` + requestPath,
-      config,
-    );
   };
 
 export const sendAssetRequest = sendRequest(`admin/assets`);
 export const sendStoryRequest = sendRequest(`stories`);
 export const sendAdminStoryRequest = sendRequest(`admin/stories`);
-
-function createHeaders(accessToken: string): Headers {
-  const headers = new Headers();
-  headers.append('Accept', 'application/json');
-  headers.append('Authorization', `Bearer ${accessToken}`);
-  return headers;
-}
