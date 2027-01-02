@@ -3,7 +3,6 @@ import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import SessionActions from 'src/commons/application/actions/SessionActions';
 import type {
   AutogradingResult,
   IMCQQuestion,
@@ -41,6 +40,7 @@ import workspaceClasses from 'src/styles/WorkspaceParent.module.scss';
 
 import { useSelectGradingLanguage } from '../../directory/gradingLanguage';
 import type { AnsweredQuestion } from '../GradingTypes';
+import { useGradingQuery } from '../hooks/useGradingQuery';
 import GradingEditor from './GradingEditor';
 
 const workspaceLocation = 'grading' satisfies WorkspaceLocation;
@@ -83,7 +83,7 @@ function GradingWorkspace(props: Props) {
     SideContentType.grading,
   );
 
-  const grading = useAppSelector(state => state.session.gradings[props.submissionId]);
+  const { data: grading } = useGradingQuery(props.submissionId);
   const versionHistory = useVersionHistory(
     workspaceLocation,
     grading?.answers[props.questionId]?.question.id,
@@ -103,7 +103,6 @@ function GradingWorkspace(props: Props) {
 
   const dispatch = useAppDispatch();
   const {
-    handleGradingFetch,
     handleResetWorkspace,
     handleSideContentHeightChange,
     handleTestcaseEval,
@@ -112,8 +111,6 @@ function GradingWorkspace(props: Props) {
     handleUpdateHasUnsavedChanges,
   } = useMemo(() => {
     return {
-      handleGradingFetch: (submissionId: number) =>
-        dispatch(SessionActions.fetchGrading(submissionId)),
       handleResetWorkspace: (options: Partial<WorkspaceState>) =>
         dispatch(WorkspaceActions.resetWorkspace(workspaceLocation, options)),
       handleSideContentHeightChange: (heightChange: number) =>
@@ -136,7 +133,6 @@ function GradingWorkspace(props: Props) {
    * or a loading screen), try to fetch a newer grading.
    */
   useEffect(() => {
-    handleGradingFetch(props.submissionId);
     if (!grading) {
       return;
     }
@@ -280,6 +276,7 @@ function GradingWorkspace(props: Props) {
             questionId={grading!.answers[questionId].question.id}
             prompts={grading!.answers[questionId].prompts}
             submissionId={props.submissionId}
+            nextPath={coursePaths(courseId).grading(props.submissionId, questionId + 1)}
             initialXp={grading!.answers[questionId].grade.xp}
             xpAdjustment={grading!.answers[questionId].grade.xpAdjustment}
             maxXp={grading!.answers[questionId].question.maxXp}
@@ -304,8 +301,6 @@ function GradingWorkspace(props: Props) {
                 ? grading!.answers[questionId].grade.grader!.name
                 : undefined
             }
-            autoGradingStatus={grading!.answers[questionId].autoGradingStatus || 'N/A'}
-            autoGradingResults={grading!.answers[questionId].autogradingResults}
             gradedAt={
               grading!.answers[questionId].grade.gradedAt
                 ? grading!.answers[questionId].grade.gradedAt!

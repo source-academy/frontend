@@ -1,20 +1,27 @@
 import { showApiError } from 'src/commons/api/showApiError';
 import { toResponse } from 'src/commons/api/toResponse';
 import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
-import { mockFetchGradingOverview, mockGradingOverviews } from 'src/commons/mocks/GradingMocks';
+import {
+  mockFetchGradingOverview,
+  mockGradingOverviews,
+  mockGradingQuery,
+} from 'src/commons/mocks/GradingMocks';
 import Constants from 'src/commons/utils/Constants';
 
 import type { Tokens } from '../../commons/application/types/SessionTypes';
 import {
+  getGrading,
   getGradingOverviews,
+  postGrading,
+  postReautogradeAnswer,
   postReautogradeSubmission,
   postUnsubmit,
   publishGrading,
   unpublishGrading,
 } from './api';
-import type { GradingOverviews, GradingOverviewsParams } from './GradingTypes';
+import type { GradingOverviews, GradingOverviewsParams, GradingQuery } from './GradingTypes';
 
-// The grading requests of the overviews table, or their mocks when there is no backend.
+// The grading requests, or their mocks when there is no backend.
 
 export async function fetchGradingOverviews(
   tokens: Tokens,
@@ -41,6 +48,30 @@ export async function fetchGradingOverviews(
   return overviews;
 }
 
+export const fetchGrading = async (
+  submissionId: number,
+  courseId?: number,
+): Promise<GradingQuery> =>
+  Constants.useBackend ? getGrading(submissionId, courseId) : structuredClone(mockGradingQuery);
+
+export type Grade = { questionId: number; xpAdjustment: number | undefined; comments: string };
+
+export async function saveGrade(
+  submissionId: number,
+  { questionId, xpAdjustment, comments }: Grade,
+  courseId?: number,
+) {
+  if (Constants.useBackend) {
+    await postGrading(submissionId, questionId, xpAdjustment, comments, courseId);
+    return;
+  }
+  const answer = mockGradingQuery.answers.find(({ question }) => question.id === questionId);
+  if (answer) {
+    const gradedAt = new Date().toISOString();
+    answer.grade = { ...answer.grade, xpAdjustment: xpAdjustment ?? 0, comments, gradedAt };
+  }
+}
+
 function mockUnsubmit(submissionId: number): Response {
   const overview = mockGradingOverviews.find(o => o.submissionId === submissionId);
   if (overview?.progress !== ProgressStatuses.submitted) {
@@ -61,3 +92,6 @@ export const unpublishSubmissionGrading = async (submissionId: number) =>
 
 export const reautogradeSubmission = async (submissionId: number) =>
   Constants.useBackend ? toResponse(postReautogradeSubmission(submissionId)) : null;
+
+export const reautogradeAnswer = async (submissionId: number, questionId: number) =>
+  Constants.useBackend ? toResponse(postReautogradeAnswer(submissionId, questionId)) : null;

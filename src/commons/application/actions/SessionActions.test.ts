@@ -1,6 +1,5 @@
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
-import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import { type Assessment, type AssessmentConfiguration } from '../../assessment/AssessmentTypes';
 import { type GameState, Role, type Story } from '../ApplicationTypes';
 import SessionActions from './SessionActions';
@@ -36,15 +35,6 @@ test('fetchAssessment generates correct action object', () => {
   expect(action).toEqual({
     type: SessionActions.fetchAssessment.type,
     payload: { assessmentId: id },
-  });
-});
-
-test('fetchGrading generates correct action object', () => {
-  const submissionId = 5;
-  const action = SessionActions.fetchGrading(submissionId);
-  expect(action).toEqual({
-    type: SessionActions.fetchGrading.type,
-    payload: submissionId,
   });
 });
 
@@ -223,87 +213,6 @@ test('submitAnswer generates correct action object', () => {
   });
 });
 
-test('submitGrading generates correct action object with default values', () => {
-  const submissionId = 8;
-  const questionId = 2;
-
-  const action = SessionActions.submitGrading(submissionId, questionId);
-  expect(action).toEqual({
-    type: SessionActions.submitGrading.type,
-    payload: {
-      submissionId,
-      questionId,
-      xpAdjustment: 0,
-      comments: undefined,
-    },
-  });
-});
-
-test('submitGradingAndContinue generates correct action object with default values', () => {
-  const submissionId = 8;
-  const questionId = 2;
-
-  const action = SessionActions.submitGradingAndContinue(submissionId, questionId);
-  expect(action).toEqual({
-    type: SessionActions.submitGradingAndContinue.type,
-    payload: {
-      submissionId,
-      questionId,
-      xpAdjustment: 0,
-      comments: undefined,
-    },
-  });
-});
-
-test('submitGrading generates correct action object', () => {
-  const submissionId = 10;
-  const questionId = 3;
-  const xpAdjustment = 100;
-  const comments = 'my comment';
-  const action = SessionActions.submitGrading(submissionId, questionId, xpAdjustment, comments);
-  expect(action).toEqual({
-    type: SessionActions.submitGrading.type,
-    payload: {
-      submissionId,
-      questionId,
-      xpAdjustment,
-      comments,
-    },
-  });
-});
-
-test('submitGradingAndContinue generates correct action object', () => {
-  const submissionId = 4;
-  const questionId = 7;
-  const xpAdjustment = 55;
-  const comments = 'another comment';
-  const action = SessionActions.submitGradingAndContinue(
-    submissionId,
-    questionId,
-    xpAdjustment,
-    comments,
-  );
-  expect(action).toEqual({
-    type: SessionActions.submitGradingAndContinue.type,
-    payload: {
-      submissionId,
-      questionId,
-      xpAdjustment,
-      comments,
-    },
-  });
-});
-
-test('reautogradeAnswer generates correct action object', () => {
-  const submissionId = 123;
-  const questionId = 456;
-  const action = SessionActions.reautogradeAnswer(submissionId, questionId);
-  expect(action).toEqual({
-    type: SessionActions.reautogradeAnswer.type,
-    payload: { submissionId, questionId },
-  });
-});
-
 test('updateAssessment generates correct action object', () => {
   const assessment: Assessment = {
     type: 'Missions',
@@ -320,56 +229,6 @@ test('updateAssessment generates correct action object', () => {
   expect(action).toEqual({
     type: SessionActions.updateAssessment.type,
     payload: assessment,
-  });
-});
-
-test('updateGrading generates correct action object', async () => {
-  const submissionId = 3;
-  const grading: GradingQuery = {
-    answers: [
-      {
-        id: 0,
-        prompts: [],
-        question: await vi.importMock('../../../features/grading/GradingTypes'),
-        student: {
-          name: 'test student',
-          username: 'E0123456',
-          id: 234,
-        },
-        grade: {
-          xp: 100,
-          xpAdjustment: 0,
-          comments: 'Well done.',
-          grader: {
-            name: 'HARTIN MENZ',
-            id: 100,
-          },
-          gradedAt: '2019-08-16T13:26:32+00:00',
-        },
-        autogradingResults: [],
-        autoGradingStatus: 'N/A',
-      },
-    ],
-    enable_llm_grading: false,
-    assessment: {
-      coverPicture: 'https://i.imgur.com/dR7zBPI.jpeg',
-      id: 1,
-      number: '5',
-      reading: 'reading here',
-      story: 'story here',
-      summaryLong: 'long summary here',
-      summaryShort: 'short summary here',
-      title: 'assessment title here',
-    },
-  };
-
-  const action = SessionActions.updateGrading(submissionId, grading);
-  expect(action).toEqual({
-    type: SessionActions.updateGrading.type,
-    payload: {
-      submissionId,
-      grading,
-    },
   });
 });
 

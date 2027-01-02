@@ -3,17 +3,15 @@ import type { SagaIterator } from 'redux-saga';
 import { call, put, select, takeEvery } from 'redux-saga/effects';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 
-import type { GradingQuery, GradingQuestion } from '../../features/grading/GradingTypes';
 import SessionActions from '../application/actions/SessionActions';
-import { type OverallState, Role } from '../application/ApplicationTypes';
+import { type OverallState } from '../application/ApplicationTypes';
 import type { Tokens } from '../application/types/SessionTypes';
 import type { Question } from '../assessment/AssessmentTypes';
 import { routerNavigate } from '../sagas/routerNavigate';
 import { actions } from '../utils/ActionsHelper';
-import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
+import { showSuccessMessage } from '../utils/notifications/NotificationsHelper';
 import WorkspaceActions from '../workspace/WorkspaceActions';
 import { mockAssessmentConfigurations, mockAssessments } from './AssessmentMocks';
-import { mockFetchGrading, mockGradingQuery } from './GradingMocks';
 import { mockCourseConfigurations, mockCourseRegistrations, mockUser } from './UserMocks';
 
 // TODO(#4771): Removal/implementation pending on outcome of
@@ -101,84 +99,6 @@ export function* mockBackendSaga(): SagaIterator {
       return yield put(actions.updateHasUnsavedChanges('assessment', false));
     },
   );
-
-  yield takeEvery(
-    SessionActions.fetchGrading.type,
-    function* (action: ReturnType<typeof actions.fetchGrading>): any {
-      const submissionId = action.payload;
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const grading = yield call(() => mockFetchGrading(accessToken, submissionId));
-      if (grading !== null) {
-        yield put(actions.updateGrading(submissionId, cloneDeep(grading)));
-      }
-    },
-  );
-
-  const sendGrade = function* (
-    action: ReturnType<typeof actions.submitGrading | typeof actions.submitGradingAndContinue>,
-  ): any {
-    const role: Role = yield select((state: OverallState) => state.session.role!);
-    if (role === Role.Student) {
-      return yield call(showWarningMessage, 'Only staff can submit answers.');
-    }
-
-    const { submissionId, questionId, xpAdjustment, comments } = action.payload;
-    // Now, update the grade for the question in the Grading in the store
-    const grading: GradingQuery = yield select(
-      (state: OverallState) => state.session.gradings[submissionId],
-    );
-    // Kept in the mock data too, for a later fetch
-    const saved = mockGradingQuery.answers.find(a => a.question.id === questionId);
-    if (saved) {
-      saved.grade = { ...saved.grade, xpAdjustment, comments, gradedAt: new Date().toISOString() };
-    }
-    const newGrading = grading.answers.map((gradingQuestion: GradingQuestion) =>
-      gradingQuestion.question.id === questionId
-        ? {
-            ...gradingQuestion,
-            grade: {
-              xpAdjustment,
-              xp: gradingQuestion.grade.xp,
-              comments,
-              gradedAt: new Date().toISOString(),
-            },
-          }
-        : gradingQuestion,
-    );
-    yield put(
-      actions.updateGrading(submissionId, {
-        answers: newGrading,
-        assessment: grading.assessment,
-        enable_llm_grading: false,
-      }),
-    );
-    yield call(showSuccessMessage, 'Submitted!', 1000);
-  };
-
-  const sendGradeAndContinue = function* (
-    action: ReturnType<typeof actions.submitGradingAndContinue>,
-  ): any {
-    const { submissionId } = action.payload;
-    yield* sendGrade(action);
-
-    const [currentQuestion, courseId] = yield select((state: OverallState) => [
-      state.workspaces.grading.currentQuestion,
-      state.session.courseId!,
-    ]);
-    /**
-     * Move to next question for grading: this only works because the
-     * SUBMIT_GRADING_AND_CONTINUE Redux action is currently only
-     * used in the Grading Workspace
-     *
-     * If the questionId is out of bounds, the componentDidUpdate callback of
-     * GradingWorkspace will cause a redirect back to the grading overview
-     */
-    yield routerNavigate(coursePaths(courseId).grading(submissionId, (currentQuestion || 0) + 1));
-  };
-
-  yield takeEvery(SessionActions.submitGrading.type, sendGrade);
-
-  yield takeEvery(SessionActions.submitGradingAndContinue.type, sendGradeAndContinue);
 
   yield takeEvery(
     SessionActions.updateLatestViewedCourse.type,

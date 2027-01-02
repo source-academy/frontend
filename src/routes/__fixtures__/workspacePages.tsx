@@ -1,5 +1,5 @@
 /** The pages that have a workspace, on screen over the application of `executionApp`. */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -53,23 +53,21 @@ const pages = {
     );
   },
   grading: async (app: App) => {
-    const [{ default: GradingWorkspace }, { default: SessionActions }] = await Promise.all([
-      import('src/features/grading/workspace/GradingWorkspace'),
-      import('src/commons/application/actions/SessionActions'),
-    ]);
+    const [{ default: GradingWorkspace }, { default: SessionActions }, { mockGradingQuery }] =
+      await Promise.all([
+        import('src/features/grading/workspace/GradingWorkspace'),
+        import('src/commons/application/actions/SessionActions'),
+        import('src/commons/mocks/GradingMocks'),
+      ]);
     app.store.dispatch(SessionActions.setTokens({ accessToken: 'a', refreshToken: 'r' }));
-    app.store.dispatch(
-      SessionActions.updateGrading(3, {
-        assessment: {},
-        answers: [
-          {
-            question: { ...programming(app), solution: null },
-            student: { name: 'Bob', username: 'e1' },
-            grade: { xp: 0, xpAdjustment: 0 },
-          },
-        ],
-      } as any),
-    );
+    app.store.dispatch(SessionActions.setCourseRegistration({ courseId: 7 }));
+    mockGradingQuery.answers = [
+      {
+        question: { ...programming(app), solution: null },
+        student: { name: 'Bob', username: 'e1' },
+        grade: { xp: 0, xpAdjustment: 0 },
+      } as any,
+    ];
     return <GradingWorkspace submissionId={3} questionId={0} />;
   },
   editing: async (app: App) => {
@@ -103,15 +101,17 @@ export type PageName = keyof typeof pages;
 export const pageNames = Object.keys(pages) as PageName[];
 
 export async function renderPage(app: App, page: PageName) {
-  const { WorkspaceSettingsContext, EditorBinding } =
-    await import('src/commons/WorkspaceSettingsContext');
+  const [{ WorkspaceSettingsContext, EditorBinding }, { queryClient }] = await Promise.all([
+    import('src/commons/WorkspaceSettingsContext'),
+    import('src/queryClient'),
+  ]);
   const element = await pages[page](app);
   const router = createMemoryRouter([
     {
       path: '*',
       element: (
         <Provider store={app.store}>
-          <QueryClientProvider client={new QueryClient()}>
+          <QueryClientProvider client={queryClient}>
             <WorkspaceSettingsContext.Provider
               value={[{ editorBinding: EditorBinding.NONE }, () => {}]}
             >

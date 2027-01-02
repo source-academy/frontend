@@ -8,6 +8,7 @@ import { gradingQueries } from 'src/features/grading/queries';
 
 import {
   publishSubmissionGrading,
+  reautogradeAnswer,
   reautogradeSubmission,
   unpublishSubmissionGrading,
   unsubmitSubmission,
@@ -76,4 +77,11 @@ export function useGradingMutations() {
     publish: publish.mutate,
     unpublish: unpublish.mutate,
   };
+}
+
+export function useReautogradeAnswer(submissionId: number) {
+  return useMutation({
+    mutationFn: async (questionId: number) => reautogradeAnswer(submissionId, questionId),
+    onSuccess: notifyReautogradeResponse,
+  }).mutate;
 }

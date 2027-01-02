@@ -9,6 +9,7 @@ import * as matchers from 'redux-saga-test-plan/matchers';
 import type { StaticProvider } from 'redux-saga-test-plan/providers';
 import { throwError } from 'redux-saga-test-plan/providers';
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
+import { gradingQueries } from 'src/features/grading/queries';
 import { queryClient } from 'src/queryClient';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -67,6 +68,13 @@ function generateDefaultState(
   };
 }
 
+/** The submission that the grading workspace of a default state has fetched. */
+const haveGrading = (submissionId: number, question: object) =>
+  queryClient.setQueryData(
+    gradingQueries.submission(defaultState.session.courseId, submissionId).queryKey,
+    { answers: [{ question }] },
+  );
+
 /**
  * `state`, with a question open in its `assessment` or `grading` workspace whose test cases run
  * under the given language and evaluator (there is no default language for those that name none),
@@ -80,6 +88,7 @@ function withGraderQuestion(
     ({ id, name: id, evaluators: [{ id: evaluator }] }) as ILanguageDefinition;
   const library = { chapter: 1, ...grader, external: { name: 'NONE', symbols: [] }, globals: [] };
   const question = { library, frontendGradingLibrary: library };
+  haveGrading(1, question);
   return {
     ...state,
     languageDirectory: {
@@ -93,7 +102,6 @@ function withGraderQuestion(
     session: {
       ...state.session,
       assessments: { 1: { questions: [question] } },
-      gradings: { 1: { answers: [{ question }] } },
     } as unknown as OverallState['session'],
     workspaces: {
       ...state.workspaces,
@@ -1061,16 +1069,13 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       defaultFileExtension: 'ml',
     };
     const named = { chapter: 1, language: 'ocaml', evaluator: 'ocamlJsOfOCaml' };
+    haveGrading(9, { library: named });
     const base = generateDefaultState(workspaceLocation, {
       currentSubmission: 9,
       currentQuestion: 0,
     });
     const state = {
       ...base,
-      session: {
-        ...base.session,
-        gradings: { 9: { answers: [{ question: { library: named } }] } } as any,
-      },
       languageDirectory: {
         ...base.languageDirectory,
         languages: [ocaml] as any,
@@ -1629,14 +1634,6 @@ describe('VERSION_HISTORY', () => {
       sessionOverrides.assessments = {
         [mockAssessmentId]: {
           questions: [{ id: mockQuestionDbId }],
-        },
-      };
-    }
-
-    if (workspaceLocation === 'grading') {
-      sessionOverrides.gradings = {
-        [mockSubmissionId]: {
-          answers: [{ question: { id: mockQuestionDbId } }],
         },
       };
     }

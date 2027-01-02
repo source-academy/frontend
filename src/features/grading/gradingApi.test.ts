@@ -2,7 +2,7 @@ import { ProgressStatuses } from 'src/commons/assessment/AssessmentTypes';
 import { mockGradingOverviews } from 'src/commons/mocks/GradingMocks';
 import { expect, test, vi } from 'vitest';
 
-import { fetchGradingOverviews, unsubmitSubmission } from './gradingApi';
+import { fetchGrading, fetchGradingOverviews, saveGrade, unsubmitSubmission } from './gradingApi';
 
 vi.mock('src/commons/mocks/UserMocks', async importActual => ({
   ...(await importActual()),
@@ -29,4 +29,14 @@ test('unsubmitting a mock submission leaves what was fetched before as it was', 
 
   expect(before.progress).toBe(ProgressStatuses.submitted);
   expect((await find()).progress).toBe(ProgressStatuses.attempted);
+});
+
+test('a mock submission keeps a saved grade for when it is fetched again', async () => {
+  const find = async () => (await fetchGrading(1)).answers.find(({ question }) => !question.id)!;
+  const before = await find();
+
+  await saveGrade(1, { questionId: 0, xpAdjustment: 123, comments: 'kept' });
+
+  expect(before.grade.comments).not.toBe('kept');
+  expect((await find()).grade).toMatchObject({ xpAdjustment: 123, comments: 'kept' });
 });

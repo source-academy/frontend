@@ -1,7 +1,9 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
+import { queryClient } from 'src/queryClient';
 import { describe, expect, test } from 'vitest';
 
 import type { OverallState } from '../../commons/application/ApplicationTypes';
+import { gradingQueries } from '../grading/queries';
 import { selectTestCaseLanguage } from './testCaseLanguage';
 
 describe('selectTestCaseLanguage', () => {
@@ -21,7 +23,7 @@ describe('selectTestCaseLanguage', () => {
   const state = (overrides: object, selectedLanguageId: string | null = null) =>
     ({
       languageDirectory: { languages, selectedLanguageId },
-      session: { gradings: {}, assessments: {} },
+      session: { assessments: {} },
       workspaces: {
         grading: { currentSubmission: undefined, currentQuestion: undefined },
         assessment: { currentAssessment: undefined, currentQuestion: undefined },
@@ -34,7 +36,7 @@ describe('selectTestCaseLanguage', () => {
   test('a typed assessment runs typed, whatever the global selection is', () => {
     const s = state(
       {
-        session: { gradings: {}, assessments: { 3: { questions: [withChapter(5)] } } },
+        session: { assessments: { 3: { questions: [withChapter(5)] } } },
         workspaces: {
           grading: {},
           assessment: { currentAssessment: 3, currentQuestion: 0 },
@@ -48,7 +50,7 @@ describe('selectTestCaseLanguage', () => {
   test('a chapter-only question runs under its own language, whatever the global selection is', () => {
     const s = state(
       {
-        session: { gradings: {}, assessments: { 3: { questions: [withChapter(2)] } } },
+        session: { assessments: { 3: { questions: [withChapter(2)] } } },
         workspaces: {
           grading: {},
           assessment: { currentAssessment: 3, currentQuestion: 0 },
@@ -60,14 +62,12 @@ describe('selectTestCaseLanguage', () => {
   });
 
   test('a graded submission is judged by its own question', () => {
+    queryClient.setQueryData(gradingQueries.submission(1, 9).queryKey, {
+      answers: [{ question: withChapter(1) }, { question: withChapter(5) }],
+    });
     const s = state(
       {
-        session: {
-          gradings: {
-            9: { answers: [{ question: withChapter(1) }, { question: withChapter(5) }] },
-          },
-          assessments: {},
-        },
+        session: { courseId: 1, assessments: {} },
         workspaces: {
           grading: { currentSubmission: 9, currentQuestion: 1 },
           assessment: {},
@@ -86,7 +86,7 @@ describe('selectTestCaseLanguage', () => {
 
   test('a question that names no language the directory has gets none, not Python', () => {
     const s = state({
-      session: { gradings: {}, assessments: { 3: { questions: [withChapter(99)] } } },
+      session: { assessments: { 3: { questions: [withChapter(99)] } } },
       workspaces: { grading: {}, assessment: { currentAssessment: 3, currentQuestion: 0 } },
     });
     expect(selectTestCaseLanguage(s, 'assessment')).toBeUndefined();
@@ -96,7 +96,6 @@ describe('selectTestCaseLanguage', () => {
     const assessmentWith = (question: object) =>
       state({
         session: {
-          gradings: {},
           assessments: { 3: { questions: [question] } },
         },
         workspaces: {

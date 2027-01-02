@@ -1,17 +1,23 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import SessionActions from 'src/commons/application/actions/SessionActions';
+import { NetworkError } from 'src/commons/api/errors';
+import { Role } from 'src/commons/application/ApplicationTypes';
 import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { generateComments, saveFinalComment } from '../api';
+import { reautogradeAnswer, saveGrade } from '../gradingApi';
 import GradingEditor from './GradingEditor';
 
 vi.mock('../api', () => ({
   generateComments: vi.fn(async () => ({ comments: [] })),
   saveFinalComment: vi.fn(async () => true),
+}));
+vi.mock('../gradingApi', () => ({
+  saveGrade: vi.fn(async () => {}),
+  reautogradeAnswer: vi.fn(async () => new Response()),
 }));
 vi.mock('src/commons/utils/DialogHelper', () => ({ showSimpleConfirmDialog: vi.fn() }));
 vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
@@ -25,6 +31,7 @@ const props: ComponentProps<typeof GradingEditor> = {
   solution: 'return 1;',
   questionId: 2,
   submissionId: 3,
+  nextPath: '/next',
   initialXp: 100,
   xpAdjustment: 0,
   maxXp: 200,
@@ -32,14 +39,12 @@ const props: ComponentProps<typeof GradingEditor> = {
   studentUsernames: ['e1'],
   is_llm: false,
   comments: 'Good',
-  autoGradingStatus: 'success',
-  autoGradingResults: [],
   studentAnswer: 'return 1;',
 } as any;
 
 const open = (overrides: Partial<ComponentProps<typeof GradingEditor>> = {}) =>
   renderAt(<GradingEditor {...props} {...overrides} />, {
-    state: { session: { accessToken: 'a', refreshToken: 'r' } },
+    state: { session: { accessToken: 'a', refreshToken: 'r', courseId: 1, role: Role.Staff } },
   });
 
 const adjust = (value: string) =>
@@ -60,25 +65,38 @@ describe('the grading editor', () => {
   });
 
   test.each([
-    ['Save Changes', SessionActions.submitGrading],
-    ['Save and Continue', SessionActions.submitGradingAndContinue],
-  ])('"%s" saves the adjustment and the comment', async (button, action) => {
-    const { store } = open();
+    ['Save Changes', '/'],
+    ['Save and Continue', '/next'],
+  ])('"%s" saves the adjustment and the comment, and leads to %s', async (button, path) => {
+    const { pathname } = open();
     adjust('50');
     fireEvent.change(screen.getByRole('textbox', { name: '' }), { target: { value: 'Great' } });
     await click(new RegExp(button));
 
     expect(saveFinalComment).toHaveBeenCalledWith(9, 'Great');
-    expect(store.getActions()).toContainEqual(action(3, 2, 50, 'Great'));
+    const grade = { questionId: 2, xpAdjustment: 50, comments: 'Great' };
+    expect(saveGrade).toHaveBeenCalledExactlyOnceWith(3, grade, 1);
+    await waitFor(() => expect(pathname()).toBe(path));
+  });
+
+  test('"Save and Continue" stays with a grade that could not be saved', async () => {
+    vi.mocked(saveGrade).mockRejectedValueOnce(new NetworkError());
+    const { pathname } = open();
+    adjust('50');
+    await click(/Save and Continue/);
+
+    await waitFor(() => expect(showWarningMessage).toHaveBeenCalled());
+    expect(pathname()).toBe('/');
+    expect(screen.getByPlaceholderText('-100 to 100')).toHaveValue('50');
   });
 
   test('refuses XP above the maximum', async () => {
-    const { store } = open();
+    open();
     adjust('150');
     await click(/Save Changes/);
 
     expect(showWarningMessage).toHaveBeenCalledWith('XP 250 is out of bounds. Maximum xp is 200.');
-    expect(store.getActions()).toEqual([]);
+    expect(saveGrade).not.toHaveBeenCalled();
   });
 
   test.each([
@@ -100,12 +118,12 @@ describe('the grading editor', () => {
     [false, 0],
   ])('when reautograding is confirmed: %s, asks %i times', async (confirmed, times) => {
     vi.mocked(showSimpleConfirmDialog).mockResolvedValue(confirmed);
-    const { store, container } = open();
+    const { container } = open();
     await act(async () => {
       fireEvent.click(container.querySelector('[data-icon="refresh"]')!.closest('button')!);
     });
 
-    expect(store.getActions()).toEqual(Array(times).fill(SessionActions.reautogradeAnswer(3, 2)));
+    expect(vi.mocked(reautogradeAnswer).mock.calls).toEqual(Array(times).fill([3, 2]));
   });
 
   test('offers generated comments for an answer graded with a language model', async () => {

@@ -9,8 +9,6 @@ import {
   sent,
   sentRequests,
   store,
-  successes,
-  warnings,
 } from './__fixtures__/fakeBackend';
 import { type ChangeCase, testChanges } from './__fixtures__/requestCases';
 
@@ -51,11 +49,6 @@ const announced: ChangeCase[] = [
     action: actions.updateCourseResearchAgreement(true),
     request: 'PUT courses/1/user/research_agreement',
     body: { agreedToResearch: true },
-  },
-  {
-    name: 'regrading an answer',
-    action: actions.reautogradeAnswer(2, 3),
-    request: 'POST courses/1/admin/grading/2/3/autograde',
   },
 ];
 
@@ -100,35 +93,6 @@ describe('an answer', () => {
     expect(sentRequests()[0].body).toEqual({ lastModifiedAt: 'then' });
     expect(save).toHaveBeenCalledWith(true);
   });
-});
-
-test('a grade is saved', async () => {
-  store.dispatch(
-    actions.updateGrading(2, {
-      enable_llm_grading: false,
-      assessment: {} as any,
-      answers: [{ question: { id: 3 }, grade: { xp: 5 } } as any],
-    }),
-  );
-  await dispatch(actions.submitGrading(2, 3, -1, 'Nearly'));
-  expect(sentRequests()[0]).toMatchObject({
-    request: 'POST courses/1/admin/grading/2/3',
-    body: { grading: { xpAdjustment: -1, comments: 'Nearly' } },
-  });
-  expect(state().session.gradings[2].answers[0].grade).toMatchObject({
-    xp: 5,
-    xpAdjustment: -1,
-    comments: 'Nearly',
-  });
-});
-
-test.each([
-  [200, 'success'],
-  [400, 'warning'],
-])('regrading answered with %i is reported as a %s', async (status, intent) => {
-  answer('POST courses/1/admin/grading/2/3/autograde', { status });
-  await dispatch(actions.reautogradeAnswer(2, 3));
-  expect(intent === 'success' ? successes() : warnings()).not.toEqual([]);
 });
 
 test('switching course fetches the new one', async () => {
