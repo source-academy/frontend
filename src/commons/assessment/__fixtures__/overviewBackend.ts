@@ -5,7 +5,7 @@ import { type AssessmentOverview, AssessmentStatuses } from '../AssessmentTypes'
 export const OVERVIEWS = 'GET courses/1/assessments';
 
 /** An overview as the backend sends it. */
-export const overviewJson = (overview: Partial<AssessmentOverview>) => ({
+const overviewJson = (overview: Partial<AssessmentOverview>) => ({
   id: 2,
   courseId: 1,
   title: 'Runes',
