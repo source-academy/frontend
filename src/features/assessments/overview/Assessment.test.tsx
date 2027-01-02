@@ -30,8 +30,7 @@ const mockAssessmentConfig: AssessmentConfiguration = {
   isAutosaveEnabled: true,
 };
 
-const getOverriddenStore = (role?: Role) =>
-  mockInitialStore({ session: { role } });
+const getOverriddenStore = (role?: Role) => mockInitialStore({ session: { role } });
 
 /** Without a course, nothing is fetched, and the page shows what is there already. */
 const createTestComponent = (

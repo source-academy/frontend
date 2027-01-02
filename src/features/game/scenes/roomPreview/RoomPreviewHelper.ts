@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { showApiError } from 'src/commons/api/showApiError';
-import type { Assessment, IProgrammingQuestion } from 'src/commons/assessment/AssessmentTypes';
 import { getAssessmentOverviews } from 'src/commons/assessment/api';
+import type { Assessment, IProgrammingQuestion } from 'src/commons/assessment/AssessmentTypes';
 import { getAssessmentOrGoBack } from 'src/features/assessments/api';
 
 import ImageAssets from '../../assets/ImageAssets';
