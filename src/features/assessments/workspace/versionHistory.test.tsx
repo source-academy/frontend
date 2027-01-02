@@ -10,6 +10,7 @@ import {
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import AssessmentWorkspace from './AssessmentWorkspace';
@@ -106,6 +107,28 @@ test('the newest version is shown first, and another one when it is chosen', asy
   await select('older');
   expect(entry('older')).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('older code')).toBeInTheDocument();
+});
+
+test('an answer that is saved already is shown as saved, and is not sent again', async () => {
+  await openHistory();
+
+  expect(screen.getByText('Saved')).toBeInTheDocument();
+  expect(sent()).not.toContain(SAVE);
+});
+
+test('a changed answer is saved when the history is opened, and becomes a version', async () => {
+  await openHistory();
+  fireEvent.click(screen.getByLabelText('Close'));
+  act(() => {
+    store.dispatch(WorkspaceActions.updateEditorValue('assessment', 0, 'changed;'));
+  });
+  answer(LIST, { json: [version(3, 'newest'), newer, older] });
+  fireEvent.click(screen.getByText('History'));
+
+  await vi.waitFor(() => expect(entry('newest')).toBeTruthy());
+  expect(sentRequests()).toContainEqual(
+    expect.objectContaining({ request: SAVE, body: { answer: 'changed;' } }),
+  );
 });
 
 test('entries without an id or a date are left out', async () => {
