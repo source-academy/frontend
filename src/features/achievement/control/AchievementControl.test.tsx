@@ -1,10 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import {
+  answer,
   dispatch,
   resetBackend,
   sent,
   sentRequests,
   settle,
+  warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { actions } from 'src/commons/utils/ActionsHelper';
@@ -69,4 +71,26 @@ test('a draft is published to its course, even when the user goes to another', a
     'PUT courses/1/admin/goals',
     'PUT courses/1/admin/achievements',
   ]);
+});
+
+test('a draft that could not be published can be published again', async () => {
+  resetBackend();
+  answerAchievements([{ ...achievementTemplate, uuid: 'achievement', title: 'Original' }]);
+  answerGoals(OWN_GOALS, []);
+  answer('PUT courses/1/admin/achievements', { status: 500 }, {});
+  renderWithBackend(<AchievementControl />);
+  await screen.findByText('Original');
+  await act(settle);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit achievement' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  await vi.waitFor(() => expect(warnings()).toHaveLength(1));
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Publish' }));
+  await act(settle);
+  expect(
+    sentRequests()
+      .filter(({ request }) => request === 'PUT courses/1/admin/achievements')
+      .map(({ body }) => body.achievements[0].title),
+  ).toEqual(['Original!', 'Original!']);
+  expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
 });
