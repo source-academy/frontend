@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
+import { showApiError } from 'src/commons/api/showApiError';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
-import { getAssessmentOverviews } from 'src/commons/sagas/RequestsSaga';
+import { getAssessmentOverviews } from 'src/features/assessments/api';
 
 import type { GameAction } from '../../action/GameActionTypes';
 import type { SoundAsset } from '../../assets/AssetsTypes';
@@ -464,9 +465,7 @@ class GameGlobalAPI {
       ['Yes', 'No'],
     );
     if (response === 0) {
-      const assessments = await getAssessmentOverviews(
-        SourceAcademyGame.getInstance().getAccountInfo(),
-      );
+      const assessments = await getAssessmentOverviews().catch(showApiError);
       if (assessments) {
         const { id, type } = assessments.filter(
           assessment => assessment.number === assessmentId,
