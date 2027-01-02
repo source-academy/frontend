@@ -9,9 +9,10 @@ import { useSession } from 'src/commons/hooks/useSession';
 import { academyRoutes } from 'src/routes/academyRoutes';
 
 import { getFullAcademyRouterConfig, playgroundOnlyRouterConfig } from '../../routes/router-config';
-import { getHealth } from '../sagas/RequestsSaga';
+import { showApiError } from '../api/showApiError';
 import Constants from '../utils/Constants';
 import { updateReactRouter } from './actions/CommonsActions';
+import { checkHealth } from './api';
 
 /**
  * Application wrapper component which figures out which deployment and set of routes to render.
@@ -27,7 +28,9 @@ function ApplicationWrapper() {
 
   useEffect(() => {
     if (Constants.useBackend) {
-      getHealth().then(res => setIsApiHealthy(!!res));
+      checkHealth()
+        .catch(showApiError)
+        .then(isHealthy => setIsApiHealthy(!!isHealthy));
     }
   }, []);
 

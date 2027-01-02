@@ -1,33 +1,17 @@
 import { call, put, select } from 'redux-saga/effects';
 
+import { reportApiError, showApiError } from '../api/showApiError';
+import { toResponse } from '../api/toResponse';
 import SessionActions from '../application/actions/SessionActions';
 import { type OverallState } from '../application/ApplicationTypes';
-import type {
-  CourseConfiguration,
-  CourseRegistration,
-  Tokens,
-  User,
-} from '../application/types/SessionTypes';
-import { type AssessmentConfiguration } from '../assessment/AssessmentTypes';
+import type { Tokens } from '../application/types/SessionTypes';
 import { combineSagaHandlers } from '../redux/utils';
-import {
-  getLatestCourseRegistrationAndConfiguration,
-  getUser,
-  handleResponseError,
-  postAuth,
-  putLatestViewedCourse,
-} from '../sagas/RequestsSaga';
+import { handleResponseError } from '../sagas/RequestsSaga';
 import { routerNavigate } from '../sagas/routerNavigate';
 import { actions } from '../utils/ActionsHelper';
 import { computeFrontendRedirectUri, getClientId, getDefaultProvider } from '../utils/AuthHelper';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
-
-export function selectTokens() {
-  return select((state: OverallState) => ({
-    accessToken: state.session.accessToken,
-    refreshToken: state.session.refreshToken,
-  }));
-}
+import { getLatestViewedCourse, getUser, logIn, updateLatestViewedCourse } from './api';
 
 const SessionSaga = combineSagaHandlers({
   [SessionActions.fetchAuth.type]: function* (action): any {
@@ -46,7 +30,11 @@ const SessionSaga = combineSagaHandlers({
     const clientId = getClientId(providerId);
     const redirectUrl = computeFrontendRedirectUri(providerId, isVscode);
 
-    const tokens: Tokens | null = yield call(postAuth, code, providerId, clientId, redirectUrl);
+    const tokens: Tokens | null = yield call(() =>
+      logIn(code, providerId, clientId, redirectUrl).catch(error =>
+        reportApiError(error, 'Could not login. Please contact the module administrator.'),
+      ),
+    );
     if (!tokens) {
       return yield routerNavigate('/');
     }
@@ -61,25 +49,15 @@ const SessionSaga = combineSagaHandlers({
      */
   },
   [SessionActions.fetchUserAndCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
     // Note: courseRegistration, courseConfiguration and assessmentConfigurations
     // are either all null OR all not null
-    const {
-      user,
-      courseRegistration,
-      courseConfiguration,
-      assessmentConfigurations,
-    }: {
-      user: User | null;
-      courseRegistration: CourseRegistration | null;
-      courseConfiguration: CourseConfiguration | null;
-      assessmentConfigurations: AssessmentConfiguration[] | null;
-    } = yield call(getUser, tokens);
-
-    if (!user) {
+    const response: Awaited<ReturnType<typeof getUser>> | null = yield call(() =>
+      getUser().catch(showApiError),
+    );
+    if (!response?.user) {
       return;
     }
+    const { user, courseRegistration, courseConfiguration, assessmentConfigurations } = response;
 
     yield put(actions.setUser(user));
 
@@ -96,23 +74,17 @@ const SessionSaga = combineSagaHandlers({
     }
   },
   [SessionActions.updateLatestViewedCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { courseId } = action.payload;
 
-    const resp: Response | null = yield call(putLatestViewedCourse, tokens, courseId);
+    const resp: Response | null = yield call(() => toResponse(updateLatestViewedCourse(courseId)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
 
-    const {
-      courseRegistration,
-      courseConfiguration,
-      assessmentConfigurations,
-    }: {
-      courseRegistration: CourseRegistration | null;
-      courseConfiguration: CourseConfiguration | null;
-      assessmentConfigurations: AssessmentConfiguration[] | null;
-    } = yield call(getLatestCourseRegistrationAndConfiguration, tokens);
+    const course: Awaited<ReturnType<typeof getLatestViewedCourse>> | null = yield call(() =>
+      getLatestViewedCourse().catch(showApiError),
+    );
+    const { courseRegistration, courseConfiguration, assessmentConfigurations } = course ?? {};
 
     if (!courseRegistration || !courseConfiguration || !assessmentConfigurations) {
       yield call(showWarningMessage, `Failed to load course!`);
