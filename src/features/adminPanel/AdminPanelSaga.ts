@@ -1,4 +1,6 @@
 import { call, put, select } from 'redux-saga/effects';
+import { showApiError } from 'src/commons/api/showApiError';
+import { toResponse } from 'src/commons/api/toResponse';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { type OverallState, Role } from 'src/commons/application/ApplicationTypes';
 import type {
@@ -13,21 +15,7 @@ import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentT
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
 import { routerNavigate, selectTokens } from 'src/commons/sagas/BackendSaga';
-import {
-  getAssessmentConfigs,
-  getCourseConfig,
-  getUser,
-  getUserCourseRegistrations,
-  handleResponseError,
-  postCreateCourse,
-  putAssessmentConfigs,
-  putCourseConfig,
-  putCourseResearchAgreement,
-  putNewUsers,
-  putUserRole,
-  removeAssessmentConfig,
-  removeUserCourseRegistration,
-} from 'src/commons/sagas/RequestsSaga';
+import { getUser, handleResponseError } from 'src/commons/sagas/RequestsSaga';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 import {
@@ -37,21 +25,36 @@ import {
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import AcademyActions from 'src/features/academy/AcademyActions';
 
+import {
+  addUsers,
+  createCourse,
+  deleteAssessmentConfig,
+  getAssessmentConfigs,
+  getCourseConfig,
+  getUserCourseRegistrations,
+  removeUser,
+  updateAssessmentConfigs,
+  updateCourseConfig,
+  updateResearchAgreement,
+  updateUserRole,
+} from './api';
 import type { UsernameRoleGroup } from './subcomponents/AddUserPanel';
 
 const AdminPanelSaga = combineSagaHandlers({
   [SessionActions.fetchCourseConfig.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-    const { config }: { config: CourseConfiguration | null } = yield call(getCourseConfig, tokens);
-    if (config) {
-      yield put(actions.setCourseConfiguration(config));
+    const response: { config: CourseConfiguration | null } | null = yield call(() =>
+      getCourseConfig().catch(showApiError),
+    );
+    if (response?.config) {
+      yield put(actions.setCourseConfiguration(response.config));
     }
   },
   [WorkspaceActions.changeDefaultLanguage.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { sourceChapter } = action.payload;
 
-    const resp: Response | null = yield call(putCourseConfig, tokens, { sourceChapter });
+    const resp: Response | null = yield call(() =>
+      toResponse(updateCourseConfig({ sourceChapter })),
+    );
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
@@ -60,12 +63,11 @@ const AdminPanelSaga = combineSagaHandlers({
     yield call(showSuccessMessage, 'Updated successfully!', BRIEF_NOTIFICATION_TIMEOUT_MS);
   },
   [SessionActions.updateCourseConfig.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const courseConfig: UpdateCourseConfiguration = action.payload;
     const selectCourseId = (state: OverallState) => state.session.courseId;
     const courseId: number | undefined = yield select(selectCourseId);
 
-    const resp: Response | null = yield call(putCourseConfig, tokens, courseConfig);
+    const resp: Response | null = yield call(() => toResponse(updateCourseConfig(courseConfig)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
@@ -77,28 +79,25 @@ const AdminPanelSaga = combineSagaHandlers({
     yield call(showSuccessMessage, 'Updated successfully!', BRIEF_NOTIFICATION_TIMEOUT_MS);
   },
   [SessionActions.fetchAssessmentConfigs.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const assessmentConfigs: AssessmentConfiguration[] | null = yield call(
-      getAssessmentConfigs,
-      tokens,
+    const assessmentConfigs: AssessmentConfiguration[] | null = yield call(() =>
+      getAssessmentConfigs().catch(showApiError),
     );
     if (assessmentConfigs) {
       yield put(actions.setAssessmentConfigurations(assessmentConfigs));
     }
   },
   [SessionActions.updateAssessmentConfigs.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const assessmentConfigs: AssessmentConfiguration[] = action.payload;
 
-    const resp: Response | null = yield call(putAssessmentConfigs, tokens, assessmentConfigs);
+    const resp: Response | null = yield call(() =>
+      toResponse(updateAssessmentConfigs(assessmentConfigs)),
+    );
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
 
-    const updatedAssessmentConfigs: AssessmentConfiguration[] | null = yield call(
-      getAssessmentConfigs,
-      tokens,
+    const updatedAssessmentConfigs: AssessmentConfiguration[] | null = yield call(() =>
+      getAssessmentConfigs().catch(showApiError),
     );
 
     if (updatedAssessmentConfigs) {
@@ -107,20 +106,18 @@ const AdminPanelSaga = combineSagaHandlers({
     yield call(showSuccessMessage, 'Updated successfully!', BRIEF_NOTIFICATION_TIMEOUT_MS);
   },
   [SessionActions.deleteAssessmentConfig.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const assessmentConfig: AssessmentConfiguration = action.payload;
 
-    const resp: Response | null = yield call(removeAssessmentConfig, tokens, assessmentConfig);
+    const resp: Response | null = yield call(() =>
+      toResponse(deleteAssessmentConfig(assessmentConfig.assessmentConfigId)),
+    );
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
   },
   [SessionActions.fetchAdminPanelCourseRegistrations.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
-    const courseRegistrations: AdminPanelCourseRegistration[] | null = yield call(
-      getUserCourseRegistrations,
-      tokens,
+    const courseRegistrations: AdminPanelCourseRegistration[] | null = yield call(() =>
+      getUserCourseRegistrations().catch(showApiError),
     );
     if (courseRegistrations) {
       yield put(actions.setAdminPanelCourseRegistrations(courseRegistrations));
@@ -130,7 +127,7 @@ const AdminPanelSaga = combineSagaHandlers({
     const tokens: Tokens = yield selectTokens();
     const courseConfig: UpdateCourseConfiguration = action.payload;
 
-    const resp: Response | null = yield call(postCreateCourse, tokens, courseConfig);
+    const resp: Response | null = yield call(() => toResponse(createCourse(courseConfig)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
@@ -176,11 +173,8 @@ const AdminPanelSaga = combineSagaHandlers({
       },
     ];
 
-    const resp1: Response | null = yield call(
-      putAssessmentConfigs,
-      tokens,
-      placeholderAssessmentConfig,
-      courseRegistration.courseId,
+    const resp1: Response | null = yield call(() =>
+      toResponse(updateAssessmentConfigs(placeholderAssessmentConfig, courseRegistration.courseId)),
     );
     if (!resp1 || !resp1.ok) {
       return yield handleResponseError(resp);
@@ -190,10 +184,9 @@ const AdminPanelSaga = combineSagaHandlers({
     yield routerNavigate(coursePaths(courseRegistration.courseId).course);
   },
   [AcademyActions.addNewUsersToCourse.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { users, provider }: { users: UsernameRoleGroup[]; provider: string } = action.payload;
 
-    const resp: Response | null = yield call(putNewUsers, tokens, users, provider);
+    const resp: Response | null = yield call(() => toResponse(addUsers(users, provider)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
@@ -202,10 +195,11 @@ const AdminPanelSaga = combineSagaHandlers({
     yield call(showSuccessMessage, 'Users added!');
   },
   [SessionActions.updateCourseResearchAgreement.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { agreedToResearch } = action.payload;
 
-    const resp: Response | null = yield call(putCourseResearchAgreement, tokens, agreedToResearch);
+    const resp: Response | null = yield call(() =>
+      toResponse(updateResearchAgreement(agreedToResearch)),
+    );
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
@@ -214,10 +208,9 @@ const AdminPanelSaga = combineSagaHandlers({
     yield call(showSuccessMessage, 'Research preference saved!');
   },
   [SessionActions.updateUserRole.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { courseRegId, role }: { courseRegId: number; role: Role } = action.payload;
 
-    const resp: Response | null = yield call(putUserRole, tokens, courseRegId, role);
+    const resp: Response | null = yield call(() => toResponse(updateUserRole(courseRegId, role)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
@@ -226,10 +219,9 @@ const AdminPanelSaga = combineSagaHandlers({
     yield call(showSuccessMessage, 'Role updated!');
   },
   [SessionActions.deleteUserCourseRegistration.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
     const { courseRegId }: { courseRegId: number } = action.payload;
 
-    const resp: Response | null = yield call(removeUserCourseRegistration, tokens, courseRegId);
+    const resp: Response | null = yield call(() => toResponse(removeUser(courseRegId)));
     if (!resp || !resp.ok) {
       return yield handleResponseError(resp);
     }
