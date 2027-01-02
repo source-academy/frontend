@@ -2,10 +2,12 @@ import type { SagaIterator } from 'redux-saga';
 import { call, debounce, delay, put, race, select, take, takeEvery } from 'redux-saga/effects';
 
 import { canSaveAssessment } from '../../../../features/assessments/AssessmentUtils';
+import { ApiError } from '../../../api/errors';
 import { reportApiError } from '../../../api/showApiError';
 import SessionActions from '../../../application/actions/SessionActions';
 import type { OverallState } from '../../../application/ApplicationTypes';
 import { QuestionTypes } from '../../../assessment/AssessmentTypes';
+import { HTTP_STATUS } from '../../../utils/httpStatus';
 import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
 import { getVersionCode, getVersionHistory, updateVersionName } from '../../../workspace/api';
 import WorkspaceActions from '../../../workspace/WorkspaceActions';
@@ -171,7 +173,10 @@ export function* nameVersionSaga(
   // Call the API to update the name
   const renamed: boolean | null = yield call(() =>
     updateVersionName(questionId, versionId, name).catch(error =>
-      reportApiError(error, 'Could not update version name.'),
+      // A conflict gets no report of its own, only the warning below
+      error instanceof ApiError && error.status === HTTP_STATUS.CONFLICT
+        ? null
+        : reportApiError(error, 'Could not update version name.'),
     ),
   );
 
