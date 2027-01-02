@@ -155,7 +155,9 @@ export function* selectVersionSaga(
 /**
  * Saga to handle naming a version
  */
-export function* nameVersionSaga(action: ReturnType<typeof WorkspaceActions.nameVersion>) {
+export function* nameVersionSaga(
+  action: ReturnType<typeof WorkspaceActions.nameVersion>,
+): SagaIterator {
   const { workspaceLocation, versionId, name } = action.payload;
 
   // Get the current question ID
