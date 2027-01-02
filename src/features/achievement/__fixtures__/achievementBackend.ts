@@ -3,7 +3,7 @@ import { answer } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import type { AchievementGoal, AchievementItem } from '../AchievementTypes';
 import { backendifyAchievementItem } from '../utils/AchievementBackender';
 
-export const ACHIEVEMENTS = 'GET courses/1/achievements';
+const ACHIEVEMENTS = 'GET courses/1/achievements';
 export const OWN_GOALS = 'GET courses/1/self/goals';
 
 const json = (items: AchievementItem[]) => ({ json: items.map(backendifyAchievementItem) });
