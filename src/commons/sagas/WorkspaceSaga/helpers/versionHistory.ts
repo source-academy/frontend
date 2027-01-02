@@ -1,22 +1,17 @@
 import type { SagaIterator } from 'redux-saga';
 import { call, debounce, delay, put, race, select, take, takeEvery } from 'redux-saga/effects';
+import { queryClient } from 'src/queryClient';
 
 import { canSaveAssessment } from '../../../../features/assessments/AssessmentUtils';
-import { ApiError } from '../../../api/errors';
-import { reportApiError } from '../../../api/showApiError';
+import { refetchChanged } from '../../../api/refetchChanged';
 import SessionActions from '../../../application/actions/SessionActions';
 import type { OverallState } from '../../../application/ApplicationTypes';
 import { QuestionTypes } from '../../../assessment/AssessmentTypes';
 import { fetchedOverview } from '../../../assessment/fetchedOverview';
-import { HTTP_STATUS } from '../../../utils/httpStatus';
-import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
-import { getVersionCode, getVersionHistory, updateVersionName } from '../../../workspace/api';
+import { renameVersion } from '../../../workspace/renameVersion';
+import { versionQueries } from '../../../workspace/versionQueries';
 import WorkspaceActions from '../../../workspace/WorkspaceActions';
-import type {
-  CodeVersion,
-  CodeVersionMetadata,
-  WorkspaceLocation,
-} from '../../../workspace/WorkspaceTypes';
+import type { CodeVersionMetadata, WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
 
 const WORKSPACE_REQUEST_TIMEOUT_MS = 30_000;
 const AUTOSAVE_DEBOUNCE_MS = 3_000;
@@ -41,151 +36,21 @@ function* shouldAutoSaveCurrentAssessment(): SagaIterator<boolean> {
   });
 }
 
-/**
- * Helper to get the current question ID for assessment or grading workspace.
- */
-function* getCurrentQuestionId(workspaceLocation: WorkspaceLocation) {
-  const questionId: number | undefined = yield select((state: OverallState) => {
-    const workspace = state.workspaces[workspaceLocation];
-
-    if (!('currentQuestion' in workspace)) {
-      return undefined;
-    }
-
-    const questionIndex = workspace.currentQuestion;
-    if (questionIndex === undefined) {
-      return undefined;
-    }
-
-    if (workspaceLocation === 'assessment') {
-      const assessmentId = state.workspaces.assessment.currentAssessment;
-      if (assessmentId === undefined) {
-        return undefined;
-      }
-      return state.session.assessments[assessmentId]?.questions[questionIndex]?.id;
-    }
-
-    if (workspaceLocation === 'grading') {
-      const submissionId = state.workspaces.grading.currentSubmission;
-      if (submissionId === undefined) {
-        return undefined;
-      }
-      return state.session.gradings[submissionId]?.answers[questionIndex]?.question?.id;
-    }
-
-    return undefined;
+/** The id of the question that the assessment workspace shows. */
+function* getCurrentQuestionId(): SagaIterator<number | undefined> {
+  return yield select((state: OverallState) => {
+    const { currentAssessment, currentQuestion } = state.workspaces.assessment;
+    return currentAssessment === undefined || currentQuestion === undefined
+      ? undefined
+      : state.session.assessments[currentAssessment]?.questions[currentQuestion]?.id;
   });
-
-  return questionId;
 }
 
-/**
- * Saga to handle fetching version history
- */
-export function* fetchVersionHistorySaga(
-  action: ReturnType<typeof WorkspaceActions.fetchVersionHistory>,
-) {
-  const { workspaceLocation, skipAutoSave } = action.payload;
-
-  // Get the current question ID
-  const questionId: number | undefined = yield call(getCurrentQuestionId, workspaceLocation);
-
-  if (questionId === undefined) {
-    // Set loading to false with empty versions
-    yield call(showWarningMessage, 'Version history is only available for questions');
-    yield put(WorkspaceActions.receiveVersionHistory(workspaceLocation, []));
-    return;
-  }
-
-  // Save current code before fetching
-  if (!skipAutoSave) {
-    yield call(performAutoSave, workspaceLocation);
-  }
-
-  // call API
-  const versions: CodeVersionMetadata[] | null = yield call(() =>
-    getVersionHistory(questionId).catch(error =>
-      reportApiError(error, 'Could not fetch version history.'),
-    ),
-  );
-
-  if (versions) {
-    // action to store versions in state
-    yield put(WorkspaceActions.receiveVersionHistory(workspaceLocation, versions));
-  } else {
-    // call with empty versions array to set loading to false and display warning
-    yield put(WorkspaceActions.receiveVersionHistory(workspaceLocation, []));
-    yield call(showWarningMessage, 'Failed to load version history');
-  }
-}
-
-/**
- * Saga to fetch the code for a selected version
- */
-export function* selectVersionSaga(
-  action: ReturnType<typeof WorkspaceActions.selectVersion>,
+export function* saveVersionSaga(
+  action: ReturnType<typeof WorkspaceActions.saveVersion>,
 ): SagaIterator {
-  const { workspaceLocation, version } = action.payload;
-
-  if (version === null) {
-    return;
-  }
-
-  const questionId: number | undefined = yield call(getCurrentQuestionId, workspaceLocation);
-
-  if (questionId === undefined) {
-    yield call(showWarningMessage, 'Error loading version: No question ID found');
-    yield put(WorkspaceActions.receiveVersionCode(workspaceLocation, version.id, ''));
-    return;
-  }
-
-  const versionWithCode: CodeVersion | null = yield call(() =>
-    getVersionCode(questionId, version.id).catch(error =>
-      reportApiError(error, 'Could not fetch version code.'),
-    ),
-  );
-
-  if (versionWithCode) {
-    yield put(
-      WorkspaceActions.receiveVersionCode(workspaceLocation, version.id, versionWithCode.code),
-    );
-  } else {
-    yield call(showWarningMessage, 'Failed to load version code');
-    yield put(WorkspaceActions.receiveVersionCode(workspaceLocation, version.id, ''));
-  }
-}
-
-/**
- * Saga to handle naming a version
- */
-export function* nameVersionSaga(
-  action: ReturnType<typeof WorkspaceActions.nameVersion>,
-): SagaIterator {
-  const { workspaceLocation, versionId, name } = action.payload;
-
-  // Get the current question ID
-  const questionId: number | undefined = yield call(getCurrentQuestionId, workspaceLocation);
-
-  if (questionId === undefined) {
-    yield call(showWarningMessage, 'Error renaming version: No question ID found');
-    return;
-  }
-
-  // Call the API to update the name
-  const renamed: boolean | null = yield call(() =>
-    updateVersionName(questionId, versionId, name).catch(error =>
-      // A conflict gets no report of its own, only the warning below
-      error instanceof ApiError && error.status === HTTP_STATUS.CONFLICT
-        ? null
-        : reportApiError(error, 'Could not update version name.'),
-    ),
-  );
-
-  if (!renamed) {
-    yield call(showWarningMessage, 'Failed to rename version');
-    // Refetch to revert the optimistic update
-    yield put(WorkspaceActions.fetchVersionHistory(workspaceLocation, true));
-  }
+  yield call(performAutoSave, action.payload.workspaceLocation);
+  yield call(refetchChanged, queryClient, versionQueries.list._def);
 }
 
 /**
@@ -238,30 +103,28 @@ export function* restoreVersionSaga(
     return;
   }
 
-  // Refetch version history to get the newly created version before renaming.
-  yield put(WorkspaceActions.fetchVersionHistory(workspaceLocation, true));
-  yield race({
-    received: take(
-      (action: any) =>
-        action.type === WorkspaceActions.receiveVersionHistory.type &&
-        action.payload.workspaceLocation === workspaceLocation,
-    ),
-    timeout: delay(WORKSPACE_REQUEST_TIMEOUT_MS),
-  });
-
-  // Name the restored version as "(name)-restored"
-  const newestVersionId: string | undefined = yield select((state: OverallState) => {
-    const versions = state.workspaces[workspaceLocation].versionHistory.versions;
-    return versions[0]?.id;
-  });
-
-  if (newestVersionId) {
-    const restoredLabel =
-      restoredVersionName || new Date(restoredVersionTimestamp).toLocaleString();
-    const restoredName = `${restoredLabel}-restored`;
-
-    // Optimistically update the name in state
-    yield put(WorkspaceActions.nameVersion(workspaceLocation, newestVersionId, restoredName));
+  const courseId: number | undefined = yield select(
+    (state: OverallState) => state.session.courseId,
+  );
+  const questionId: number | undefined = yield call(getCurrentQuestionId);
+  if (questionId === undefined) {
+    return;
+  }
+  // The newest version is the one that saving has just made
+  const versions: CodeVersionMetadata[] = yield call(() =>
+    queryClient
+      .fetchQuery({ ...versionQueries.list(courseId, questionId), staleTime: 0 })
+      // The query client has reported it
+      .catch(() => []),
+  );
+  if (versions.length > 0) {
+    const label = restoredVersionName || new Date(restoredVersionTimestamp).toLocaleString();
+    yield call(
+      renameVersion,
+      queryClient,
+      { courseId, questionId, versionId: versions[0].id },
+      `${label}-restored`,
+    );
   }
 }
 
@@ -314,7 +177,7 @@ function* performAutoSave(workspaceLocation: WorkspaceLocation): SagaIterator {
 
   // If another save is already in flight for this workspace, wait for it to finish before proceeding.
   const isAlreadySaving: boolean = yield select(
-    (state: OverallState) => state.workspaces[workspaceLocation].versionHistory.isAutoSaving,
+    (state: OverallState) => state.workspaces[workspaceLocation].isAutoSaving,
   );
   if (isAlreadySaving) {
     yield race({
@@ -342,7 +205,7 @@ function* performAutoSave(workspaceLocation: WorkspaceLocation): SagaIterator {
 
     const code = editorTabs[activeEditorTabIndex].value;
 
-    const questionId: number | undefined = yield call(getCurrentQuestionId, workspaceLocation);
+    const questionId: number | undefined = yield call(getCurrentQuestionId);
 
     if (questionId === undefined) {
       return false;

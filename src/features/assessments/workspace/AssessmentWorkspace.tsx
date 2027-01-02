@@ -122,7 +122,10 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   );
 
   const questionNavigation = useQuestionNavigation();
-  const versionHistory = useVersionHistory(workspaceLocation);
+  const versionHistory = useVersionHistory(
+    workspaceLocation,
+    assessment?.questions[props.questionId]?.id,
+  );
   const replProps = useReplProps(workspaceLocation);
 
   const { courseId } = useAppSelector(state => state.session);
@@ -305,7 +308,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     // previous question, so they don't linger until the next run.
     dispatch(resetSideContent(workspaceLocation));
     handleUpdateHasUnsavedChanges(false);
-    versionHistory.fetchVersions();
 
     const chapter = question.library.chapter;
     const questionType = question.type;

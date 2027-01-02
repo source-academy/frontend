@@ -17,16 +17,6 @@ export type CodeVersion = CodeVersionMetadata & {
   readonly code: string;
 };
 
-type VersionHistoryState = {
-  readonly versions: CodeVersionMetadata[];
-  readonly selectedVersion: CodeVersionMetadata | null;
-  readonly selectedVersionCode: string | null;
-  readonly isLoadingCode: boolean;
-  readonly isLoading: boolean;
-  readonly isHistoryPanelOpen: boolean;
-  readonly isAutoSaving: boolean;
-};
-
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'saveFailed';
 
 type AssessmentWorkspaceAttr = {
@@ -81,7 +71,7 @@ export type WorkspaceState = {
   readonly tokenCount: integer;
   readonly sharedbConnected: boolean;
   readonly updateUserRoleCallback: (id: string, newRole: CollabEditingAccess) => void;
-  readonly versionHistory: VersionHistoryState;
+  readonly isAutoSaving: boolean;
   readonly saveStatus: SaveStatus;
 };
 

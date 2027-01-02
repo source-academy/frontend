@@ -2,7 +2,6 @@ import {
   Button,
   Classes,
   Drawer,
-  EditableText,
   Intent,
   NonIdealState,
   Spinner,
@@ -10,11 +9,12 @@ import {
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import type { CodeVersion, CodeVersionMetadata } from '../workspace/WorkspaceTypes';
 import AceDiffViewer from './AceDiffViewer';
 import styles from './VersionHistoryPanel.module.css';
+import VersionName from './VersionName';
 
 type Props = {
   versions: CodeVersionMetadata[];
@@ -89,13 +89,6 @@ function VersionHistoryPanel({
   // Track expanded groups by id
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    if (!isOpen || versions.length === 0) {
-      return;
-    }
-    onSelectVersion(versions[0]);
-  }, [isOpen, versions, onSelectVersion]);
-
   const toggleGroup = useCallback((groupId: string) => {
     setExpandedGroups(prev => {
       const next = new Set(prev);
@@ -136,13 +129,11 @@ function VersionHistoryPanel({
       }}
     >
       <div className={styles.itemInfo}>
-        <EditableText
-          key={version.name ?? version.id}
+        <VersionName
           className={styles.itemName}
-          defaultValue={version.name || formatTimestamp(version.timestamp)}
-          placeholder={formatTimestamp(version.timestamp)}
-          onConfirm={(value: string) => onRename(version.id, value)}
-          selectAllOnFocus
+          name={version.name}
+          fallback={formatTimestamp(version.timestamp)}
+          onRename={name => onRename(version.id, name)}
         />
         <span className={styles.itemTimestamp}>{formatTimestamp(version.timestamp)}</span>
       </div>
@@ -152,7 +143,6 @@ function VersionHistoryPanel({
   const renderGroup = (group: VersionGroup) => {
     const isExpanded = expandedGroups.has(group.id);
     const newestVersion = group.versions[0];
-    const label = newestVersion.name || formatTimestamp(newestVersion.timestamp);
     const hasMultiple = group.versions.length > 1;
 
     if (!hasMultiple) {
@@ -188,12 +178,10 @@ function VersionHistoryPanel({
               onClick={e => e.stopPropagation()}
               onKeyDown={e => e.stopPropagation()}
             >
-              <EditableText
-                key={newestVersion.name ?? newestVersion.id}
-                defaultValue={label}
-                placeholder={formatTimestamp(newestVersion.timestamp)}
-                onConfirm={(value: string) => onRename(newestVersion.id, value)}
-                selectAllOnFocus
+              <VersionName
+                name={newestVersion.name}
+                fallback={formatTimestamp(newestVersion.timestamp)}
+                onRename={name => onRename(newestVersion.id, name)}
               />
             </div>
             <span className={styles.groupCount}>{group.versions.length} versions</span>
