@@ -160,6 +160,10 @@
     "features/directory/languageMenu",
     "features/playground/PlaygroundActions"
   ],
+  "src/commons/sagas/GitHubPersistenceSaga.test.ts": [
+    "features/github/GitHubActions",
+    "features/github/GitHubUtils"
+  ],
   "src/commons/sagas/GitHubPersistenceSaga.ts": [
     "features/github/GitHubActions",
     "features/github/GitHubUtils"
@@ -183,6 +187,9 @@
     "features/directory/LanguageDirectoryActions",
     "features/playground/PlaygroundActions"
   ],
+  "src/commons/sagas/LoginSaga.test.ts": [
+    "features/vscode/messages"
+  ],
   "src/commons/sagas/LoginSaga.ts": [
     "features/vscode/messages"
   ],
@@ -193,6 +200,9 @@
   "src/commons/sagas/PersistenceSaga.tsx": [
     "features/persistence/PersistenceTypes",
     "features/playground/selectProgramRevision"
+  ],
+  "src/commons/sagas/PlaygroundQueryString.test.ts": [
+    "features/playground/PlaygroundActions"
   ],
   "src/commons/sagas/PlaygroundSaga.test.ts": [
     "features/playground/PlaygroundActions"
