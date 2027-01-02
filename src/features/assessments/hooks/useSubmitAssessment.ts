@@ -13,7 +13,6 @@ import { submitAssessment } from '../api';
 
 const MESSAGE_TIMEOUT_MS = 2000;
 
-/** Finalises the user's submission for an assessment. */
 export function useSubmitAssessment() {
   const queryClient = useQueryClient();
   const { courseId } = useSession();
