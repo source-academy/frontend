@@ -273,7 +273,7 @@ describe('the comments on an answer', () => {
     expect(sentRequests()).toContainEqual({
       request: 'POST courses/1/admin/grading/3/2',
       token: 'access',
-      body: { grading: { comments: 'Great' } },
+      body: { grading: { xpAdjustment: 0, comments: 'Great' } },
     });
   });
 });

@@ -1,7 +1,7 @@
 import { Classes, NonIdealState, Spinner, SpinnerSize } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import type {
   AutogradingResult,
@@ -128,42 +128,8 @@ function GradingWorkspace(props: Props) {
   const editor = useEditorProps(workspaceLocation);
   const { handleEditorEval, handleEditorValueChange, handleEditorUpdateBreakpoints } = editor;
 
-  /**
-   * After mounting (either an older copy of the grading
-   * or a loading screen), try to fetch a newer grading.
-   */
-  useEffect(() => {
-    if (!grading) {
-      return;
-    }
-
-    let questionId = props.questionId;
-    if (props.questionId >= grading.answers.length) {
-      questionId = grading.answers.length - 1;
-    }
-
-    const question: AnsweredQuestion = grading.answers[questionId].question;
-    let answer: string = '';
-
-    if (question.type === QuestionTypes.programming) {
-      if (question.answer) {
-        if (question.answer.trim() === question.solutionTemplate.trim()) {
-          answer = unansweredPrependValue + question.answer;
-          showSimpleErrorDialog({
-            contents: 'Question has not been answered.',
-          });
-        } else {
-          answer = question.answer as string;
-        }
-      } else {
-        answer = question.solutionTemplate || '';
-      }
-    }
-
-    // TODO(#4763): Hardcoded to make use of the first editor tab. Refactoring is needed for this workspace to enable Folder mode.
-    handleEditorValueChange(0, answer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // The workspace of the last submission outlives this page, with what was edited to debug it
+  const isOpened = useRef(false);
 
   /**
    * Checks if there is a need to reset the workspace, then executes
@@ -176,9 +142,14 @@ function GradingWorkspace(props: Props) {
     const submissionId = props.submissionId;
     const questionId = props.questionId;
 
-    if (storedSubmissionId === submissionId && storedQuestionId === questionId) {
+    if (
+      isOpened.current &&
+      storedSubmissionId === submissionId &&
+      storedQuestionId === questionId
+    ) {
       return;
     }
+    isOpened.current = true;
     const question = grading!.answers[questionId].question as Question;
 
     let autogradingResults: AutogradingResult[] = [];
