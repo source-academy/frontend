@@ -1,10 +1,15 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { createStore } from 'src/commons/application/store';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import {
+  resetBackend,
+  sent,
+  sentRequests,
+  settle,
+} from 'src/commons/sagas/__fixtures__/fakeBackend';
+import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import AchievementActions from '../AchievementActions';
+import { answerAchievements, answerGoals, OWN_GOALS } from '../__fixtures__/achievementBackend';
 import { type AchievementItem, type GoalDefinition, GoalType } from '../AchievementTypes';
 import AchievementControl from './AchievementControl';
 import { achievementTemplate } from './achievementEditor/AchievementTemplate';
@@ -15,40 +20,34 @@ vi.mock('src/commons/navigation/NavigationPrompt', async () => ({
 }));
 vi.mock('./AchievementPreview', () => import('./__fixtures__/AchievementPreviewFixture'));
 vi.mock('src/commons/utils/DialogHelper', () => ({ showSimpleConfirmDialog: vi.fn() }));
-vi.mock('src/commons/utils/notifications/NotificationsHelper', () => ({
-  showSuccessMessage: vi.fn(),
-  showWarningMessage: vi.fn(),
-}));
+vi.mock('src/commons/utils/Constants', async importOriginal => {
+  const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
+  return withBackend(await importOriginal());
+});
 
 const achievement: AchievementItem = { ...achievementTemplate, uuid: 'a', title: 'First steps' };
 const goal: GoalDefinition = { ...goalDefinitionTemplate, uuid: 'g', text: 'Run a program' };
 
-function setup() {
-  const store = createStore();
-  const dispatch = vi.spyOn(store, 'dispatch');
-  render(
-    <Provider store={store}>
-      <AchievementControl />
-    </Provider>,
-  );
-  act(() => {
-    store.dispatch(AchievementActions.saveAchievements([achievement]));
-    store.dispatch(
-      AchievementActions.saveGoals([{ ...goal, count: 0, targetCount: 1, completed: false }]),
-    );
-  });
-  const published = <T,>(type: string) => {
-    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
-    const action = dispatch.mock.calls.map(call => call[0] as any).findLast(a => a.type === type);
-    return action.payload as T;
-  };
-  return {
-    dispatch,
-    publishedAchievements: () =>
-      published<AchievementItem[]>(AchievementActions.bulkUpdateAchievements.type),
-    publishedGoals: () => published<GoalDefinition[]>(AchievementActions.bulkUpdateGoals.type),
-  };
+async function setup() {
+  resetBackend();
+  answerAchievements([achievement]);
+  answerGoals(OWN_GOALS, [{ ...goal, count: 0, targetCount: 1, completed: false }]);
+  renderWithBackend(<AchievementControl />);
+  await screen.findByText('First steps');
+  await screen.findByText('Run a program');
+  await settle();
 }
+
+async function publish(part: 'achievements' | 'goals') {
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  const published = () =>
+    sentRequests().find(({ request }) => request === `PUT courses/1/admin/${part}`);
+  await vi.waitFor(() => expect(published()).toBeDefined());
+  await settle();
+  return published()!.body[part];
+}
+const publishedAchievements = (): Promise<AchievementItem[]> => publish('achievements');
+const publishedGoals = (): Promise<GoalDefinition[]> => publish('goals');
 
 /** The card that shows the given title or goal text. */
 const card = (text: string) => screen.getByText(text).closest('li')!;
@@ -70,20 +69,20 @@ beforeEach(() => {
 });
 
 describe('editing an achievement', () => {
-  test('publishes a saved title and XP', () => {
-    const { publishedAchievements } = setup();
+  test('publishes a saved title and XP', async () => {
+    await setup();
     const first = card('First steps');
     fireEvent.change(within(first).getByPlaceholderText('XP'), { target: { value: '50' } });
     type(editableText(first, 'First steps'), 'Giant leaps');
     fireEvent.click(iconButton(first, 'floppy-disk'));
 
-    expect(publishedAchievements()).toEqual([
+    expect(await publishedAchievements()).toEqual([
       expect.objectContaining({ uuid: 'a', title: 'Giant leaps', xp: 50 }),
     ]);
   });
 
-  test('keeps the old values when the changes are discarded', () => {
-    setup();
+  test('keeps the old values when the changes are discarded', async () => {
+    await setup();
     const first = card('First steps');
     type(editableText(first, 'First steps'), 'Giant leaps');
     fireEvent.click(iconButton(first, 'cross'));
@@ -92,8 +91,8 @@ describe('editing an achievement', () => {
     expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
   });
 
-  test('publishes the texts of its view', () => {
-    const { publishedAchievements } = setup();
+  test('publishes the texts of its view', async () => {
+    await setup();
     fireEvent.click(iconButton(card('First steps'), 'widget-header'));
     const dialog = screen.getByRole('dialog');
     type(editableText(dialog, 'Enter description here'), 'Walk');
@@ -101,15 +100,15 @@ describe('editing an achievement', () => {
     type(editableText(dialog, achievement.view.coverImage), 'cover.png');
     fireEvent.click(iconButton(card('First steps'), 'floppy-disk'));
 
-    expect(publishedAchievements()[0].view).toEqual({
+    expect((await publishedAchievements())[0].view).toEqual({
       coverImage: 'cover.png',
       description: 'Walk',
       completionText: 'Walked',
     });
   });
 
-  test('publishes its settings', () => {
-    const { publishedAchievements } = setup();
+  test('publishes its settings', async () => {
+    await setup();
     fireEvent.click(iconButton(card('First steps'), 'wrench'));
     const dialog = screen.getByRole('dialog');
     type(editableText(dialog, achievement.cardBackground), 'card.png');
@@ -120,15 +119,15 @@ describe('editing an achievement', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Run a program' }));
     fireEvent.click(iconButton(card('First steps'), 'floppy-disk'));
 
-    expect(publishedAchievements()[0]).toMatchObject({
+    expect((await publishedAchievements())[0]).toMatchObject({
       cardBackground: 'card.png',
       isVariableXp: true,
       goalUuids: ['g'],
     });
   });
 
-  test('adds one new achievement at a time', () => {
-    const { publishedAchievements } = setup();
+  test('adds one new achievement at a time', async () => {
+    await setup();
     const create = screen.getByRole('button', { name: 'Create Achievement' });
     fireEvent.click(create);
     expect(create).toBeDisabled();
@@ -138,7 +137,7 @@ describe('editing an achievement', () => {
     fireEvent.click(iconButton(added, 'floppy-disk'));
 
     expect(create).toBeEnabled();
-    expect(publishedAchievements().map(item => item.title)).toContain('Second');
+    expect((await publishedAchievements()).map(item => item.title)).toContain('Second');
   });
 
   test.each([
@@ -146,7 +145,7 @@ describe('editing an achievement', () => {
     [false, 0],
   ])('when deletion is confirmed: %s, removes %i', async (confirmed, removals) => {
     vi.mocked(showSimpleConfirmDialog).mockResolvedValue(confirmed);
-    const { dispatch } = setup();
+    await setup();
     await act(async () => {
       fireEvent.click(iconButton(card('First steps'), 'trash'));
     });
@@ -154,11 +153,10 @@ describe('editing an achievement', () => {
     if (publish) {
       fireEvent.click(publish);
     }
+    await settle();
 
     expect(
-      dispatch.mock.calls.filter(
-        ([a]: any) => a.type === AchievementActions.removeAchievement.type,
-      ),
+      sent().filter(request => request === 'DELETE courses/1/admin/achievements/a'),
     ).toHaveLength(removals);
   });
 });
@@ -172,30 +170,30 @@ describe('editing a goal', () => {
   const number = (placeholder: string, value: string) =>
     fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
 
-  test('publishes the target of a manual goal', () => {
-    const { publishedGoals } = setup();
+  test('publishes the target of a manual goal', async () => {
+    await setup();
     number('Enter target count here', '3');
     save();
 
-    expect(publishedGoals()[0].meta).toEqual({ type: GoalType.MANUAL, targetCount: 3 });
+    expect((await publishedGoals())[0].meta).toEqual({ type: GoalType.MANUAL, targetCount: 3 });
   });
 
-  test('publishes the fields of an assessment goal', () => {
-    const { publishedGoals } = setup();
+  test('publishes the fields of an assessment goal', async () => {
+    await setup();
     changeType(GoalType.MANUAL, GoalType.ASSESSMENT);
     number('Enter assessment number here', '12');
     number('Enter required completion percentage here', '50');
     save();
 
-    expect(publishedGoals()[0].meta).toEqual({
+    expect((await publishedGoals())[0].meta).toEqual({
       type: GoalType.ASSESSMENT,
       assessmentNumber: 12,
       requiredCompletionFrac: 0.5,
     });
   });
 
-  test('joins, edits and deletes the conditions of a binary goal', () => {
-    const { publishedGoals } = setup();
+  test('joins, edits and deletes the conditions of a binary goal', async () => {
+    await setup();
     changeType(GoalType.MANUAL, GoalType.BINARY);
     const goalCard = card('Run a program');
     fireEvent.click(within(goalCard).getByRole('button', { name: 'Add Condition' }));
@@ -204,14 +202,14 @@ describe('editing a goal', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'OR' }));
     number('Enter target count here', '2');
     save();
-    expect(publishedGoals()[0].meta).toMatchObject({
+    expect((await publishedGoals())[0].meta).toMatchObject({
       targetCount: 2,
       condition: { type: 'OR', operands: [true, { event: '', restriction: '' }] },
     });
   });
 
-  test('keeps the other condition when one is deleted', () => {
-    const { publishedGoals } = setup();
+  test('keeps the other condition when one is deleted', async () => {
+    await setup();
     changeType(GoalType.MANUAL, GoalType.BINARY);
     const goalCard = card('Run a program');
     fireEvent.click(within(goalCard).getByRole('button', { name: 'Add Condition' }));
@@ -219,11 +217,13 @@ describe('editing a goal', () => {
     fireEvent.click(goalCard.querySelectorAll('[data-icon="trash"]')[0].closest('button')!);
     save();
 
-    expect(publishedGoals()[0].meta).toMatchObject({ condition: { event: '', restriction: '' } });
+    expect((await publishedGoals())[0].meta).toMatchObject({
+      condition: { event: '', restriction: '' },
+    });
   });
 
-  test('publishes the text and the events of an event goal', () => {
-    const { publishedGoals } = setup();
+  test('publishes the text and the events of an event goal', async () => {
+    await setup();
     changeType(GoalType.MANUAL, GoalType.EVENT);
     fireEvent.click(screen.getByRole('button', { name: 'Run Code' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Error' }));
@@ -231,19 +231,19 @@ describe('editing a goal', () => {
     type(editableText(card('Run a program'), 'Run a program'), 'Break a program');
     fireEvent.click(iconButton(card('Break a program'), 'floppy-disk'));
 
-    expect(publishedGoals()[0]).toMatchObject({
+    expect((await publishedGoals())[0]).toMatchObject({
       text: 'Break a program',
       meta: { eventNames: ['Error'], targetCount: 4 },
     });
   });
 
-  test('adds a goal from the template', () => {
-    const { publishedGoals } = setup();
+  test('adds a goal from the template', async () => {
+    await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Create Goal' }));
     const added = card(goalDefinitionTemplate.text);
     type(editableText(added, goalDefinitionTemplate.text), 'New goal');
     fireEvent.click(iconButton(added, 'floppy-disk'));
 
-    expect(publishedGoals().map(item => item.text)).toContain('New goal');
+    expect((await publishedGoals()).map(item => item.text)).toContain('New goal');
   });
 });
