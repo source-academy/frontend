@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import type { ActionMeta, MultiValue } from 'react-select';
 import Select from 'react-select';
 import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
+import { useAssessmentOverviewsQuery } from 'src/commons/assessment/useAssessmentOverviewsQuery';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import {
@@ -26,7 +27,8 @@ export type OptionType = {
 
 function TeamFormationForm() {
   const { teamId } = useParams();
-  const { courseId, assessmentOverviews } = useSession();
+  const { courseId } = useSession();
+  const { data: assessmentOverviews } = useAssessmentOverviewsQuery();
   const { data: students } = useStudentsQuery();
   const { data: teamFormationOverviews } = useTeamsQuery();
   const createTeams = useCreateTeams();
@@ -37,7 +39,10 @@ function TeamFormationForm() {
   const [teams, setTeams] = useState<OptionType[][]>([[]]);
   const navigate = useNavigate();
 
-  const isLoaded = students !== undefined && (!teamId || teamFormationOverviews !== undefined);
+  const isLoaded =
+    students !== undefined &&
+    assessmentOverviews !== undefined &&
+    (!teamId || teamFormationOverviews !== undefined);
   const maxNoOfStudents = selectedAssessment?.maxTeamSize ?? 0;
 
   const inputs = [assessmentOverviews, students, teamFormationOverviews, teamId] as const;

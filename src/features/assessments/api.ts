@@ -2,20 +2,12 @@ import { apiClient, coursePath } from 'src/commons/api/apiClient';
 import { reportApiError } from 'src/commons/api/showApiError';
 import {
   type Assessment,
-  type AssessmentOverview,
   type ContestEntry,
   type IContestVotingQuestion,
   type IProgrammingQuestion,
   QuestionTypes,
 } from 'src/commons/assessment/AssessmentTypes';
 import { castLibrary } from 'src/commons/utils/CastBackend';
-
-export const getAssessmentOverviews = async () => {
-  const overviews = await apiClient.get<any[]>(coursePath('assessments'));
-  return overviews.map(
-    ({ gradedCount, questionCount, ...overview }) => overview as AssessmentOverview,
-  );
-};
 
 /**
  * `courseRegId` is for the assessment of another user, as an admin. `password` unlocks one that is
@@ -114,5 +106,5 @@ export const checkAnswerLastModified = async (questionId: number, lastModifiedAt
     )
     .then(response => response.lastModified);
 
-export const submitAssessment = async (assessmentId: number) =>
-  apiClient.postForStatus(coursePath(`assessments/${assessmentId}/submit`));
+export const submitAssessment = async (assessmentId: number, courseId?: number) =>
+  apiClient.postForStatus(coursePath(`assessments/${assessmentId}/submit`, courseId));

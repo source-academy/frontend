@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { showApiError } from 'src/commons/api/showApiError';
 import type { Assessment, IProgrammingQuestion } from 'src/commons/assessment/AssessmentTypes';
-import { getAssessmentOrGoBack, getAssessmentOverviews } from 'src/features/assessments/api';
+import { getAssessmentOverviews } from 'src/commons/assessment/api';
+import { getAssessmentOrGoBack } from 'src/features/assessments/api';
 
 import ImageAssets from '../../assets/ImageAssets';
 import GameModeSequence from '../../mode/sequence/GameModeSequence';

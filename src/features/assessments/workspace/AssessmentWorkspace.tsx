@@ -26,6 +26,7 @@ import type {
   Testcase,
 } from 'src/commons/assessment/AssessmentTypes';
 import { QuestionTypes } from 'src/commons/assessment/AssessmentTypes';
+import { useAssessmentOverviewsQuery } from 'src/commons/assessment/useAssessmentOverviewsQuery';
 import type { ControlBarProps } from 'src/commons/controlBar/ControlBar';
 import ControlBarChapterSelect from 'src/commons/controlBar/ControlBarChapterSelect';
 import ControlBarResetButton from 'src/commons/controlBar/ControlBarResetButton';
@@ -68,6 +69,7 @@ import Workspace, { type WorkspaceProps } from 'src/commons/workspace/Workspace'
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import { type WorkspaceLocation, type WorkspaceState } from 'src/commons/workspace/WorkspaceTypes';
 import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
+import { useSubmitAssessment } from 'src/features/assessments/hooks/useSubmitAssessment';
 import { useReplProps } from 'src/features/execution/useReplProps';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import { mobileOnlyTabIds } from 'src/features/playground/PlaygroundTabs';
@@ -107,7 +109,8 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   const isVscode = useAppSelector(state => state.vscode.isVscode);
 
   const assessment = useAppSelector(state => state.session.assessments[props.assessmentId]);
-  const assessmentOverviews = useAppSelector(state => state.session.assessmentOverviews);
+  const { data: assessmentOverviews } = useAssessmentOverviewsQuery();
+  const submitAssessment = useSubmitAssessment();
   const assessmentOverview = assessmentOverviews?.find(assessmentOverview => {
     return assessmentOverview.id === assessment?.id;
   });
@@ -665,7 +668,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     const question = questions[questionId];
 
     const onClickSubmit = () => {
-      dispatch(SessionActions.submitAssessment(assessment.id));
+      submitAssessment(assessment.id);
       setIsSubmitted(true);
     };
 

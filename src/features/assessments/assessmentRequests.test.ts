@@ -5,7 +5,6 @@ import {
   resetBackend,
   sent,
   store,
-  successes,
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { actions } from 'src/commons/utils/ActionsHelper';
@@ -110,13 +109,6 @@ describe('the language of a fetched assessment', () => {
   });
 });
 
-test('overviews are stored without the counts of questions', async () => {
-  answer('GET courses/1/assessments', { json: [{ id: 2, gradedCount: 1, questionCount: 3 }] });
-  await dispatch(actions.fetchAssessmentOverviews());
-
-  expect(store.getState().session.assessmentOverviews).toStrictEqual([{ id: 2 }]);
-});
-
 test.each([
   ['an assessment', actions.fetchAssessment(9), ASSESSMENT],
   [
@@ -151,13 +143,4 @@ test('a copy that cannot be checked is reported as unknown', async () => {
   await dispatch(actions.checkAnswerLastModifiedAt(4, 'then', save));
 
   expect(save).toHaveBeenCalledWith(null);
-});
-
-test('an unsent assessment is not said to be submitted', async () => {
-  answer('POST courses/1/assessments/2/submit', { status: 400 });
-  store.dispatch(actions.updateAssessmentOverviews([{ id: 2, status: 'attempting' } as any]));
-  await dispatch(actions.submitAssessment(2));
-
-  expect(successes()).toEqual([]);
-  expect(store.getState().session.assessmentOverviews).toMatchObject([{ status: 'attempting' }]);
 });

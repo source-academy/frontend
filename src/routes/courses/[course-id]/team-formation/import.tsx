@@ -4,6 +4,7 @@ import { FileUploader } from 'react-drag-drop-files';
 import { useNavigate } from 'react-router';
 import Select from 'react-select';
 import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
+import { useAssessmentOverviewsQuery } from 'src/commons/assessment/useAssessmentOverviewsQuery';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { FormContainer, FormField, FormFieldRow } from 'src/commons/ui/form';
@@ -15,7 +16,8 @@ function TeamFormationImport() {
   const uploadTeams = useUploadTeams();
   const fileTypes = ['XLSX', 'XLS'];
   const [file, setFile] = useState<File | null>(null);
-  const { courseId, assessmentOverviews } = useSession();
+  const { courseId } = useSession();
+  const { data: assessmentOverviews } = useAssessmentOverviewsQuery();
   const { data: students } = useStudentsQuery();
   const [selectedAssessment, setSelectedAssessment] = useState<AssessmentOverview | undefined>(
     undefined,

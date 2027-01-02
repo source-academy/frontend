@@ -1,10 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import SessionActions from 'src/commons/application/actions/SessionActions';
 import { defaultWorkspaceManager } from 'src/commons/application/ApplicationTypes';
 import { mockAssessments } from 'src/commons/mocks/AssessmentMocks';
 import { SideContentType } from 'src/commons/sideContent/SideContentTypes';
 import { renderAt } from 'src/commons/utils/__fixtures__/renderAt';
-import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
+import {
+  showSuccessMessage,
+  showWarningMessage,
+} from 'src/commons/utils/notifications/NotificationsHelper';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import AssessmentWorkspace from './AssessmentWorkspace';
@@ -15,6 +17,7 @@ vi.mock('src/commons/workspace/Workspace', () => ({
 
 vi.mock('src/commons/utils/notifications/NotificationsHelper', async importOriginal => ({
   ...(await importOriginal<object>()),
+  showSuccessMessage: vi.fn(),
   showWarningMessage: vi.fn(),
 }));
 
@@ -85,11 +88,9 @@ test('"Return to Academy" on the last question leads back to the list', async ()
 });
 
 test('a minigame is submitted from its last question', async () => {
-  const { store } = open(assessment.questions.length - 1, {
-    of: { ...assessment, isMinigame: true },
-  });
+  open(assessment.questions.length - 1, { of: { ...assessment, isMinigame: true } });
   await click('Submit');
-  expect(store.getActions()).toContainEqual(SessionActions.submitAssessment(3));
+  await vi.waitFor(() => expect(showSuccessMessage).toHaveBeenCalledWith('Submitted!', 2000));
 });
 
 describe('a blocking question', () => {

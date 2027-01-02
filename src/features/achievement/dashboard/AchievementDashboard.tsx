@@ -1,8 +1,7 @@
 import { IconNames } from '@blueprintjs/icons';
-import { useEffect, useMemo, useState } from 'react';
-import SessionActions from 'src/commons/application/actions/SessionActions';
+import { useMemo, useState } from 'react';
+import { useAssessmentOverviewsQuery } from 'src/commons/assessment/useAssessmentOverviewsQuery';
 import { useCourseUsersQuery } from 'src/commons/courseUsers/useCourseUsersQuery';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
@@ -31,16 +30,15 @@ function AchievementDashboard() {
   const [selectedUser] = userIdState;
   const { isMobileBreakpoint } = useResponsive();
 
-  const {
-    group,
-    name,
-    assessmentOverviews,
-    assessmentConfigurations: assessmentConfigs,
-  } = useSession();
+  const { group, name, assessmentConfigurations: assessmentConfigs } = useSession();
 
   const { canManageAchievements } = usePermissions();
 
   const courseRegId = selectedUser?.courseRegId;
+  const { data: assessmentOverviews } = useAssessmentOverviewsQuery({
+    enabled: !selectedUser,
+    staleTime: 0,
+  });
   const { data: studentAssessments } = useStudentAssessmentsQuery(courseRegId);
   const { data: users = [] } = useCourseUsersQuery();
   const { data: achievements } = useAchievementsQuery();
@@ -54,13 +52,6 @@ function AchievementDashboard() {
     }
     return value;
   }, [achievements, goals, userAssessmentOverviews, assessmentConfigs]);
-
-  const dispatch = useAppDispatch();
-  useEffect(() => {
-    if (!selectedUser) {
-      dispatch(SessionActions.fetchAssessmentOverviews());
-    }
-  }, [dispatch, selectedUser]);
 
   const filterState = useState<FilterStatus>(FilterStatus.ALL);
   const [filterStatus] = filterState;

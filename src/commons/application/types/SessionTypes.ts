@@ -3,11 +3,7 @@ import { Octokit } from '@octokit/rest';
 import type { LanguageConfig } from '../../../features/directory/languageMenu';
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import type { Device, DeviceSession } from '../../../features/remoteExecution/RemoteExecutionTypes';
-import type {
-  Assessment,
-  AssessmentConfiguration,
-  AssessmentOverview,
-} from '../../assessment/AssessmentTypes';
+import type { Assessment, AssessmentConfiguration } from '../../assessment/AssessmentTypes';
 import type { GameState, Role, Story } from '../ApplicationTypes';
 
 export type SessionState = {
@@ -58,7 +54,6 @@ export type SessionState = {
   readonly agreedToResearch?: boolean | null;
   readonly sessionId: number;
 
-  readonly assessmentOverviews?: AssessmentOverview[];
   readonly assessments: { [id: number]: Assessment };
   readonly gradings: { [id: number]: GradingQuery };
   readonly googleUser?: string;

@@ -4,28 +4,16 @@ import { showApiError } from 'src/commons/api/showApiError';
 import { toResponse } from 'src/commons/api/toResponse';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import type { OverallState } from 'src/commons/application/ApplicationTypes';
-import {
-  type Assessment,
-  type AssessmentOverview,
-  AssessmentStatuses,
-  type Question,
-} from 'src/commons/assessment/AssessmentTypes';
+import { type Assessment, type Question } from 'src/commons/assessment/AssessmentTypes';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
 import { handleResponseError } from 'src/commons/sagas/handleResponseError';
 import { actions } from 'src/commons/utils/ActionsHelper';
-import { showSuccessMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import type { WorkspaceLocation } from 'src/commons/workspace/WorkspaceTypes';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
 
-import {
-  checkAnswerLastModified,
-  getAssessmentOrGoBack,
-  getAssessmentOverviews,
-  submitAnswer,
-  submitAssessment,
-} from './api';
+import { checkAnswerLastModified, getAssessmentOrGoBack, submitAnswer } from './api';
 
 /** Which assessment's language was asked for last: an older one that waits for the directory must not apply. */
 let assessmentLanguageRequest = 0;
@@ -77,14 +65,6 @@ function* selectAssessmentLanguageSaga(
 }
 
 const AssessmentsSaga = combineSagaHandlers({
-  [SessionActions.fetchAssessmentOverviews.type]: function* () {
-    const assessmentOverviews: AssessmentOverview[] | null = yield call(() =>
-      getAssessmentOverviews().catch(showApiError),
-    );
-    if (assessmentOverviews) {
-      yield put(actions.updateAssessmentOverviews(assessmentOverviews));
-    }
-  },
   [SessionActions.fetchAssessment.type]: function* (action) {
     const { assessmentId, assessmentPassword } = action.payload;
 
@@ -148,29 +128,6 @@ const AssessmentsSaga = combineSagaHandlers({
       checkAnswerLastModified(questionId, lastModifiedAt).catch(showApiError),
     );
     saveAnswer(resp);
-  },
-  [SessionActions.submitAssessment.type]: function* (action) {
-    const assessmentId = action.payload;
-
-    const resp: Response | null = yield call(() => toResponse(submitAssessment(assessmentId)));
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield call(showSuccessMessage, 'Submitted!', 2000);
-
-    // Now, update the status of the assessment overview in the store
-    const overviews: AssessmentOverview[] = yield select(
-      (state: OverallState) => state.session.assessmentOverviews,
-    );
-    const newOverviews = overviews.map(overview => {
-      if (overview.id === assessmentId) {
-        return { ...overview, status: AssessmentStatuses.submitted };
-      }
-      return overview;
-    });
-
-    return yield put(actions.updateAssessmentOverviews(newOverviews));
   },
 });
 

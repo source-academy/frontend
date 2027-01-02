@@ -1,6 +1,6 @@
 import { showApiError } from 'src/commons/api/showApiError';
 import type { AchievementGoal } from 'src/features/achievement/AchievementTypes';
-import { getAssessmentOverviews } from 'src/features/assessments/api';
+import { getAssessmentOverviews } from 'src/commons/assessment/api';
 
 import type { ItemId } from '../commons/CommonTypes';
 import { promptWithChoices } from '../effects/Prompt';

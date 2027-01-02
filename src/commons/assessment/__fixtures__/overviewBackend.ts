@@ -1,6 +1,9 @@
-import { answer, store } from '../../sagas/__fixtures__/fakeBackend';
-import { actions } from '../../utils/ActionsHelper';
+import { queryClient } from 'src/queryClient';
+
+import { answer } from '../../sagas/__fixtures__/fakeBackend';
 import { type AssessmentOverview, AssessmentStatuses } from '../AssessmentTypes';
+import { assessmentQueries } from '../queries';
+import { assessmentOverviewSchema } from '../schemas';
 
 export const OVERVIEWS = 'GET courses/1/assessments';
 
@@ -45,5 +48,8 @@ export const answerOverviews = (...lists: Overview[][]) =>
 /** The overviews that are there already when a screen opens. */
 export function haveOverviews(...overviews: Overview[]) {
   answerOverviews(overviews);
-  store.dispatch(actions.updateAssessmentOverviews(overviews.map(overviewJson) as any));
+  queryClient.setQueryData(
+    assessmentQueries.overviews(1).queryKey,
+    overviews.map(overview => assessmentOverviewSchema.parse(overviewJson(overview))),
+  );
 }
