@@ -231,7 +231,6 @@ export const defaultSession: SessionState = {
     playStory: false,
   },
   assessments: {},
-  assessmentOverviews: undefined,
   agreedToResearch: undefined,
   sessionId: Date.now(),
   githubOctokitObject: { octokit: undefined },

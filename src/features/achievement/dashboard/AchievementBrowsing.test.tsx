@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { Role } from 'src/commons/application/ApplicationTypes';
-import { answerOverviews } from 'src/commons/assessment/__fixtures__/overviewBackend';
+import { answerOverviews, overviewJson } from 'src/commons/assessment/__fixtures__/overviewBackend';
 import {
   type AssessmentOverview,
   AssessmentStatuses,
@@ -174,6 +174,20 @@ describe('the achievement dashboard', () => {
     await vi.waitFor(() =>
       expect(sent().filter(request => request === STUDENT_GOALS)).toHaveLength(2),
     );
+  });
+
+  test('shows the assessments of a student, also without a submission or questions', async () => {
+    const assessment = { ...overviewJson(overview), id: 8, shortSummary: 'Eighth' };
+    answer(STUDENT_ASSESSMENTS, {
+      json: [{ ...assessment, title: 'Mission Eight', isGradingPublished: null, maxXp: null }],
+    });
+    await setup(Role.Staff);
+    pick('No User Selected', 'Grace');
+    await vi.waitFor(() => expect(sent()).toContain(STUDENT_ASSESSMENTS));
+    await settle();
+
+    await vi.waitFor(() => expect(shown('MISSION EIGHT')).toBe(true));
+    expect(warnings()).toEqual([]);
   });
 
   test('tells that the progress of a student could not be set', async () => {

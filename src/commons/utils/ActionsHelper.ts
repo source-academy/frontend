@@ -3,7 +3,6 @@ import AchievementActions from '../../features/achievement/AchievementActions';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import PluginDirectoryActions from '../../features/directory/PluginDirectoryActions';
 import GitHubActions from '../../features/github/GitHubActions';
-import GroundControlActions from '../../features/groundControl/GroundControlActions';
 import LeaderboardActions from '../../features/leaderboard/LeaderboardActions';
 import PersistenceActions from '../../features/persistence/PersistenceActions';
 import PlaygroundActions from '../../features/playground/PlaygroundActions';
@@ -30,7 +29,6 @@ export const actions = {
   ...SessionActions,
   ...WorkspaceActions,
   ...GitHubActions,
-  ...GroundControlActions,
   ...AcademyActions,
   ...PersistenceActions,
   ...RemoteExecutionActions,

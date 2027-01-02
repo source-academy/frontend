@@ -36,19 +36,19 @@ export const getScoreLeaderboard = async (assessmentId: number, count: number | 
 export const getPopularVoteLeaderboard = async (assessmentId: number, count: number | undefined) =>
   getLeaderboard(assessmentId, 'popular', count);
 
-export const updateAssessment = async (
-  assessmentId: number,
-  changes: {
-    openAt?: string;
-    closeAt?: string;
-    isPublished?: boolean;
-    maxTeamSize?: number;
-    hasTokenCounter?: boolean;
-    hasVotingFeatures?: boolean;
-    isAutosaveEnabled?: boolean;
-    assignEntriesForVoting?: boolean;
-  },
-) => apiClient.postForStatus(coursePath(`admin/assessments/${assessmentId}`), changes);
+export type AssessmentChanges = {
+  openAt?: string;
+  closeAt?: string;
+  isPublished?: boolean;
+  maxTeamSize?: number;
+  hasTokenCounter?: boolean;
+  hasVotingFeatures?: boolean;
+  isAutosaveEnabled?: boolean;
+  assignEntriesForVoting?: boolean;
+};
+
+export const updateAssessment = async (assessmentId: number, changes: AssessmentChanges) =>
+  apiClient.postForStatus(coursePath(`admin/assessments/${assessmentId}`), changes);
 
 export const deleteAssessment = async (assessmentId: number) =>
   apiClient.delete(coursePath(`admin/assessments/${assessmentId}`));

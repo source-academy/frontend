@@ -28,11 +28,6 @@ const config = { type: 'Quests', assessmentConfigId: 3 } as any;
 /** Changes that tell the user when they succeed */
 const announced: ChangeCase[] = [
   {
-    name: 'submitting an assessment',
-    action: actions.submitAssessment(2),
-    request: 'POST courses/1/assessments/2/submit',
-  },
-  {
     name: 'changing the course configuration',
     action: actions.updateCourseConfig({ courseName: 'New' }),
     request: 'PUT courses/1/admin/config',
@@ -73,16 +68,7 @@ const silent: ChangeCase[] = [
   },
 ];
 
-beforeEach(() => {
-  store.dispatch(actions.updateAssessmentOverviews([{ id: 2 } as any]));
-});
-
 testChanges(announced, silent);
-
-test('a submitted assessment is marked so', async () => {
-  await dispatch(actions.submitAssessment(2));
-  expect(state().session.assessmentOverviews).toMatchObject([{ id: 2, status: 'submitted' }]);
-});
 
 describe('an answer', () => {
   const answerRequest = 'POST courses/1/assessments/question/4/answer';

@@ -1,12 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
-import {
-  type Assessment,
-  type AssessmentConfiguration,
-  type AssessmentOverview,
-  AssessmentStatuses,
-} from '../../assessment/AssessmentTypes';
+import { type Assessment, type AssessmentConfiguration } from '../../assessment/AssessmentTypes';
 import { type GameState, Role, type Story } from '../ApplicationTypes';
 import SessionActions from './SessionActions';
 
@@ -41,14 +36,6 @@ test('fetchAssessment generates correct action object', () => {
   expect(action).toEqual({
     type: SessionActions.fetchAssessment.type,
     payload: { assessmentId: id },
-  });
-});
-
-test('fetchAssessmentOverviews generates correct action object', () => {
-  const action = SessionActions.fetchAssessmentOverviews();
-  expect(action).toEqual({
-    type: SessionActions.fetchAssessmentOverviews.type,
-    payload: {},
   });
 });
 
@@ -236,15 +223,6 @@ test('submitAnswer generates correct action object', () => {
   });
 });
 
-test('submitAssessment generates correct action object', () => {
-  const id = 7;
-  const action = SessionActions.submitAssessment(id);
-  expect(action).toEqual({
-    type: SessionActions.submitAssessment.type,
-    payload: id,
-  });
-});
-
 test('submitGrading generates correct action object with default values', () => {
   const submissionId = 8;
   const questionId = 2;
@@ -323,36 +301,6 @@ test('reautogradeAnswer generates correct action object', () => {
   expect(action).toEqual({
     type: SessionActions.reautogradeAnswer.type,
     payload: { submissionId, questionId },
-  });
-});
-
-test('updateAssessmentOverviews generates correct action object', () => {
-  const overviews: AssessmentOverview[] = [
-    {
-      type: 'Missions',
-      isManuallyGraded: true,
-      isPublished: false,
-      closeAt: 'test_string',
-      coverImage: 'test_string',
-      id: 0,
-      maxXp: 0,
-      earlySubmissionXp: 0,
-      openAt: 'test_string',
-      title: 'test_string',
-      shortSummary: 'test_string',
-      status: AssessmentStatuses.not_attempted,
-      story: null,
-      xp: 0,
-      isGradingPublished: false,
-      maxTeamSize: 1,
-      hasVotingFeatures: false,
-      hoursBeforeEarlyXpDecay: 0,
-    },
-  ];
-  const action = SessionActions.updateAssessmentOverviews(overviews);
-  expect(action).toEqual({
-    type: SessionActions.updateAssessmentOverviews.type,
-    payload: overviews,
   });
 });
 

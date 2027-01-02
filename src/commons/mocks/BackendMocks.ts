@@ -7,20 +7,12 @@ import type { GradingQuery, GradingQuestion } from '../../features/grading/Gradi
 import SessionActions from '../application/actions/SessionActions';
 import { type OverallState, Role } from '../application/ApplicationTypes';
 import type { Tokens } from '../application/types/SessionTypes';
-import {
-  type AssessmentOverview,
-  AssessmentStatuses,
-  type Question,
-} from '../assessment/AssessmentTypes';
+import type { Question } from '../assessment/AssessmentTypes';
 import { routerNavigate } from '../sagas/routerNavigate';
 import { actions } from '../utils/ActionsHelper';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import WorkspaceActions from '../workspace/WorkspaceActions';
-import {
-  mockAssessmentConfigurations,
-  mockAssessmentOverviews,
-  mockAssessments,
-} from './AssessmentMocks';
+import { mockAssessmentConfigurations, mockAssessments } from './AssessmentMocks';
 import { mockFetchGrading, mockGradingQuery } from './GradingMocks';
 import { mockCourseConfigurations, mockCourseRegistrations, mockUser } from './UserMocks';
 
@@ -71,10 +63,6 @@ export function* mockBackendSaga(): SagaIterator {
     },
   );
 
-  yield takeEvery(SessionActions.fetchAssessmentOverviews.type, function* () {
-    yield put(actions.updateAssessmentOverviews(cloneDeep(mockAssessmentOverviews)));
-  });
-
   yield takeEvery(
     SessionActions.fetchAssessment.type,
     function* (action: ReturnType<typeof actions.fetchAssessment>) {
@@ -111,27 +99,6 @@ export function* mockBackendSaga(): SagaIterator {
       yield put(actions.updateAssessment(newAssessment));
       yield put(actions.updateSaveStatus('assessment', 'saved'));
       return yield put(actions.updateHasUnsavedChanges('assessment', false));
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.submitAssessment.type,
-    function* (action: ReturnType<typeof actions.submitAssessment>): any {
-      const assessmentId = action.payload;
-
-      // Update the status of the assessment overview in the store
-      const overviews: AssessmentOverview[] = yield select(
-        (state: OverallState) => state.session.assessmentOverviews,
-      );
-      const newOverviews = overviews.map(overview => {
-        if (overview.id === assessmentId) {
-          return { ...overview, status: AssessmentStatuses.submitted };
-        }
-        return overview;
-      });
-
-      yield call(showSuccessMessage, 'Submitted!', 2000);
-      return yield put(actions.updateAssessmentOverviews(newOverviews));
     },
   );
 

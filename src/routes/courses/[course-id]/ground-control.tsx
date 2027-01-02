@@ -12,6 +12,7 @@ import { type ColDef, type GridApi, type GridReadyEvent } from 'ag-grid-communit
 import { AgGridReact } from 'ag-grid-react';
 import classNames from 'classnames';
 import { useMemo, useRef, useState } from 'react';
+import { useAssessmentOverviewsQuery } from 'src/commons/assessment/useAssessmentOverviewsQuery';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
@@ -23,12 +24,18 @@ import EditCell from 'src/features/groundControl/GroundControlEditCell';
 import EditTeamSizeCell from 'src/features/groundControl/GroundControlEditTeamSizeCell';
 import PublishCell from 'src/features/groundControl/GroundControlPublishCell';
 import ReleaseGradingCell from 'src/features/groundControl/GroundControlReleaseGradingCell';
+import {
+  useDeleteAssessment,
+  usePublishGradingAll,
+  useUnpublishGradingAll,
+  useUpdateAssessment,
+  useUploadAssessment,
+} from 'src/features/groundControl/hooks/useGroundControlMutations';
 import classes from 'src/styles/GroundControl.module.scss';
 
 import SessionActions from '../../../commons/application/actions/SessionActions';
 import type { AssessmentOverview } from '../../../commons/assessment/AssessmentTypes';
 import ContentDisplay from '../../../commons/ui/ContentDisplay';
-import GroundControlActions from '../../../features/groundControl/GroundControlActions';
 
 const defaultColumnDefs: ColDef = {
   flex: 2,
@@ -40,7 +47,13 @@ const defaultColumnDefs: ColDef = {
 
 function GroundControl() {
   const [showDropzone, setShowDropzone] = useState(false);
-  const { assessmentOverviews, assessmentConfigurations } = useSession();
+  const { assessmentConfigurations } = useSession();
+  const { data: assessmentOverviews, refetch } = useAssessmentOverviewsQuery({ staleTime: 0 });
+  const updateAssessment = useUpdateAssessment();
+  const uploadAssessment = useUploadAssessment();
+  const deleteAssessment = useDeleteAssessment();
+  const publishGradingAll = usePublishGradingAll();
+  const unpublishGradingAll = useUnpublishGradingAll();
   const dispatch = useAppDispatch();
 
   const gridApi = useRef<GridApi | null>(null);
@@ -75,7 +88,7 @@ function GroundControl() {
         cellRenderer: EditCell,
         cellRendererParams: {
           handleAssessmentChangeDate: (id: number, openAt: string, closeAt: string) =>
-            dispatch(GroundControlActions.changeDateAssessment(id, openAt, closeAt)),
+            updateAssessment({ id, changes: { openAt, closeAt } }),
           forOpenDate: true,
         },
         flex: 3,
@@ -92,7 +105,7 @@ function GroundControl() {
         cellRenderer: EditCell,
         cellRendererParams: {
           handleAssessmentChangeDate: (id: number, openAt: string, closeAt: string) =>
-            dispatch(GroundControlActions.changeDateAssessment(id, openAt, closeAt)),
+            updateAssessment({ id, changes: { openAt, closeAt } }),
           forOpenDate: false,
         },
         flex: 3,
@@ -103,7 +116,7 @@ function GroundControl() {
         cellRenderer: EditTeamSizeCell,
         cellRendererParams: {
           onTeamSizeChange: (id: number, maxTeamSize: number) =>
-            dispatch(GroundControlActions.changeTeamSizeAssessment(id, maxTeamSize)),
+            updateAssessment({ id, changes: { maxTeamSize } }),
         },
       },
       {
@@ -111,8 +124,8 @@ function GroundControl() {
         field: 'placeholderPublish' as any,
         cellRenderer: PublishCell,
         cellRendererParams: {
-          handlePublishAssessment: (togglePublishAssessmentTo: boolean, id: number) =>
-            dispatch(GroundControlActions.publishAssessment(togglePublishAssessmentTo, id)),
+          handlePublishAssessment: (isPublished: boolean, id: number) =>
+            updateAssessment({ id, changes: { isPublished } }),
         },
         filter: false,
         resizable: false,
@@ -124,10 +137,8 @@ function GroundControl() {
         field: 'placeholderReleaseGrading' as any,
         cellRenderer: ReleaseGradingCell,
         cellRendererParams: {
-          handlePublishGradingAll: (id: number) =>
-            dispatch(GroundControlActions.publishGradingAll(id)),
-          handleUnpublishGradingAll: (id: number) =>
-            dispatch(GroundControlActions.unpublishGradingAll(id)),
+          handlePublishGradingAll: publishGradingAll,
+          handleUnpublishGradingAll: unpublishGradingAll,
         },
         filter: false,
         resizable: false,
@@ -140,12 +151,7 @@ function GroundControl() {
         cellRenderer: ({ data }: { data: AssessmentOverview }) => {
           return (
             <>
-              <DeleteCell
-                data={data}
-                handleDeleteAssessment={(id: number) =>
-                  dispatch(GroundControlActions.deleteAssessment(id))
-                }
-              />
+              <DeleteCell data={data} handleDeleteAssessment={deleteAssessment} />
               <ConfigureCell
                 data={data}
                 handleConfigureAssessment={(
@@ -154,17 +160,13 @@ function GroundControl() {
                   hasTokenCounter: boolean,
                   isAutosaveEnabled: boolean,
                 ) =>
-                  dispatch(
-                    GroundControlActions.configureAssessment(
-                      id,
-                      hasVotingFeatures,
-                      hasTokenCounter,
-                      isAutosaveEnabled,
-                    ),
-                  )
+                  updateAssessment({
+                    id,
+                    changes: { hasVotingFeatures, hasTokenCounter, isAutosaveEnabled },
+                  })
                 }
                 handleAssignEntriesForVoting={(id: number) =>
-                  dispatch(GroundControlActions.assignEntriesForVoting(id))
+                  updateAssessment({ id, changes: { assignEntriesForVoting: true } })
                 }
               />
             </>
@@ -176,7 +178,7 @@ function GroundControl() {
         cellStyle: { padding: 0 },
       },
     ],
-    [dispatch],
+    [deleteAssessment, publishGradingAll, unpublishGradingAll, updateAssessment],
   );
 
   const controls = (
@@ -190,10 +192,7 @@ function GroundControl() {
         <span className="hidden-xs">Upload assessment</span>
       </Button>
       <DefaultChapterSelect />
-      <Button
-        icon={IconNames.REFRESH}
-        onClick={() => dispatch(SessionActions.fetchAssessmentOverviews())}
-      >
+      <Button icon={IconNames.REFRESH} onClick={() => refetch()}>
         <span className="hidden-xs">Refresh assessments</span>
       </Button>
     </div>
@@ -203,7 +202,7 @@ function GroundControl() {
     <Collapse isOpen={showDropzone} keepChildrenMounted>
       <Dropzone
         handleUploadAssessment={(file: File, forceUpdate: boolean, assessmentConfigId: number) =>
-          dispatch(GroundControlActions.uploadAssessment(file, forceUpdate, assessmentConfigId))
+          uploadAssessment({ file, forceUpdate, assessmentConfigId })
         }
         assessmentConfigurations={assessmentConfigurations}
       />
@@ -240,11 +239,7 @@ function GroundControl() {
     </div>
   );
 
-  const loadContent = () => {
-    // Always load AssessmentOverviews and CourseConfigs to get the latest values (just in case)
-    dispatch(SessionActions.fetchAssessmentOverviews());
-    dispatch(SessionActions.fetchCourseConfig());
-  };
+  const loadContent = () => dispatch(SessionActions.fetchCourseConfig());
 
   return (
     <div>

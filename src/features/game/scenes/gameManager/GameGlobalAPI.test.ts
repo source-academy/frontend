@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 
 import GameGlobalAPI from './GameGlobalAPI';
 
-vi.mock('src/features/assessments/api', () => ({
+vi.mock('src/commons/assessment/api', () => ({
   getAssessmentOverviews: async () => [{ number: 'M1', id: 3, type: 'Missions' }],
 }));
 vi.mock('../../SourceAcademyGame', () => ({

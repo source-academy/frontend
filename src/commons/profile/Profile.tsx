@@ -1,11 +1,9 @@
 import { Drawer, DrawerSize, NonIdealState, Spinner } from '@blueprintjs/core';
 import { type IconName, IconNames } from '@blueprintjs/icons';
-import { useEffect } from 'react';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 
-import SessionActions from '../application/actions/SessionActions';
 import { AssessmentStatuses, type AssessmentType } from '../assessment/AssessmentTypes';
+import { useAssessmentOverviewsQuery } from '../assessment/useAssessmentOverviewsQuery';
 import Constants from '../utils/Constants';
 import ProfileCard from './ProfileCard';
 import { useTotalXpQuery } from './useTotalXpQuery';
@@ -20,23 +18,12 @@ type OwnProps = {
 };
 
 function Profile(props: ProfileProps) {
-  const {
-    isLoggedIn,
-    isEnrolledInACourse,
-    name,
-    role,
-    assessmentOverviews,
-    assessmentConfigurations,
-    courseId,
-  } = useSession();
+  const { isLoggedIn, isEnrolledInACourse, name, role, assessmentConfigurations, courseId } =
+    useSession();
 
-  const dispatch = useAppDispatch();
-  useEffect(() => {
-    if (isLoggedIn && isEnrolledInACourse && !assessmentOverviews) {
-      // If assessment overviews are not loaded, fetch them
-      dispatch(SessionActions.fetchAssessmentOverviews());
-    }
-  }, [assessmentOverviews, dispatch, isLoggedIn, isEnrolledInACourse]);
+  const { data: assessmentOverviews } = useAssessmentOverviewsQuery({
+    enabled: props.isOpen && isLoggedIn && isEnrolledInACourse,
+  });
 
   const { data: userXp = 0 } = useTotalXpQuery({ enabled: props.isOpen && isEnrolledInACourse });
 
