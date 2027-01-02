@@ -19,7 +19,7 @@ const noGoals: AchievementGoal[] = [];
 function AchievementControl() {
   const { data: achievements = noAchievements } = useAchievementsQuery();
   const { data: goals = noGoals } = useGoalsQuery();
-  const publish = usePublishAchievements();
+  const { mutate: publish, isPending: isPublishing } = usePublishAchievements();
   const courseId = useAppSelector(state => state.session.courseId);
   const [draft, snapshot] = useAchievementDraft(achievements, goals, courseId);
   const { inferencer, isDirty, deletedAchievementUuids, deletedGoalUuids } = snapshot;
@@ -48,7 +48,8 @@ function AchievementControl() {
         <div className={classes['AchievementControl']}>
           <AchievementPreview
             key={courseId}
-            awaitPublish={isDirty}
+            // One at a time: the draft has to know which of its changes an answer is about
+            awaitPublish={isDirty && !isPublishing}
             publishChanges={publishChanges}
           />
           <AchievementEditor key={courseId} />

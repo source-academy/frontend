@@ -94,3 +94,22 @@ test('a draft that could not be published can be published again', async () => {
   ).toEqual(['Original!', 'Original!']);
   expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
 });
+
+test('changes made during a publication wait for its end', async () => {
+  resetBackend();
+  answerAchievements([{ ...achievementTemplate, uuid: 'achievement', title: 'Original' }]);
+  answerGoals(OWN_GOALS, []);
+  renderWithBackend(<AchievementControl />);
+  await screen.findByText('Original');
+  await act(settle);
+  let answerFirst = (_: Response) => {};
+  vi.mocked(fetch).mockReturnValueOnce(new Promise(resolve => (answerFirst = resolve)));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit achievement' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  await act(settle);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit achievement' }));
+  expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
+
+  answerFirst(new Response('{}'));
+  expect(await screen.findByRole('button', { name: 'Publish' })).toBeInTheDocument();
+});
