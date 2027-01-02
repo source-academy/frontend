@@ -124,11 +124,7 @@ export const defaultAchievement: AchievementState = {
 };
 
 export const defaultLeaderboard: LeaderboardState = {
-  paginatedUserXp: { rows: [], userCount: 0 },
-  contestScore: [],
-  contestPopularVote: [],
   code: '',
-  contests: [],
   initialRun: {},
 };
 

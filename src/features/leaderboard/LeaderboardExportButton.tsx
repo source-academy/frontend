@@ -2,18 +2,15 @@ import { showApiError } from 'src/commons/api/showApiError';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import type {
   ContestLeaderboardRow,
+  ContestLeaderboardType,
   LeaderboardRow,
 } from 'src/features/leaderboard/LeaderboardTypes';
 import classes from 'src/styles/Leaderboard.module.scss';
 
-import {
-  getAllOverallLeaderboardXP,
-  getContestPopularVoteLeaderboard,
-  getContestScoreLeaderboard,
-} from './api';
+import { getAllOverallLeaderboardXP, getContestLeaderboard } from './api';
 
 type Props = {
-  type: string;
+  type: 'overall' | ContestLeaderboardType;
   contest?: string;
   contestID?: number;
 };
@@ -25,12 +22,8 @@ function LeaderboardExportButton({ type, contest, contestID }: Props) {
     const request =
       type === 'overall'
         ? getAllOverallLeaderboardXP()
-        : type === 'score'
-          ? getContestScoreLeaderboard(contestID!, Number.MAX_SAFE_INTEGER)
-          : type === 'popularvote'
-            ? getContestPopularVoteLeaderboard(contestID!, Number.MAX_SAFE_INTEGER)
-            : null;
-    const rows = await request?.catch(showApiError);
+        : getContestLeaderboard(contestID!, type, Number.MAX_SAFE_INTEGER);
+    const rows = await request.catch(showApiError);
     if (rows) {
       exportCSV(rows);
     }
@@ -60,7 +53,6 @@ function LeaderboardExportButton({ type, contest, contestID }: Props) {
         achievements?: string;
         score?: number;
         code?: string;
-        submissionId?: number;
         votingId?: number;
       }) => [
         player.rank,

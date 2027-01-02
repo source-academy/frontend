@@ -103,6 +103,12 @@ describe('the overall leaderboard', () => {
     expect(screen.getByText('User 1')).toBeInTheDocument();
   });
 
+  test('finishes loading when nobody is on it', async () => {
+    open(OVERALL);
+
+    await vi.waitFor(() => expect(screen.getByRole('table')).toHaveAttribute('data-count', '0'));
+  });
+
   test('a page that cannot be fetched is reported', async () => {
     answer(firstPage, { status: 500 });
     open(OVERALL);
@@ -165,6 +171,15 @@ describe('the leaderboard of a contest', () => {
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/courses/1/contests/8/0'));
     expect(store.getState().leaderboard.code).toBe('entry(1);');
+  });
+
+  test('opens the code in the contest itself if the backend names no other assessment', async () => {
+    answer(scores(4), { json: { leaderboard: [entry(1, 'Coder')] } });
+    const { router } = await openContest('Runes (Score)');
+    await cells('Coder');
+    fireEvent.click(screen.getByText(/Open Code/));
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/courses/1/contests/4/0'));
   });
 
   test('a failure is reported', async () => {
