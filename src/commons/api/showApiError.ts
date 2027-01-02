@@ -1,9 +1,10 @@
 import { HTTP_STATUS } from '../utils/httpStatus';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
-import { ApiError, NetworkError, SessionExpiredError } from './errors';
+import { ApiError, InvalidResponseError, NetworkError, SessionExpiredError } from './errors';
 
 export const networkErrorNotificationKey = 'networkError';
 export const networkErrorMessage = 'Error while communicating with backend; check your network?';
+export const invalidResponseMessage = 'The backend gave an unexpected answer.';
 export const getResponseErrorMessage = (resp: Pick<Response, 'status' | 'statusText'>) =>
   `Error while communicating with backend: ${resp.status} ${resp.statusText}`;
 
@@ -21,6 +22,10 @@ export function reportApiError(error: unknown, errorMessage?: string): null {
     }
   } else if (error instanceof NetworkError) {
     showWarningMessage(networkErrorMessage, undefined, networkErrorNotificationKey);
+  } else if (error instanceof InvalidResponseError) {
+    // What did not match is for a developer, not for the user
+    console.error(error.message, error.cause);
+    showWarningMessage(errorMessage ?? invalidResponseMessage);
   } else if (!(error instanceof SessionExpiredError)) {
     throw error;
   }

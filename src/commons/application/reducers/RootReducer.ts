@@ -1,7 +1,6 @@
 import { combineReducers, type Reducer } from '@reduxjs/toolkit';
 
 import { AchievementReducer as achievement } from '../../../features/achievement/AchievementReducer';
-import { DashboardReducer as dashboard } from '../../../features/dashboard/DashboardReducer';
 import { LanguageDirectoryReducer as languageDirectory } from '../../../features/directory/LanguageDirectoryReducer';
 import { PluginDirectoryReducer as pluginDirectory } from '../../../features/directory/PluginDirectoryReducer';
 import { LeaderboardReducer as leaderboard } from '../../../features/leaderboard/LeaderboardReducer';
@@ -20,7 +19,6 @@ const rootReducer: Reducer<OverallState, SourceActionType> = combineReducers({
   router,
   achievement,
   leaderboard,
-  dashboard,
   playground,
   session,
   workspaces,

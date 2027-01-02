@@ -1,6 +1,7 @@
 import { setUser } from '@sentry/react';
 import { call, select } from 'redux-saga/effects';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
+import { queryClient } from 'src/queryClient';
 
 import CommonsActions from '../application/actions/CommonsActions';
 import SessionActions from '../application/actions/SessionActions';
@@ -26,6 +27,8 @@ const LoginSaga = combineSagaHandlers({
     yield call(setUser, { id: action.payload.userId.toString() });
   },
   [CommonsActions.logOut.type]: function* () {
+    // What was fetched belongs to the user who leaves
+    yield call(() => queryClient.clear());
     yield call(setUser, null);
   },
 });

@@ -18,6 +18,14 @@ export class NetworkError extends Error {
   }
 }
 
+/** The backend answered with something other than what was asked for. */
+export class InvalidResponseError extends Error {
+  constructor(cause?: unknown) {
+    super('The backend gave an unexpected answer', { cause });
+    this.name = 'InvalidResponseError';
+  }
+}
+
 /** The session could not be renewed. The user has already been told. */
 export class SessionExpiredError extends Error {
   constructor() {
@@ -25,3 +33,9 @@ export class SessionExpiredError extends Error {
     this.name = 'SessionExpiredError';
   }
 }
+
+export const isBackendError = (error: unknown) =>
+  error instanceof ApiError ||
+  error instanceof NetworkError ||
+  error instanceof InvalidResponseError ||
+  error instanceof SessionExpiredError;
