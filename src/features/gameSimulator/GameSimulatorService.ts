@@ -50,9 +50,7 @@ export async function fetchAssetPaths(): Promise<string[]> {
  * @returns {Promise<string[]>} - list of files in S3 folder
  */
 async function fetchFolder(folderName: string) {
-  const response = await sendAssetRequest(folderName, 'GET', {
-    'Content-Type': 'application/json',
-  });
+  const response = await sendAssetRequest(folderName, 'GET');
   return response.status === HTTP_STATUS.OK ? response.json() : [];
 }
 
@@ -96,14 +94,9 @@ async function uploadAssetToS3(file: File, folderName: string) {
   const formData = new FormData();
   formData.set('upload', file);
 
-  const response = await sendAssetRequest(
-    `${folderName}/${file.name}`,
-    'POST',
-    {},
-    { body: formData, mode: 'cors' },
-  );
+  const response = await sendAssetRequest(`${folderName}/${file.name}`, 'POST', formData);
 
-  return response ? response.text() : '';
+  return response.text();
 }
 
 /**
@@ -124,16 +117,7 @@ export async function fetchChapters(): Promise<ChapterDetail[]> {
  * @returns {Promise<string>} - Response
  */
 export async function updateChapterRequest(id: string, body: object) {
-  const response = await sendAdminStoryRequest(
-    id,
-    'POST',
-    {
-      'Content-Type': 'application/json',
-    },
-    {
-      body: JSON.stringify(body),
-    },
-  );
+  const response = await sendAdminStoryRequest(id, 'POST', body);
   return response.status === HTTP_STATUS.OK
     ? 'Chapter successfully created/updated'
     : response.text();
