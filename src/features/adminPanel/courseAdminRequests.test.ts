@@ -60,7 +60,7 @@ describe('creating a course', () => {
   const create = AcademyActions.createCourse({ courseName: 'New' });
   const user = {
     json: {
-      user: { userId: 1, courses: [] },
+      user: { userId: 1, courses: [{ courseId: 6, courseName: 'New' }] },
       courseRegistration: { courseId: 6 },
       courseConfiguration: {},
     },
@@ -72,6 +72,11 @@ describe('creating a course', () => {
     await dispatch(create);
 
     expect(navigate).toHaveBeenCalledWith('/courses/6');
+    // The rest of the registration is loaded by the course page
+    expect(store.getState().session).toMatchObject({
+      role: 'student',
+      courses: [{ courseId: 6, courseName: 'New' }],
+    });
   });
 
   test('stops if the backend refuses it', async () => {

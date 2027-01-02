@@ -9,8 +9,6 @@ import { initRagChat, sendRagMessage } from 'src/features/ragChat/api';
 
 import RagMessageRenderer from './RagMessageRenderer';
 
-const init = (tokens: Tokens) => initRagChat(tokens);
-
 type Props = {
   /** The assessment/question the user is currently viewing, if any. Supplied by the route. */
   assessmentId?: number;
@@ -33,7 +31,7 @@ function RagChatbot({ assessmentId, questionId }: Props) {
   );
 
   const send = useCallback(
-    (tokens: Tokens, userInput: string) => sendRagMessage(tokens, userInput, { code, question }),
+    (_: Tokens, userInput: string) => sendRagMessage(userInput, { code, question }),
     [code, question],
   );
 
@@ -50,7 +48,7 @@ function RagChatbot({ assessmentId, questionId }: Props) {
           toggleExpanded={toggleExpanded}
           activeSnippetId={activeSnippetId}
           setActiveSnippetId={setActiveSnippetId}
-          initChat={init}
+          initChat={initRagChat}
           sendMessage={send}
           initialMessage="Hi! Ask me about lectures, tutorials, recitations, or past exams!"
           errorMessage="Sorry, something went wrong. Please try again later."
