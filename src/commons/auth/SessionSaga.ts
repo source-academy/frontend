@@ -1,4 +1,5 @@
 import { call, put, select } from 'redux-saga/effects';
+import { queryClient } from 'src/queryClient';
 
 import { reportApiError, showApiError } from '../api/showApiError';
 import { toResponse } from '../api/toResponse';
@@ -59,7 +60,14 @@ const SessionSaga = combineSagaHandlers({
     }
     const { user, courseRegistration, courseConfiguration, assessmentConfigurations } = response;
 
+    const previousUserId: number | undefined = yield select(
+      (state: OverallState) => state.session.userId,
+    );
     yield put(actions.setUser(user));
+    if (previousUserId !== undefined && previousUserId !== user.userId) {
+      // A login that replaces another leaves behind what was fetched for the other user
+      yield call(() => queryClient.resetQueries());
+    }
 
     // Handle case where user does not have a latest viewed course in the backend
     // but is enrolled in some course (this happens occationally due to e.g. removal from a course)

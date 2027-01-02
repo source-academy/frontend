@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { filterNotificationsByType } from 'src/commons/notifications/NotificationBadgeHelper';
 import SessionNotificationBadge from 'src/commons/notifications/SessionNotificationBadge';
 import {
   answer,
+  dispatch,
   resetBackend,
   sent,
   sentRequests,
@@ -11,7 +12,9 @@ import {
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { backendWrapper } from 'src/commons/sagas/__fixtures__/renderWithBackend';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import AssessmentInteractButton from 'src/features/assessments/overview/AssessmentInteractButton';
+import { queryClient } from 'src/queryClient';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { Component as CourseLayout } from './_layout';
@@ -116,4 +119,28 @@ test('a refused acknowledgement is reported', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Review/ }));
 
   await vi.waitFor(() => expect(warnings()).not.toEqual([]));
+});
+
+test('a dismissed notification is not brought back by a fetch that was under way', async () => {
+  answer(LIST, { json: [notification(1, 2), notification(2, 3)] });
+  await openCourse();
+  act(() => void queryClient.invalidateQueries());
+  fireEvent.click(screen.getByRole('button', { name: /Review/ }));
+  await vi.waitFor(() => expect(sent()).toContain(ACKNOWLEDGE));
+  await settle();
+
+  expect(sent().filter(request => request === LIST)).toHaveLength(2);
+  expect(quests()).toHaveTextContent('1');
+});
+
+test('someone else who logs in does not see the notifications of the last user', async () => {
+  const user = (userId: number) => ({ json: { user: { userId, name: 'Ann', courses: [] } } });
+  answer('GET user', user(1), user(2));
+  answer(LIST, { json: [notification(1, 2)] }, { json: [] });
+  await dispatch(actions.fetchUserAndCourse());
+  await openCourse();
+  expect(quests()).toHaveTextContent('1');
+
+  await dispatch(actions.fetchUserAndCourse());
+  await vi.waitFor(() => expect(quests()).toHaveTextContent(/^$/));
 });

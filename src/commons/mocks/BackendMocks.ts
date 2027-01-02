@@ -12,7 +12,6 @@ import {
   AssessmentStatuses,
   type Question,
 } from '../assessment/AssessmentTypes';
-import type { Notification, NotificationFilterFunction } from '../notifications/NotificationTypes';
 import { routerNavigate } from '../sagas/routerNavigate';
 import { actions } from '../utils/ActionsHelper';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
@@ -27,7 +26,6 @@ import {
   mockAdminPanelCourseRegistrations,
   mockCourseConfigurations,
   mockCourseRegistrations,
-  mockNotifications,
   mockUser,
 } from './UserMocks';
 
@@ -219,42 +217,6 @@ export function* mockBackendSaga(): SagaIterator {
   yield takeEvery(SessionActions.submitGrading.type, sendGrade);
 
   yield takeEvery(SessionActions.submitGradingAndContinue.type, sendGradeAndContinue);
-
-  yield takeEvery(
-    SessionActions.fetchNotifications.type,
-    function* (action: ReturnType<typeof actions.fetchNotifications>) {
-      yield put(actions.updateNotifications(cloneDeep(mockNotifications)));
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.acknowledgeNotifications.type,
-    function* (action: ReturnType<typeof actions.acknowledgeNotifications>) {
-      const notificationFilter: NotificationFilterFunction | undefined = action.payload.withFilter;
-
-      const notifications: Notification[] = yield select(
-        (state: OverallState) => state.session.notifications,
-      );
-
-      let notificationsToAcknowledge = notifications;
-
-      if (notificationFilter) {
-        notificationsToAcknowledge = notificationFilter(notifications);
-      }
-
-      if (notificationsToAcknowledge.length === 0) {
-        return;
-      }
-
-      const ids = notificationsToAcknowledge.map(n => n.id);
-
-      const newNotifications: Notification[] = notifications.filter(
-        notification => !ids.includes(notification.id),
-      );
-
-      yield put(actions.updateNotifications(newNotifications));
-    },
-  );
 
   yield takeEvery(
     SessionActions.updateLatestViewedCourse.type,

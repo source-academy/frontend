@@ -427,6 +427,8 @@ export const mockFetchStudentInfo = (accessToken: string): StudentInfo[] | null 
   }
 };
 
+export const mockTotalXp = 0;
+
 export const mockNotifications: Notification[] = [
   {
     id: 1,

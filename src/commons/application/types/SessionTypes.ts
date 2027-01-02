@@ -8,7 +8,6 @@ import type {
   AssessmentConfiguration,
   AssessmentOverview,
 } from '../../assessment/AssessmentTypes';
-import type { Notification } from '../../notifications/NotificationTypes';
 import type { GameState, Role, Story } from '../ApplicationTypes';
 
 export type SessionState = {
@@ -27,7 +26,6 @@ export type SessionState = {
   readonly group: string | null;
   readonly gameState: GameState;
   readonly courseId?: number;
-  readonly xp: number;
   readonly story: Story;
 
   // Course Configuration
@@ -64,7 +62,6 @@ export type SessionState = {
   readonly assessmentOverviews?: AssessmentOverview[];
   readonly assessments: { [id: number]: Assessment };
   readonly gradings: { [id: number]: GradingQuery };
-  readonly notifications: Notification[];
   readonly googleUser?: string;
   readonly githubOctokitObject: { octokit: Octokit | undefined };
   readonly githubAccessToken?: string;

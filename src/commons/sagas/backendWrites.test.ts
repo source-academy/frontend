@@ -160,16 +160,6 @@ test.each([
   expect(intent === 'success' ? successes() : warnings()).not.toEqual([]);
 });
 
-test('acknowledged notifications are removed and reported to the backend', async () => {
-  store.dispatch(actions.updateNotifications([{ id: 1 } as any, { id: 2 } as any]));
-  await dispatch(actions.acknowledgeNotifications(all => all.filter(n => n.id === 1)));
-  expect(sentRequests()[0]).toMatchObject({
-    request: 'POST courses/1/notifications/acknowledge',
-    body: { notificationIds: [1] },
-  });
-  expect(state().session.notifications).toEqual([{ id: 2 }]);
-});
-
 test('switching course fetches the new one', async () => {
   answer('GET user/latest_viewed_course', {
     json: {

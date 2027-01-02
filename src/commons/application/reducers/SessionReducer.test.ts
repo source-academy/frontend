@@ -6,7 +6,6 @@ import {
   type AssessmentOverview,
   AssessmentStatuses,
 } from '../../assessment/AssessmentTypes';
-import type { Notification } from '../../notifications/NotificationTypes';
 import CommonsActions from '../actions/CommonsActions';
 import SessionActions from '../actions/SessionActions';
 import { defaultSession, type GameState, Role, type Story } from '../ApplicationTypes';
@@ -523,32 +522,4 @@ test('UPDATE_GRADING works correctly in updating gradings', () => {
 
   const gradingMap = SessionsReducer(newDefaultSession, action).gradings;
   expect(gradingMap[submissionId]).toEqual(gradingTest2);
-});
-
-test('UPDATE_NOTIFICATIONS works correctly in updating notifications', () => {
-  const notifications: Notification[] = [
-    {
-      id: 1,
-      type: 'new',
-      assessment_id: 1,
-      assessment_type: 'Mission',
-      assessment_title: 'The Secret to Streams',
-    },
-    {
-      id: 2,
-      type: 'new',
-      assessment_id: 2,
-      assessment_type: 'Sidequest',
-      assessment_title: 'A sample Sidequest',
-    },
-  ];
-
-  const action = {
-    type: SessionActions.updateNotifications.type,
-    payload: notifications,
-  } as const;
-
-  const result: SessionState = SessionsReducer(defaultSession, action);
-
-  expect(result.notifications).toEqual(notifications);
 });
