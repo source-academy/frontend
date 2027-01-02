@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { showApiError } from '../api/showApiError';
+import { showChangeError } from '../api/showApiError';
 import { useSession } from '../hooks/useSession';
 import Constants from '../utils/Constants';
 import { acknowledgeNotifications } from './api';
@@ -30,6 +30,6 @@ export function useAcknowledgeNotifications() {
         await acknowledgeNotifications(ids);
       }
     },
-    onError: showApiError,
+    onError: showChangeError,
   }).mutate;
 }
