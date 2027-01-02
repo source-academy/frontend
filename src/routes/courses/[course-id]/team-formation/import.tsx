@@ -90,7 +90,7 @@ function TeamFormationImport() {
         </Button>
 
         <div>
-          <Button intent="success" onClick={submitForm}>
+          <Button intent="success" onClick={submitForm} disabled={!students}>
             Submit
           </Button>
         </div>

@@ -37,6 +37,7 @@ function TeamFormationForm() {
   const [teams, setTeams] = useState<OptionType[][]>([[]]);
   const navigate = useNavigate();
 
+  const isLoaded = students !== undefined && (!teamId || teamFormationOverviews !== undefined);
   const maxNoOfStudents = selectedAssessment?.maxTeamSize ?? 0;
 
   const inputs = [assessmentOverviews, students, teamFormationOverviews, teamId] as const;
@@ -196,7 +197,7 @@ function TeamFormationForm() {
         </Button>
 
         <div>
-          <Button onClick={submitForm} intent="success">
+          <Button onClick={submitForm} intent="success" disabled={!isLoaded}>
             Submit
           </Button>
         </div>
