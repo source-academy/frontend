@@ -15,6 +15,7 @@ import {
 } from 'src/features/gameSimulator/GameSimulatorService';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { toTxtPath } from './assets/TextAssets';
 import { fetchGameChapters } from './chapter/GameChapterHelpers';
 import { loadData, saveData } from './save/GameSaveRequests';
 
@@ -43,7 +44,7 @@ describe('the game', () => {
     const fetched = await fetchGameChapters();
 
     expect(fetched.map(c => c.title)).toEqual(['A', 'B']);
-    expect(fetched[0].filenames[0]).not.toBe('a');
+    expect(fetched.map(c => c.filenames)).toEqual([[toTxtPath('a')], [toTxtPath('b')]]);
   });
 
   test('has no chapters when they cannot be fetched', async () => {
