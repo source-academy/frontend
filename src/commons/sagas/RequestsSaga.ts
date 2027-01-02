@@ -1,16 +1,12 @@
 import { call } from 'redux-saga/effects';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 
-import type { UsernameRoleGroup } from '../../features/adminPanel/subcomponents/AddUserPanel';
 import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
-import { Role } from '../application/ApplicationTypes';
 import { store } from '../application/store';
 import type {
-  AdminPanelCourseRegistration,
   CourseConfiguration,
   CourseRegistration,
   Tokens,
-  UpdateCourseConfiguration,
   User,
 } from '../application/types/SessionTypes';
 import type {
@@ -130,53 +126,6 @@ export const putLatestViewedCourse = async (
   });
 
   return resp;
-};
-
-/**
- * PUT /courses/{courseId}/user/research_agreement
- */
-export const putCourseResearchAgreement = async (
-  tokens: Tokens,
-  agreedToResearch: boolean,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/user/research_agreement`, 'PUT', {
-    ...tokens,
-    body: { agreedToResearch },
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * POST /config/create
- */
-export const postCreateCourse = async (
-  tokens: Tokens,
-  courseConfig: UpdateCourseConfiguration,
-): Promise<Response | null> => {
-  const resp = await request(`config/create`, 'POST', {
-    ...tokens,
-    body: { ...courseConfig, enableStories: false },
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * GET /courses/{courseId}/config
- */
-export const getCourseConfig = async (tokens: Tokens): Promise<CourseConfiguration | null> => {
-  const resp = await request(`${courseId()}/config`, 'GET', {
-    ...tokens,
-  });
-
-  if (!resp || !resp.ok) {
-    return null;
-  }
-
-  return resp.json();
 };
 
 /**
@@ -436,145 +385,6 @@ export const getGradingSummary = async (tokens: Tokens): Promise<GradingSummary 
   }
 
   return await resp.json();
-};
-
-/**
- * PUT /courses/{courseId}/admin/config
- */
-export const putCourseConfig = async (
-  tokens: Tokens,
-  courseConfig: UpdateCourseConfiguration,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/config`, 'PUT', {
-    ...tokens,
-    body: { ...courseConfig, enableStories: false },
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * GET /courses/{courseId}/admin/config/assessment_configs
- */
-export const getAssessmentConfigs = async (
-  tokens: Tokens,
-): Promise<AssessmentConfiguration[] | null> => {
-  const resp = await request(`${courseId()}/admin/config/assessment_configs`, 'GET', {
-    ...tokens,
-  });
-  if (!resp || !resp.ok) {
-    return null;
-  }
-
-  return await resp.json();
-};
-
-/**
- * PUT /courses/{courseId}/admin/config/assessment_configs
- */
-export const putAssessmentConfigs = async (
-  tokens: Tokens,
-  assessmentConfigs: AssessmentConfiguration[],
-  overrideCourseId?: number,
-): Promise<Response | null> => {
-  const resp = await request(
-    `${
-      overrideCourseId != null ? `courses/${overrideCourseId}` : courseId()
-    }/admin/config/assessment_configs`,
-    'PUT',
-    {
-      ...tokens,
-      body: { assessmentConfigs },
-      noHeaderAccept: true,
-    },
-  );
-
-  return resp;
-};
-
-/**
- * DELETE /courses/{courseId}/admin/config/assessment_config/{assessmentConfigId}
- */
-export const removeAssessmentConfig = async (
-  tokens: Tokens,
-  assessmentConfig: AssessmentConfiguration,
-): Promise<Response | null> => {
-  const resp = await request(
-    `${courseId()}/admin/config/assessment_config/${assessmentConfig.assessmentConfigId}`,
-    'DELETE',
-    {
-      ...tokens,
-      noHeaderAccept: true,
-    },
-  );
-
-  return resp;
-};
-
-/**
- * GET /courses/{courseId}/admin/users
- */
-export const getUserCourseRegistrations = async (
-  tokens: Tokens,
-): Promise<AdminPanelCourseRegistration[] | null> => {
-  const resp = await request(`${courseId()}/admin/users`, 'GET', {
-    ...tokens,
-  });
-  if (!resp || !resp.ok) {
-    return null;
-  }
-
-  return await resp.json();
-};
-
-/**
- * PUT /courses/{courseId}/admin/users
- */
-export const putNewUsers = async (
-  tokens: Tokens,
-  users: UsernameRoleGroup[],
-  provider: string,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/users`, 'PUT', {
-    ...tokens,
-    body: { users, provider },
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * PUT /courses/{courseId}/admin/users/{courseRegId}/role
- */
-export const putUserRole = async (
-  tokens: Tokens,
-  courseRegId: number,
-  role: Role,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/users/${courseRegId}/role`, 'PUT', {
-    ...tokens,
-    body: { role },
-    noHeaderAccept: true,
-  });
-
-  return resp;
-};
-
-/**
- * DELETE /courses/{courseId}/admin/users/{courseRegId}
- */
-export const removeUserCourseRegistration = async (
-  tokens: Tokens,
-  courseRegId: number,
-): Promise<Response | null> => {
-  const resp = await request(`${courseId()}/admin/users/${courseRegId}`, 'DELETE', {
-    ...tokens,
-    noHeaderAccept: true,
-  });
-
-  return resp;
 };
 
 /**
