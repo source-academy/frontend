@@ -37,7 +37,8 @@ async function fakeFetch(url: string, init: RequestInit): Promise<Response> {
   const queue = replies.get(request) ?? [];
   const reply = (queue.length > 1 ? queue.shift() : queue[0]) ?? {};
   open++;
-  await Promise.resolve();
+  // Later, as over a network, so that React renders what the request has changed before the answer
+  await new Promise(resolve => setTimeout(resolve, 0));
   open--;
   const text = reply.text ?? JSON.stringify(reply.json ?? {});
   return new Response(text, { status: reply.status ?? 200 });
