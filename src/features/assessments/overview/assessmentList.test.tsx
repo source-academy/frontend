@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import Assessment from './Assessment';
 
+vi.mock('../workspace/AssessmentWorkspace', () => ({ default: () => 'The workspace' }));
 vi.mock('src/commons/utils/Constants', async importOriginal => {
   const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
   return withBackend(await importOriginal());
@@ -24,11 +25,16 @@ const SUBMIT = 'POST courses/1/assessments/2/submit';
 
 const open = async () => {
   const router = createMemoryRouter([
-    { path: '/', element: <Assessment />, loader: () => ({ type: 'Missions' }) },
+    {
+      path: '/:assessmentId?/:questionId?',
+      element: <Assessment />,
+      loader: () => ({ type: 'Missions' }),
+    },
   ]);
   render(<RouterProvider router={router} />, { wrapper: backendWrapper() });
   await vi.waitFor(() => expect(sentRequests()).not.toEqual([]));
   await act(settle);
+  return router;
 };
 
 const finalize = () => screen.queryByRole('button', { name: /Finalize/ });
@@ -88,4 +94,20 @@ describe('an attempted assessment', () => {
     expect(successes()).toEqual([]);
     expect(finalize()).toBeEnabled();
   });
+});
+
+test('an assessment attempted since the list was shown can be finalised on the way back', async () => {
+  answerOverviews(
+    [{ id: 2, status: AssessmentStatuses.attempting }],
+    [{ id: 2, status: AssessmentStatuses.attempted }],
+  );
+  const router = await open();
+  expect(sentRequests().filter(({ request }) => request === OVERVIEWS)).toHaveLength(1);
+  expect(finalize()).toBeDisabled();
+
+  await act(() => router.navigate('/2/0'));
+  expect(screen.getByText('The workspace')).toBeInTheDocument();
+  await act(() => router.navigate('/'));
+
+  await vi.waitFor(() => expect(finalize()).toBeEnabled());
 });
