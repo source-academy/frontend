@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
@@ -11,11 +12,13 @@ import NavigationBar from './NavigationBar';
 const renderNav = (store: any) =>
   render(
     <Provider store={store}>
-      <WorkspaceSettingsContext.Provider value={[{ editorBinding: EditorBinding.NONE }, vi.fn()]}>
-        <MemoryRouter initialEntries={['/courses/1/game']}>
-          <NavigationBar />
-        </MemoryRouter>
-      </WorkspaceSettingsContext.Provider>
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkspaceSettingsContext.Provider value={[{ editorBinding: EditorBinding.NONE }, vi.fn()]}>
+          <MemoryRouter initialEntries={['/courses/1/game']}>
+            <NavigationBar />
+          </MemoryRouter>
+        </WorkspaceSettingsContext.Provider>
+      </QueryClientProvider>
     </Provider>,
   );
 

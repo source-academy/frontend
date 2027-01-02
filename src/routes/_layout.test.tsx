@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
@@ -15,9 +16,11 @@ test('Application renders correctly', () => {
 
   const app = (
     <Provider store={store}>
-      <MemoryRouter>
-        <RootLayout />
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <RootLayout />
+        </MemoryRouter>
+      </QueryClientProvider>
     </Provider>
   );
 

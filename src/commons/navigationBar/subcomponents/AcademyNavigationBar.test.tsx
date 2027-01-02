@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
@@ -50,9 +51,11 @@ const renderNav = (role: Role) => {
 
   return render(
     <Provider store={store}>
-      <MemoryRouter>
-        <AcademyNavigationBar {...mockProps} />
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AcademyNavigationBar {...mockProps} />
+        </MemoryRouter>
+      </QueryClientProvider>
     </Provider>,
   );
 };

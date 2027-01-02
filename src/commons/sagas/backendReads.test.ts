@@ -191,21 +191,21 @@ describe('signing in', () => {
   });
 
   test('is renewed with the refresh token when the access token has expired', async () => {
-    answer('GET courses/1/user/total_xp', { status: 401 }, { json: { totalXp: 7 } });
+    answer('GET courses/1/config', { status: 401 }, { json: { config: { courseName: 'SICP' } } });
     answer('POST auth/refresh', { json: { access_token: 'new', refresh_token: 'newer' } });
-    await dispatch(actions.fetchTotalXp());
+    await dispatch(actions.fetchCourseConfig());
     expect(sentRequests()).toEqual([
-      { request: 'GET courses/1/user/total_xp', token: 'access' },
+      { request: 'GET courses/1/config', token: 'access' },
       { request: 'POST auth/refresh', body: { refresh_token: 'refresh' } },
-      { request: 'GET courses/1/user/total_xp', token: 'new' },
+      { request: 'GET courses/1/config', token: 'new' },
     ]);
-    expect(state().session).toMatchObject({ xp: 7, accessToken: 'new' });
+    expect(state().session).toMatchObject({ courseName: 'SICP', accessToken: 'new' });
   });
 
   test('ends when the tokens cannot be renewed', async () => {
-    answer('GET courses/1/user/total_xp', { status: 401 });
+    answer('GET courses/1/config', { status: 401 });
     answer('POST auth/refresh', { status: 401 });
-    await dispatch(actions.fetchTotalXp());
+    await dispatch(actions.fetchCourseConfig());
     expect(state().session.accessToken).toBeUndefined();
     expect(warnings()).not.toEqual([]);
   });
