@@ -2,7 +2,7 @@ import { expectSaga } from 'redux-saga-test-plan';
 import { describe, test, vi } from 'vitest';
 
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
-import { handleResponseError } from './RequestsSaga';
+import { handleResponseError } from './handleResponseError';
 
 vi.mock('../utils/notifications/NotificationsHelper', () => ({ showWarningMessage: vi.fn() }));
 
