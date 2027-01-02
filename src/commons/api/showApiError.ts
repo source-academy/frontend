@@ -34,3 +34,12 @@ export function reportApiError(error: unknown, errorMessage?: string): null {
 
 /** `reportApiError` for `catch`, which passes nothing but the error. */
 export const showApiError = (error: unknown) => reportApiError(error);
+
+/** `showApiError` for a change: a conflict is explained by the backend, in words for the user. */
+export async function showChangeError(error: unknown) {
+  if (error instanceof ApiError && error.status === HTTP_STATUS.CONFLICT) {
+    showWarningMessage(await error.response.text());
+  } else {
+    reportApiError(error);
+  }
+}

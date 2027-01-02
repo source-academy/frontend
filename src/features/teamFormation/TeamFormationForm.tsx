@@ -3,10 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { ActionMeta, MultiValue } from 'react-select';
 import Select from 'react-select';
-import SessionActions from 'src/commons/application/actions/SessionActions';
-import type { User } from 'src/commons/application/types/SessionTypes';
 import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import {
@@ -17,17 +14,23 @@ import {
   InputContainer,
   RemoveButton,
 } from 'src/commons/ui/form';
-import type { TeamFormationOverview } from 'src/features/teamFormation/TeamFormationTypes';
+import type { Student, TeamFormationOverview } from 'src/features/teamFormation/schemas';
+
+import { useCreateTeams, useUpdateTeam } from './hooks/useTeamMutations';
+import { useStudentsQuery, useTeamsQuery } from './hooks/useTeamQueries';
 
 export type OptionType = {
   label: string | null;
-  value: User | null;
+  value: Student | null;
 } | null;
 
 function TeamFormationForm() {
   const { teamId } = useParams();
-  const { courseId, students, assessmentOverviews, teamFormationOverviews } = useSession();
-  const dispatch = useAppDispatch();
+  const { courseId, assessmentOverviews } = useSession();
+  const { data: students } = useStudentsQuery();
+  const { data: teamFormationOverviews } = useTeamsQuery();
+  const createTeams = useCreateTeams();
+  const updateTeam = useUpdateTeam();
   const [selectedAssessment, setSelectedAssessment] = useState<AssessmentOverview | undefined>(
     undefined,
   );
@@ -114,9 +117,9 @@ function TeamFormationForm() {
     }
 
     if (teamId) {
-      dispatch(SessionActions.updateTeam(parseInt(teamId, 10), selectedAssessment, teams));
+      updateTeam({ teamId: parseInt(teamId, 10), assessment: selectedAssessment, teams });
     } else {
-      dispatch(SessionActions.createTeam(selectedAssessment, teams));
+      createTeams({ assessment: selectedAssessment, teams });
     }
     navigate(coursePaths(courseId).teamFormation);
   };

@@ -1,8 +1,6 @@
 import { createActions } from 'src/commons/redux/utils';
-import type { OptionType } from 'src/features/teamFormation/TeamFormationForm';
 
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
-import type { TeamFormationOverview } from '../../../features/teamFormation/TeamFormationTypes';
 import type {
   Assessment,
   AssessmentConfiguration,
@@ -39,8 +37,6 @@ const SessionActions = createActions('session', {
   fetchTotalXp: () => ({}),
   fetchTotalXpAdmin: (courseRegId: number) => courseRegId,
   fetchGrading: (submissionId: number) => submissionId,
-  fetchTeamFormationOverviews: (filterToGroup = true) => filterToGroup,
-  fetchStudents: () => ({}),
   login: (providerId: string) => providerId,
   logoutGoogle: () => ({}),
   loginGitHub: () => ({}),
@@ -80,22 +76,6 @@ const SessionActions = createActions('session', {
   updateAssessmentOverviews: (overviews: AssessmentOverview[]) => overviews,
   updateTotalXp: (totalXp: number) => totalXp,
   updateAssessment: (assessment: Assessment) => assessment,
-  fetchTeamFormationOverview: (assessmentId: number) => ({ assessmentId }),
-  createTeam: (assessment: AssessmentOverview, teams: OptionType[][]) => ({ assessment, teams }),
-  updateTeam: (teamId: number, assessment: AssessmentOverview, teams: OptionType[][]) => ({
-    teamId,
-    assessment,
-    teams,
-  }),
-  deleteTeam: (teamId: number) => ({ teamId }),
-  bulkUploadTeam: (assessment: AssessmentOverview, file: File, students: User[] | undefined) => ({
-    assessment,
-    file,
-    students,
-  }),
-  updateTeamFormationOverviews: (overviews: TeamFormationOverview[]) => overviews,
-  updateTeamFormationOverview: (overview: TeamFormationOverview) => overview,
-  updateStudents: (students: User[]) => students,
   /**
    * An extra id parameter is included here because of
    * no id for Grading.

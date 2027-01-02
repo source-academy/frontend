@@ -1,15 +1,11 @@
 import { NonIdealState, Spinner, SpinnerSize } from '@blueprintjs/core';
-import { useSession } from 'src/commons/hooks/useSession';
+import { useTeamsQuery } from 'src/features/teamFormation/hooks/useTeamQueries';
 import TeamFormationDashboard from 'src/features/teamFormation/TeamFormationDashboard';
 
 import ContentDisplay from '../../../../commons/ui/ContentDisplay';
 
 function TeamFormation() {
-  const { teamFormationOverviews } = useSession();
-  const data =
-    teamFormationOverviews?.map(e =>
-      !e.studentNames ? { ...e, studentName: '(user has yet to log in)' } : e,
-    ) ?? [];
+  const { data: teams } = useTeamsQuery();
   /* Display either a loading screen or a table with overviews. */
   const loadingDisplay = (
     <NonIdealState
@@ -21,13 +17,7 @@ function TeamFormation() {
 
   return (
     <ContentDisplay
-      display={
-        teamFormationOverviews === undefined ? (
-          loadingDisplay
-        ) : (
-          <TeamFormationDashboard teams={data} />
-        )
-      }
+      display={teams === undefined ? loadingDisplay : <TeamFormationDashboard teams={teams} />}
       fullWidth
     />
   );

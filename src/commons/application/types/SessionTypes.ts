@@ -3,7 +3,6 @@ import { Octokit } from '@octokit/rest';
 import type { LanguageConfig } from '../../../features/directory/languageMenu';
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
 import type { Device, DeviceSession } from '../../../features/remoteExecution/RemoteExecutionTypes';
-import type { TeamFormationOverview } from '../../../features/teamFormation/TeamFormationTypes';
 import type {
   Assessment,
   AssessmentConfiguration,
@@ -64,9 +63,6 @@ export type SessionState = {
 
   readonly assessmentOverviews?: AssessmentOverview[];
   readonly assessments: { [id: number]: Assessment };
-  readonly students?: User[];
-  readonly teamFormationOverview?: TeamFormationOverview;
-  readonly teamFormationOverviews?: TeamFormationOverview[];
   readonly gradings: { [id: number]: GradingQuery };
   readonly notifications: Notification[];
   readonly googleUser?: string;

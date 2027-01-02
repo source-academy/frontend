@@ -24,10 +24,7 @@ const state = () => store.getState();
 
 beforeEach(resetBackend);
 
-const assessment = { id: 2 } as any;
-const teams = [[{ label: 'Ann', value: { userId: 1 } }]] as any;
 const config = { type: 'Quests', assessmentConfigId: 3 } as any;
-const teamList = ['GET courses/1/admin/teams'];
 const registrations = ['GET courses/1/admin/users'];
 
 /** Changes that tell the user when they succeed */
@@ -36,27 +33,6 @@ const announced: ChangeCase[] = [
     name: 'submitting an assessment',
     action: actions.submitAssessment(2),
     request: 'POST courses/1/assessments/2/submit',
-  },
-  {
-    name: 'creating teams',
-    action: actions.createTeam(assessment, teams),
-    request: 'POST courses/1/admin/teams',
-    body: { team: { assessment_id: 2, student_ids: [[{ userId: 1 }]] } },
-    then: teamList,
-  },
-  {
-    name: 'changing a team',
-    action: actions.updateTeam(4, assessment, teams),
-    request: 'PUT courses/1/admin/teams/4',
-    body: { teamId: 4, assessmentId: 2, student_ids: [[{ userId: 1 }]] },
-    then: teamList,
-  },
-  {
-    name: 'deleting a team',
-    action: actions.deleteTeam(4),
-    request: 'DELETE courses/1/admin/teams/4',
-    body: { teamId: 4 },
-    then: teamList,
   },
   {
     name: 'changing the course configuration',
@@ -114,34 +90,13 @@ const silent: ChangeCase[] = [
 
 beforeEach(() => {
   store.dispatch(actions.updateAssessmentOverviews([{ id: 2 } as any]));
-  answer('GET courses/1/admin/teams', { json: [] });
 });
 
 testChanges(announced, silent);
 
-test('a conflict is reported in the words of the backend', async () => {
-  answer('POST courses/1/admin/teams', { status: 409, text: 'Already in a team' });
-  await dispatch(actions.createTeam(assessment, teams));
-  expect(warnings()).toContain('Already in a team');
-});
-
 test('a submitted assessment is marked so', async () => {
   await dispatch(actions.submitAssessment(2));
   expect(state().session.assessmentOverviews).toMatchObject([{ id: 2, status: 'submitted' }]);
-});
-
-test('a spreadsheet of teams is uploaded as the students it names', async () => {
-  const file = new File(['ann,bob,nobody\n'], 'teams.csv');
-  const students = [
-    { username: 'ann', name: 'Ann' },
-    { username: 'bob', name: 'Bob' },
-  ] as any[];
-  await dispatch(actions.bulkUploadTeam(assessment, file, students));
-  await vi.waitFor(() => expect(sent()).toContain(teamList[0]));
-  expect(sentRequests()[0].body).toEqual({
-    team: { assessment_id: 2, student_ids: [students] },
-  });
-  expect(successes()).toHaveLength(1);
 });
 
 describe('an answer', () => {

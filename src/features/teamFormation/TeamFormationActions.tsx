@@ -2,20 +2,19 @@ import { Button, Position, Tooltip } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useCallback } from 'react';
 import { Link } from 'react-router';
-import SessionActions from 'src/commons/application/actions/SessionActions';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useSession } from 'src/commons/hooks/useSession';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 
 import Flex from '../../commons/ui/Flex';
+import { useDeleteTeam } from './hooks/useTeamMutations';
 
 type Props = {
   teamId: number;
 };
 
 function TeamFormationActions({ teamId }: Props) {
-  const dispatch = useAppDispatch();
+  const deleteTeam = useDeleteTeam();
   const { courseId } = useSession();
 
   const handleDeleteTeamClick = useCallback(async () => {
@@ -30,9 +29,9 @@ function TeamFormationActions({ teamId }: Props) {
       positiveLabel: 'Delete Team',
     });
     if (confirm) {
-      dispatch(SessionActions.deleteTeam(teamId));
+      deleteTeam(teamId);
     }
-  }, [dispatch, teamId]);
+  }, [deleteTeam, teamId]);
 
   return (
     <Flex>
