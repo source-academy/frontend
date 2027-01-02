@@ -58,7 +58,7 @@ export type Grade = { questionId: number; xpAdjustment: number | undefined; comm
 
 export async function saveGrade(
   submissionId: number,
-  { questionId, xpAdjustment, comments }: Grade,
+  { questionId, xpAdjustment = 0, comments }: Grade,
   courseId?: number,
 ) {
   if (Constants.useBackend) {
@@ -68,7 +68,7 @@ export async function saveGrade(
   const answer = mockGradingQuery.answers.find(({ question }) => question.id === questionId);
   if (answer) {
     const gradedAt = new Date().toISOString();
-    answer.grade = { ...answer.grade, xpAdjustment: xpAdjustment ?? 0, comments, gradedAt };
+    answer.grade = { ...answer.grade, xpAdjustment, comments, gradedAt };
   }
 }
 

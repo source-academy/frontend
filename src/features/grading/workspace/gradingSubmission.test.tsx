@@ -15,6 +15,8 @@ import {
 import { backendWrapper } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
+import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
+import { queryClient } from 'src/queryClient';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { answerGrading, GRADING } from '../__fixtures__/gradingBackend';
@@ -159,7 +161,39 @@ describe('a submission', () => {
   });
 });
 
+describe('a submission that is opened again', () => {
+  test.each([
+    ['shortly after', false],
+    ['once its copy is gone', true],
+  ])('%s starts from the answer, not from what was edited to debug it', async (_, isEvicted) => {
+    const { unmount } = await open();
+    act(() => {
+      store.dispatch(WorkspaceActions.updateEditorValue('grading', 0, 'debugging;'));
+    });
+    unmount();
+    if (isEvicted) {
+      queryClient.clear();
+    }
+    await open();
+
+    expect(editorValue()).toBe('answer 2;');
+  });
+});
+
 describe('a grade', () => {
+  test('without an adjustment takes back the one from before', async () => {
+    answerGrading([{ id: 2, grade: { xpAdjustment: 50, comments: 'Good' } }]);
+    await open();
+    await grade('0', 'Good');
+
+    expect(sentRequests()).toContainEqual(
+      expect.objectContaining({
+        request: GRADE,
+        body: { grading: { xpAdjustment: 0, comments: 'Good' } },
+      }),
+    );
+  });
+
   test('is saved with its comment', async () => {
     await open();
     await grade('50', 'Great');
