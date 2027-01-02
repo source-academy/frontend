@@ -1,7 +1,6 @@
 import { call } from 'redux-saga/effects';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 
-import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
 import { store } from '../application/store';
 import type {
   CourseConfiguration,
@@ -147,30 +146,6 @@ export const getAssessmentOverviews = async (
 
     return overview as AssessmentOverview;
   });
-};
-
-/**
- * GET /courses/{courseId}/user/total_xp
- */
-export const getTotalXp = async (tokens: Tokens, courseRegId?: number): Promise<number | null> => {
-  let resp;
-  if (courseRegId !== undefined) {
-    // If courseRegId is provided, get the total XP of a specific student
-    resp = await request(`${courseId()}/admin/users/${courseRegId}/total_xp`, 'GET', {
-      ...tokens,
-    });
-  } else {
-    // Otherwise, get the total XP of the current user
-    resp = await request(`${courseId()}/user/total_xp`, 'GET', {
-      ...tokens,
-    });
-  }
-
-  if (!resp || !resp.ok) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const totalXp = await resp.json();
-  return totalXp;
 };
 
 /**
@@ -325,20 +300,6 @@ export const postAssessment = async (id: number, tokens: Tokens): Promise<Respon
   });
 
   return resp;
-};
-
-/**
- * GET /courses/{courseId}/admin/grading/summary
- */
-export const getGradingSummary = async (tokens: Tokens): Promise<GradingSummary | null> => {
-  const resp = await request(`${courseId()}/admin/grading/summary`, 'GET', {
-    ...tokens,
-  });
-  if (!resp || !resp.ok) {
-    return null;
-  }
-
-  return await resp.json();
 };
 
 /**
