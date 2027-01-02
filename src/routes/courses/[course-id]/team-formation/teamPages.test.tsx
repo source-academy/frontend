@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { failedChangeMessage } from 'src/commons/api/showApiError';
 import { Role } from 'src/commons/application/ApplicationTypes';
 import {
   answer,
@@ -89,6 +90,7 @@ function open(url: string) {
   return router;
 }
 
+const button = (name: string) => screen.getByRole('button', { name });
 const click = async (text: string) => fireEvent.click(await screen.findByText(text));
 
 beforeEach(() => {
@@ -137,6 +139,18 @@ test.each(['create', 'edit/4', 'import'])('"Back" in %s leads back to the teams'
 
   expect(router.state.location.pathname).toBe(TEAMS_URL);
 });
+
+test.each(['create', 'edit/4', 'import'])(
+  '%s cannot be submitted before the students are known',
+  async page => {
+    answer(STUDENTS, { status: 500 });
+    open(`${TEAMS_URL}/${page}`);
+    await vi.waitFor(() => expect(warnings()).toHaveLength(1));
+    await settle();
+
+    expect(button('Submit')).toBeDisabled();
+  },
+);
 
 describe('a change', () => {
   const create = async () => {
@@ -212,6 +226,19 @@ describe('a change', () => {
       request: 'POST courses/1/admin/teams',
       body: { team: { assessment_id: 2, student_ids: [[ann, bob]] } },
     });
+  });
+
+  test('a file that cannot be read is reported', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(Blob.prototype, 'arrayBuffer').mockRejectedValueOnce(new Error('Unreadable'));
+    open(`${TEAMS_URL}/import`);
+    await vi.waitFor(() => expect(button('Submit')).toBeEnabled());
+    await click('Choose Runes');
+    await click('Choose file');
+    await click('Submit');
+
+    await vi.waitFor(() => expect(warnings()).toEqual([failedChangeMessage]));
+    expect(change()).toBeUndefined();
   });
 
   test('a conflict is told in the words of the backend, and changes nothing', async () => {

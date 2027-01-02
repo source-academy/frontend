@@ -14,9 +14,7 @@ import { numberRegExp } from '../../../features/academy/AcademyTypes';
 function Academy() {
   const dispatch = useAppDispatch();
   useEffect(() => {
-    dispatch(SessionActions.fetchStudents());
     dispatch(SessionActions.fetchNotifications());
-    dispatch(SessionActions.fetchTeamFormationOverviews(false));
   }, [dispatch]);
 
   const { agreedToResearch } = useSession();

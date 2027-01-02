@@ -6,7 +6,6 @@ import GradingSaga from 'src/features/grading/GradingSaga';
 import GroundControlSaga from 'src/features/groundControl/GroundControlSaga';
 import RemoteExecutionSaga from 'src/features/remoteExecution/RemoteExecutionSaga';
 import RemoteExecutionConductorSaga from 'src/features/remoteExecutionConductor/RemoteExecutionConductorSaga';
-import TeamFormationSaga from 'src/features/teamFormation/TeamFormationSaga';
 
 import AchievementSaga from '../../features/achievement/AchievementSaga';
 import SessionSaga from '../auth/SessionSaga';
@@ -35,7 +34,6 @@ export default function* MainSaga(): SagaIterator {
           fork(GradingSaga),
           fork(GroundControlSaga),
           fork(NotificationSaga),
-          fork(TeamFormationSaga),
           fork(XpSaga),
         ]
       : []),

@@ -1,36 +1,21 @@
 import { apiClient, coursePath } from 'src/commons/api/apiClient';
-import type { User } from 'src/commons/application/types/SessionTypes';
 import { read, utils } from 'xlsx';
+import { z } from 'zod';
 
+import { type Student, studentSchema, teamSchema } from './schemas';
 import type { OptionType } from './TeamFormationForm';
-import type { TeamFormationOverview } from './TeamFormationTypes';
 
-const toOverview = ({
-  teamId,
-  assessmentId,
-  assessmentName,
-  assessmentType,
-  studentIds,
-  studentNames,
-}: TeamFormationOverview): TeamFormationOverview => ({
-  teamId,
-  assessmentId,
-  assessmentName,
-  assessmentType,
-  studentIds,
-  studentNames,
-});
-
-export const getTeamFormationOverviews = async () => {
-  const overviews = await apiClient.get<TeamFormationOverview[]>(coursePath('admin/teams'));
-  return overviews.map(toOverview).sort((a, b) => b.assessmentId - a.assessmentId);
+export const getTeams = async () => {
+  const teams = await apiClient.getValidated(coursePath('admin/teams'), z.array(teamSchema));
+  return teams.sort((a, b) => b.assessmentId - a.assessmentId);
 };
 
-export const getTeamFormationOverview = async (assessmentId: number) =>
-  toOverview(await apiClient.get<TeamFormationOverview>(coursePath(`team/${assessmentId}`)));
+/** The team of the user. */
+export const getTeam = async (assessmentId: number) =>
+  apiClient.getValidated(coursePath(`team/${assessmentId}`), teamSchema);
 
 export const getStudents = async () =>
-  apiClient.get<User[]>(coursePath('admin/users/teamformation'));
+  apiClient.getValidated(coursePath('admin/users/teamformation'), z.array(studentSchema));
 
 const studentIds = (teams: OptionType[][]) => teams.map(team => team.map(option => option?.value));
 
@@ -40,7 +25,11 @@ export const createTeams = async (assessmentId: number, teams: OptionType[][]) =
   });
 
 /** Creates the teams listed in a spreadsheet, one per row of usernames. Unknown names are left out. */
-export async function uploadTeams(assessmentId: number, file: File, students: User[] | undefined) {
+export async function uploadTeams(
+  assessmentId: number,
+  file: File,
+  students: Student[] | undefined,
+) {
   const workbook = read(await file.arrayBuffer(), { type: 'array' });
   const rows = utils.sheet_to_json<string[]>(workbook.Sheets[workbook.SheetNames[0]], {
     header: 1,

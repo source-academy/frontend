@@ -31,13 +31,13 @@ vi.mock('src/commons/workspace/Workspace', () => ({
 
 const TEAM = 'GET courses/1/team/1';
 
-const open = (maxTeamSize: number) => {
+const open = (maxTeamSize: number, assessmentId = 1) => {
   store.dispatch(
-    actions.updateAssessmentOverviews([{ id: 1, title: 'Runes', maxTeamSize } as any]),
+    actions.updateAssessmentOverviews([{ id: assessmentId, title: 'Runes', maxTeamSize } as any]),
   );
   return renderWithBackend(
     <AssessmentWorkspace
-      assessmentId={1}
+      assessmentId={assessmentId}
       questionId={0}
       needsPassword={false}
       notAttempted={false}
@@ -80,6 +80,32 @@ test('someone without a team is told so', async () => {
   await settle();
 
   expect(screen.getByText('You are not assigned to any team!')).toBeInTheDocument();
+});
+
+test('the team of one assessment is not shown for the next', async () => {
+  answer(TEAM, {
+    json: {
+      teamId: 4,
+      assessmentId: 1,
+      assessmentName: 'Runes',
+      assessmentType: 'Missions',
+      studentIds: [1],
+      studentNames: ['Ann'],
+    },
+  });
+  const first = open(2);
+  await screen.findByText(/Ann/);
+  first.unmount();
+
+  store.dispatch(actions.updateAssessment({ ...mockAssessments[0], id: 2 }));
+  answer('GET courses/1/assessments/2', { json: { ...mockAssessments[0], id: 2 } });
+  answer('GET courses/1/team/2', { status: 404 });
+  open(2, 2);
+  await vi.waitFor(() => expect(sent()).toContain('GET courses/1/team/2'));
+  await settle();
+
+  expect(screen.getByText('You are not assigned to any team!')).toBeInTheDocument();
+  expect(screen.queryByText(/Ann/)).toBeNull();
 });
 
 test('an individual assessment asks for no team', async () => {

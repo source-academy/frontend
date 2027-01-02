@@ -62,15 +62,6 @@ const newSessionsReducer = createReducer(defaultSession, builder => {
     .addCase(SessionActions.updateNotifications, (state, action) => {
       state.notifications = action.payload;
     })
-    .addCase(SessionActions.updateStudents, (state, action) => {
-      state.students = action.payload;
-    })
-    .addCase(SessionActions.updateTeamFormationOverviews, (state, action) => {
-      state.teamFormationOverviews = action.payload;
-    })
-    .addCase(SessionActions.updateTeamFormationOverview, (state, action) => {
-      state.teamFormationOverview = action.payload;
-    })
     .addCase(RemoteExecutionActions.remoteExecUpdateDevices, (state, action) => {
       state.remoteExecutionDevices = action.payload;
     })

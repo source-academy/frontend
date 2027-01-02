@@ -11,6 +11,7 @@ import {
   SpinnerSize,
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
+import { useQuery } from '@tanstack/react-query';
 import classNames from 'classnames';
 import { isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -57,6 +58,7 @@ import {
 } from 'src/commons/sideContent/SideContentTypes';
 import ControlButton from 'src/commons/ui/ControlButton';
 import Markdown from 'src/commons/ui/Markdown';
+import Constants from 'src/commons/utils/Constants';
 import { showSimpleConfirmDialog } from 'src/commons/utils/DialogHelper';
 import { assertType } from 'src/commons/utils/TypeHelper';
 import { useEditorProps } from 'src/commons/workspace/useEditorProps';
@@ -69,6 +71,7 @@ import { onClickProgress } from 'src/features/assessments/AssessmentUtils';
 import { useReplProps } from 'src/features/execution/useReplProps';
 import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
 import { mobileOnlyTabIds } from 'src/features/playground/PlaygroundTabs';
+import { teamQueries } from 'src/features/teamFormation/queries';
 import Messages, { sendToWebview } from 'src/features/vscode/messages';
 import dialogClasses from 'src/styles/AssessmentDialogs.module.scss';
 import classes from 'src/styles/AssessmentWorkspace.module.scss';
@@ -105,7 +108,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
 
   const assessment = useAppSelector(state => state.session.assessments[props.assessmentId]);
   const assessmentOverviews = useAppSelector(state => state.session.assessmentOverviews);
-  const teamFormationOverview = useAppSelector(state => state.session.teamFormationOverview);
   const assessmentOverview = assessmentOverviews?.find(assessmentOverview => {
     return assessmentOverview.id === assessment?.id;
   });
@@ -121,6 +123,12 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
   const replProps = useReplProps(workspaceLocation);
 
   const { courseId } = useAppSelector(state => state.session);
+  const { data: team } = useQuery({
+    ...teamQueries.own(courseId, props.assessmentId),
+    enabled:
+      Constants.useBackend && courseId !== undefined && (assessmentOverview?.maxTeamSize ?? 1) > 1,
+    staleTime: 0,
+  });
   const {
     activeEditorTabIndex,
     editorTabs,
@@ -135,7 +143,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
 
   const dispatch = useAppDispatch();
   const {
-    handleTeamOverviewFetch,
     handleTestcaseEval,
     handleUpdateCurrentAssessmentId,
     handleResetWorkspace,
@@ -148,8 +155,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     handleDisableTokenCounter,
   } = useMemo(() => {
     return {
-      handleTeamOverviewFetch: (assessmentId: number) =>
-        dispatch(SessionActions.fetchTeamFormationOverview(assessmentId)),
       handleTestcaseEval: (id: number) =>
         dispatch(WorkspaceActions.evalTestcase(workspaceLocation, id)),
       handleUpdateCurrentAssessmentId: (assessmentId: number, questionId: number) =>
@@ -185,12 +190,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
       dispatch(LeaderboardActions.clearCode());
     }
   }, [code, dispatch, initialRunCompleted, props.fromContestLeaderboard, votingId]);
-
-  useEffect(() => {
-    if (assessmentOverview && assessmentOverview.maxTeamSize > 1) {
-      handleTeamOverviewFetch(props.assessmentId);
-    }
-  }, [assessmentOverview, handleTeamOverviewFetch, props.assessmentId]);
 
   /**
    * After mounting (either an older copy of the assessment
@@ -503,12 +502,12 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         iconName: IconNames.PEOPLE,
         body: (
           <div>
-            {teamFormationOverview === undefined ? (
+            {team === undefined ? (
               'You are not assigned to any team!'
             ) : (
               <div>
                 Your teammates for this assessment:{' '}
-                {teamFormationOverview.studentNames.map((name: string, index: number) => (
+                {team.studentNames.map((name: string, index: number) => (
                   <span key={index}>
                     {index > 0 ? ', ' : ''}
                     {name}
@@ -754,7 +753,7 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
         key="save"
         hasUnsavedChanges={hasUnsavedChanges}
         onClickSave={onClickSave}
-        isDisabled={!props.canSave || (isTeamAssessment && !teamFormationOverview)}
+        isDisabled={!props.canSave || (isTeamAssessment && !team)}
       />
     ) : null;
 

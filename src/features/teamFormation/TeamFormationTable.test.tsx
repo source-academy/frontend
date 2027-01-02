@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { TeamFormationOverview } from 'src/features/teamFormation/TeamFormationTypes';
+import type { TeamFormationOverview } from 'src/features/teamFormation/schemas';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import TeamFormationTable from './TeamFormationTable';
