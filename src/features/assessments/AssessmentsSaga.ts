@@ -11,7 +11,7 @@ import {
   type Question,
 } from 'src/commons/assessment/AssessmentTypes';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { handleResponseError } from 'src/commons/sagas/handleResponseError';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { showSuccessMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';

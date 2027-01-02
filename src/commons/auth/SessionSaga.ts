@@ -7,7 +7,7 @@ import SessionActions from '../application/actions/SessionActions';
 import { type OverallState } from '../application/ApplicationTypes';
 import type { Tokens } from '../application/types/SessionTypes';
 import { combineSagaHandlers } from '../redux/utils';
-import { handleResponseError } from '../sagas/RequestsSaga';
+import { handleResponseError } from '../sagas/handleResponseError';
 import { routerNavigate } from '../sagas/routerNavigate';
 import { actions } from '../utils/ActionsHelper';
 import { computeFrontendRedirectUri, getClientId, getDefaultProvider } from '../utils/AuthHelper';

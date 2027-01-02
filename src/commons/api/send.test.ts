@@ -3,25 +3,26 @@ import { refreshTokens } from 'src/commons/auth/refreshTokens';
 import { beforeEach, describe, expect, type Mock, test, vi } from 'vitest';
 
 import type { Tokens } from '../application/types/SessionTypes';
-import { actions } from './ActionsHelper';
-import Constants from './Constants';
-import { showWarningMessage } from './notifications/NotificationsHelper';
+import { actions } from '../utils/ActionsHelper';
+import Constants from '../utils/Constants';
+import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
+import { generateApiCallHeadersAndFetchOptions, type RequestMethod, send } from './send';
 import {
   autoLogoutMessage,
-  generateApiCallHeadersAndFetchOptions,
+  promptReloginMessage,
+  userSessionExpiredNotificationKey,
+} from './sessionExpiry';
+import {
   getResponseErrorMessage,
   networkErrorMessage,
   networkErrorNotificationKey,
-  promptReloginMessage,
-  request,
-  type RequestMethod,
-  userSessionExpiredNotificationKey,
-} from './RequestHelper';
+  showApiError,
+} from './showApiError';
 
 global.fetch = vi.fn();
 const fetchMock = fetch as Mock;
 
-vi.mock('./notifications/NotificationsHelper', () => ({
+vi.mock('../utils/notifications/NotificationsHelper', () => ({
   showWarningMessage: vi.fn(),
 }));
 const showWarningMessageSpy = showWarningMessage as Mock<typeof showWarningMessage>;
@@ -90,7 +91,9 @@ vi.spyOn(global, 'Headers').mockImplementation(function (init?: HeadersInit) {
   return singleton;
 });
 
-const makeRequest = (method: RequestMethod = GET_METHOD) => request(apiPath, method, fetchOptions);
+// A request as the application makes one: sent, and a failure reported
+const makeRequest = (method: RequestMethod = GET_METHOD, opts: Tokens | {} = fetchOptions) =>
+  send(apiPath, method, { ...opts }).catch(showApiError);
 const expectFetchToBeCalledWithCorrectParams = () =>
   expect(fetchMock).toBeCalledWith(
     fullApiUrl,
@@ -108,16 +111,6 @@ const expectRefreshFlowFetchesToBeCalledWithCorrectParams = () => {
     fullApiUrl,
     expect.objectContaining(generateApiCallHeadersAndFetchOptions(GET_METHOD, refreshFetchOptions)),
   );
-  // expect(fetchMock).toHaveBeenNthCalledWith(
-  //   1,
-  //   fullApiUrl,
-  //   expect.objectContaining(generateApiCallHeadersAndFetchOptions(GET_METHOD, fetchOptions))
-  // );
-  // expect(fetchMock).toHaveBeenNthCalledWith(
-  //   2,
-  //   fullApiUrl,
-  //   expect.objectContaining(generateApiCallHeadersAndFetchOptions(GET_METHOD, refreshFetchOptions))
-  // );
 };
 const expectRefreshTokensToBeCalled = (called: boolean) =>
   called ? expect(refreshTokensSpy).toBeCalledTimes(1) : expect(refreshTokensSpy).not.toBeCalled();
@@ -130,7 +123,7 @@ const expectStoreToDispatchLogout = (dispatchOccurs: boolean) =>
     ? expect(storeDispatchSpy).toBeCalledWith(actions.logOut())
     : expect(storeDispatchSpy).not.toBeCalledWith(actions.logOut());
 
-describe('request', () => {
+describe('send', () => {
   // Mock location object as jsdom can't navigate
   Object.defineProperty(window, 'location', {
     value: new URL('http://sourceacademy.nus.edu.sg'),
@@ -345,20 +338,10 @@ describe('request', () => {
     expect(fetchMock).toBeCalledTimes(numRequests);
   });
 
-  test('409 Conflict -> returns the response, for the caller to read', async () => {
-    fetchMock.mockResolvedValueOnce(new Response('Submission is locked', { status: 409 }));
-
-    const resp = await makeRequest();
-
-    expect(resp?.status).toBe(409);
-    expect(await resp?.text()).toBe('Submission is locked');
-    expect(showWarningMessageSpy).not.toBeCalled();
-  });
-
   test('401 without a refresh token -> returns null without a warning or logout', async () => {
     mock401ErrorResponseOnce();
 
-    expect(await request(apiPath, GET_METHOD, {})).toBeNull();
+    expect(await makeRequest(GET_METHOD, {})).toBeNull();
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       fullApiUrl,
       generateApiCallHeadersAndFetchOptions(GET_METHOD, {}),

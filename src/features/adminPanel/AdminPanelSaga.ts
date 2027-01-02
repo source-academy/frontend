@@ -12,7 +12,7 @@ import type { AssessmentConfiguration } from 'src/commons/assessment/AssessmentT
 import { getUser } from 'src/commons/auth/api';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { handleResponseError } from 'src/commons/sagas/handleResponseError';
 import { routerNavigate } from 'src/commons/sagas/routerNavigate';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
