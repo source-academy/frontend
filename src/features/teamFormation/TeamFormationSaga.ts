@@ -6,7 +6,7 @@ import type { OverallState, Role } from 'src/commons/application/ApplicationType
 import type { User } from 'src/commons/application/types/SessionTypes';
 import { permissionsFor } from 'src/commons/permissions/permissions';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { handleResponseError } from 'src/commons/sagas/handleResponseError';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';

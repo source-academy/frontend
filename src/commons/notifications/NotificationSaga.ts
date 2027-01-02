@@ -5,7 +5,7 @@ import { toResponse } from '../api/toResponse';
 import SessionActions from '../application/actions/SessionActions';
 import type { OverallState } from '../application/ApplicationTypes';
 import { combineSagaHandlers } from '../redux/utils';
-import { handleResponseError } from '../sagas/RequestsSaga';
+import { handleResponseError } from '../sagas/handleResponseError';
 import { actions } from '../utils/ActionsHelper';
 import { acknowledgeNotifications, getNotifications } from './api';
 import type { Notification, NotificationFilterFunction } from './NotificationTypes';
