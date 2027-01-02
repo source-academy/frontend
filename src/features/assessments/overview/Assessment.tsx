@@ -52,7 +52,7 @@ function Assessment() {
   const [showUpcomingAssessments, setShowUpcomingAssessments] = useState(true);
 
   const { courseId, role } = useSession();
-  const { data: assessmentOverviewsUnfiltered } = useAssessmentOverviewsQuery({ staleTime: 0 });
+  const { data: assessmentOverviewsUnfiltered, refetch } = useAssessmentOverviewsQuery();
   const submitAssessment = useSubmitAssessment();
   const { canAttemptUnreleased } = usePermissions();
 
@@ -296,7 +296,11 @@ function Assessment() {
   // Finally, render the ContentDisplay.
   return (
     <div className={classes['Assessment']}>
-      <ContentDisplay display={display} />
+      <ContentDisplay
+        display={display}
+        // Also on the way back from an assessment, where this component stays mounted
+        onLoad={() => courseId !== undefined && refetch({ cancelRefetch: false })}
+      />
       {betchaDialog}
     </div>
   );
