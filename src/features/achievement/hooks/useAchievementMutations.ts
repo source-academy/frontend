@@ -40,7 +40,7 @@ export function usePublishAchievements() {
       await refetchChanged(queryClient, achievementQueries.list._def);
     },
     onError: showChangeError,
-  }).mutate;
+  });
 }
 
 export function useUpdateGoalProgress() {

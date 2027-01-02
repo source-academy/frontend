@@ -9,6 +9,7 @@ import {
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { actions } from 'src/commons/utils/ActionsHelper';
+import { queryClient } from 'src/queryClient';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EventType, GoalType } from './AchievementTypes';
@@ -21,6 +22,7 @@ import {
   removeAchievement,
   removeGoal,
 } from './api';
+import { achievementQueries } from './queries';
 
 vi.mock('src/commons/utils/Constants', async importOriginal => {
   const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
@@ -159,6 +161,15 @@ describe('events', () => {
     store.dispatch(actions.setCourseRegistration({ courseId: 2 }));
     await settle();
     expect(sentRequests().slice(2)).toEqual([counted('g'), counted('h')]);
+  });
+
+  test('leave behind the goals that were fetched, even if none waits for them', async () => {
+    await dispatch(actions.handleEvent([[EventType.ERROR]]));
+    expect(sent()).toEqual(fetches);
+    expect(queryClient.getQueryData(achievementQueries.goals(1).queryKey)).toMatchObject([
+      { uuid: 'g' },
+      { uuid: 'h' },
+    ]);
   });
 
   test('stop being sent when the backend refuses one', async () => {
