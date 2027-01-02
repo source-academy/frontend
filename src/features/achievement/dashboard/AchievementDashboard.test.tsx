@@ -1,32 +1,30 @@
-import { act, render } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
-import { createStore } from 'src/commons/application/store';
+import { act } from 'react';
+import { dispatch, resetBackend, settle } from 'src/commons/sagas/__fixtures__/fakeBackend';
+import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
+import { actions } from 'src/commons/utils/ActionsHelper';
 import { expect, test, vi } from 'vitest';
 
-import AchievementActions from '../AchievementActions';
+import { answerAchievements, answerGoals, OWN_GOALS } from '../__fixtures__/achievementBackend';
 import { observe } from './__fixtures__/achievementObserver';
 import AchievementDashboard from './AchievementDashboard';
 
+vi.mock('src/commons/utils/Constants', async importOriginal => {
+  const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
+  return withBackend(await importOriginal());
+});
 vi.mock('./AchievementOverview', () => import('./__fixtures__/AchievementOverviewProbe'));
 vi.mock('./AchievementView', () => import('src/commons/utils/__fixtures__/EmptyComponent'));
 
-test('unrelated achievement Redux updates preserve the memoized inferencer', () => {
-  const store = createStore();
-  render(
-    <Provider store={store}>
-      <MemoryRouter>
-        <AchievementDashboard />
-      </MemoryRouter>
-    </Provider>,
-  );
+test('a change that does not concern the achievements does not work them out again', async () => {
+  resetBackend();
+  answerAchievements([]);
+  answerGoals(OWN_GOALS, []);
+  renderWithBackend(<AchievementDashboard />);
+  await act(settle);
   const initial = observe.mock.calls.at(-1)![0];
-  act(() => {
-    store.dispatch(AchievementActions.saveUsers([]));
-  });
+  const calls = observe.mock.calls.length;
+  await act(() => dispatch(actions.setCourseRegistration({ group: 'Other' } as any)));
+
+  expect(observe.mock.calls.length).toBeGreaterThan(calls);
   expect(observe.mock.calls.at(-1)![0]).toBe(initial);
-  act(() => {
-    store.dispatch(AchievementActions.saveGoals([]));
-  });
-  expect(observe.mock.calls.at(-1)![0]).not.toBe(initial);
 });
