@@ -10,6 +10,7 @@ import TeamFormationSaga from 'src/features/teamFormation/TeamFormationSaga';
 
 import AchievementSaga from '../../features/achievement/AchievementSaga';
 import { mockBackendSaga } from '../mocks/BackendMocks';
+import NotificationSaga from '../notifications/NotificationSaga';
 import Constants from '../utils/Constants';
 import BackendSaga from './BackendSaga';
 import FeatureFlagSaga from './FeatureFlagSaga';
@@ -27,7 +28,13 @@ export default function* MainSaga(): SagaIterator {
     fork(Constants.useBackend ? BackendSaga : mockBackendSaga),
     // Without a backend, the mock saga stands in for some of these, and the other actions do nothing
     ...(Constants.useBackend
-      ? [fork(AdminPanelSaga), fork(GradingSaga), fork(GroundControlSaga), fork(TeamFormationSaga)]
+      ? [
+          fork(AdminPanelSaga),
+          fork(GradingSaga),
+          fork(GroundControlSaga),
+          fork(NotificationSaga),
+          fork(TeamFormationSaga),
+        ]
       : []),
     fork(WorkspaceSaga),
     fork(LoginSaga),
