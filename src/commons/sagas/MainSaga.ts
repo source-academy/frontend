@@ -1,6 +1,7 @@
 import type { SagaIterator } from 'redux-saga';
 import { all, fork } from 'redux-saga/effects';
 import AdminPanelSaga from 'src/features/adminPanel/AdminPanelSaga';
+import DashboardSaga from 'src/features/dashboard/DashboardSaga';
 import GradingSaga from 'src/features/grading/GradingSaga';
 import GroundControlSaga from 'src/features/groundControl/GroundControlSaga';
 import LeaderboardSaga from 'src/features/leaderboard/LeaderboardSaga';
@@ -11,6 +12,7 @@ import TeamFormationSaga from 'src/features/teamFormation/TeamFormationSaga';
 import AchievementSaga from '../../features/achievement/AchievementSaga';
 import { mockBackendSaga } from '../mocks/BackendMocks';
 import NotificationSaga from '../notifications/NotificationSaga';
+import XpSaga from '../profile/XpSaga';
 import Constants from '../utils/Constants';
 import BackendSaga from './BackendSaga';
 import FeatureFlagSaga from './FeatureFlagSaga';
@@ -30,10 +32,12 @@ export default function* MainSaga(): SagaIterator {
     ...(Constants.useBackend
       ? [
           fork(AdminPanelSaga),
+          fork(DashboardSaga),
           fork(GradingSaga),
           fork(GroundControlSaga),
           fork(NotificationSaga),
           fork(TeamFormationSaga),
+          fork(XpSaga),
         ]
       : []),
     fork(WorkspaceSaga),

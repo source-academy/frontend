@@ -1,11 +1,9 @@
 import type { ILanguageDefinition } from '@sourceacademy/language-directory/dist/types';
 import type { SagaIterator } from 'redux-saga';
 import { all, call, fork, put, select, take } from 'redux-saga/effects';
-import DashboardActions from 'src/features/dashboard/DashboardActions';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
 import { resolveLibraryLanguage } from 'src/features/directory/libraryLanguage';
 
-import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
 import SessionActions from '../application/actions/SessionActions';
 import { type OverallState } from '../application/ApplicationTypes';
 import type { RouterState } from '../application/types/CommonsTypes';
@@ -32,9 +30,7 @@ import {
   checkAnswerLastModifiedAt,
   getAssessment,
   getAssessmentOverviews,
-  getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
-  getTotalXp,
   getUser,
   handleResponseError,
   postAnswer,
@@ -42,7 +38,6 @@ import {
   postAuth,
   putLatestViewedCourse,
 } from './RequestsSaga';
-import { safeTakeEvery as takeEvery } from './SafeEffects';
 
 export function selectTokens() {
   return select((state: OverallState) => ({
@@ -185,24 +180,6 @@ const newBackendSagaOne = combineSagaHandlers({
       yield put(actions.updateAssessmentOverviews(assessmentOverviews));
     }
   },
-  [SessionActions.fetchTotalXp.type]: function* () {
-    const tokens: Tokens = yield selectTokens();
-
-    const res: { totalXp: number } = yield call(getTotalXp, tokens);
-    if (res) {
-      yield put(actions.updateTotalXp(res.totalXp));
-    }
-  },
-  [SessionActions.fetchTotalXpAdmin.type]: function* (action) {
-    const tokens: Tokens = yield selectTokens();
-
-    const courseRegId = action.payload;
-
-    const res: { totalXp: number } = yield call(getTotalXp, tokens, courseRegId);
-    if (res) {
-      yield put(actions.updateTotalXp(res.totalXp));
-    }
-  },
   [SessionActions.fetchAssessment.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();
 
@@ -342,22 +319,8 @@ const newBackendSagaTwo = combineSagaHandlers({
   },
 });
 
-function* oldBackendSagaThree(): SagaIterator {
-  yield takeEvery(
-    DashboardActions.fetchGroupGradingSummary.type,
-    function* (action: ReturnType<typeof actions.fetchGroupGradingSummary>) {
-      const tokens: Tokens = yield selectTokens();
-
-      const groupOverviews: GradingSummary | null = yield call(getGradingSummary, tokens);
-      if (groupOverviews) {
-        yield put(actions.updateGroupGradingSummary(groupOverviews));
-      }
-    },
-  );
-}
-
 function* BackendSaga(): SagaIterator {
-  yield all([fork(newBackendSagaOne), fork(newBackendSagaTwo), fork(oldBackendSagaThree)]);
+  yield all([fork(newBackendSagaOne), fork(newBackendSagaTwo)]);
 }
 
 export default BackendSaga;
