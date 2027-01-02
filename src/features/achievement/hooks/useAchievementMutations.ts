@@ -14,6 +14,7 @@ import {
 import { achievementQueries } from '../queries';
 
 type Publication = {
+  courseId: number | undefined;
   goals: GoalDefinition[];
   achievements: AchievementItem[];
   deletedGoalUuids: readonly string[];
@@ -26,11 +27,12 @@ export function usePublishAchievements() {
   return useMutation({
     mutationFn: async (publication: Publication) => {
       // Goals must exist in the backend before achievements can refer to them
-      await bulkUpdateGoals(publication.goals);
-      await bulkUpdateAchievements(publication.achievements);
+      const { courseId } = publication;
+      await bulkUpdateGoals(publication.goals, courseId);
+      await bulkUpdateAchievements(publication.achievements, courseId);
       await Promise.all([
-        ...publication.deletedGoalUuids.map(removeGoal),
-        ...publication.deletedAchievementUuids.map(removeAchievement),
+        ...publication.deletedGoalUuids.map(uuid => removeGoal(uuid, courseId)),
+        ...publication.deletedAchievementUuids.map(uuid => removeAchievement(uuid, courseId)),
       ]);
     },
     onSuccess: async () => {

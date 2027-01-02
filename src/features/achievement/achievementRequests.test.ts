@@ -4,6 +4,8 @@ import {
   resetBackend,
   sent,
   sentRequests,
+  settle,
+  store,
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { actions } from 'src/commons/utils/ActionsHelper';
@@ -138,6 +140,25 @@ describe('events', () => {
     answer('GET courses/1/self/goals', { status: 500 });
     await dispatch(ran);
     expect(sent()).toEqual(fetches);
+  });
+
+  test('that come while others are counted add to what those have saved', async () => {
+    answer(
+      'GET courses/1/self/goals',
+      { json: [eventGoal('g')] },
+      { json: [{ ...eventGoal('g'), count: 1 }] },
+    );
+    store.dispatch(actions.handleEvent([[EventType.RUN_CODE]]));
+    await dispatch(actions.handleEvent([[EventType.RUN_CODE]]));
+    const progress = sentRequests().filter(({ request }) => request.startsWith('POST'));
+    expect(progress.map(({ body }) => body.progress.count)).toEqual([1, 2]);
+  });
+
+  test('count for the course where they happened', async () => {
+    store.dispatch(ran);
+    store.dispatch(actions.setCourseRegistration({ courseId: 2 }));
+    await settle();
+    expect(sentRequests().slice(2)).toEqual([counted('g'), counted('h')]);
   });
 
   test('stop being sent when the backend refuses one', async () => {

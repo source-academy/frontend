@@ -3,7 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../hooks/useSession';
 import { notificationQueries } from './queries';
 
-export function useNotificationsQuery() {
+type Options = {
+  /** How old, in milliseconds, what was fetched before may be */
+  staleTime?: number;
+};
+
+export function useNotificationsQuery(options: Options = {}) {
   const { courseId } = useSession();
-  return useQuery({ ...notificationQueries.list(courseId), enabled: courseId !== undefined });
+  return useQuery({
+    ...notificationQueries.list(courseId),
+    enabled: courseId !== undefined,
+    ...options,
+  });
 }

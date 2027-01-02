@@ -53,3 +53,20 @@ test('the preview follows repeated edits, and the draft is published despite a r
   );
   expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
 });
+
+test('a draft is published to its course, even when the user goes to another', async () => {
+  resetBackend();
+  answerAchievements([{ ...achievementTemplate, uuid: 'achievement', title: 'Original' }]);
+  answerGoals(OWN_GOALS, []);
+  renderWithBackend(<AchievementControl />);
+  await screen.findByText('Original');
+  await act(settle);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit achievement' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  await act(() => dispatch(actions.setCourseRegistration({ courseId: 2 })));
+
+  expect(sent().filter(request => request.startsWith('PUT'))).toEqual([
+    'PUT courses/1/admin/goals',
+    'PUT courses/1/admin/achievements',
+  ]);
+});

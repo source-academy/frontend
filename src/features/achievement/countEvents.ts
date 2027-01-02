@@ -1,35 +1,42 @@
-import { isBackendError } from 'src/commons/api/errors';
 import { refetchChanged } from 'src/commons/api/refetchChanged';
 import { showApiError } from 'src/commons/api/showApiError';
 import { queryClient } from 'src/queryClient';
 
 import type { AchievementItem, EventType } from './AchievementTypes';
-import { updateOwnGoalProgress } from './api';
+import { getAchievements, getOwnGoals, updateOwnGoalProgress } from './api';
 import { achievementQueries } from './queries';
 import AchievementInferencer from './utils/AchievementInferencer';
 import { goalIncludesEvents, incrementCount } from './utils/EventHandler';
 
-// The query client has told the user already
-function ignoreReported(error: unknown) {
-  if (!isBackendError(error)) {
-    throw error;
-  }
-  return undefined;
+let counting: Promise<void> = Promise.resolve();
+
+/**
+ * Counts what the user has done towards their goals, which are fetched anew for it. One batch waits
+ * for the other, because each adds to the counts that the one before has saved.
+ */
+export function countEvents(courseId: number | undefined, loggedEvents: EventType[][]) {
+  const count = () => countBatch(courseId, loggedEvents);
+  const counted = counting.then(count, count);
+  counting = counted;
+  return counted;
 }
 
-/** Counts what the user has done towards their goals, which are fetched anew for it. */
-export async function countEvents(courseId: number | undefined, loggedEvents: EventType[][]) {
-  const list = achievementQueries.list(courseId);
-  const own = achievementQueries.goals(courseId);
+async function countBatch(courseId: number | undefined, loggedEvents: EventType[][]) {
+  const { queryKey: listKey } = achievementQueries.list(courseId);
+  const { queryKey: goalsKey } = achievementQueries.goals(courseId);
+  // Not through the query client, where a change elsewhere could cancel the fetch
   const [fetched, goals] = await Promise.all([
-    queryClient.fetchQuery({ ...list, staleTime: 0 }).catch(ignoreReported),
-    queryClient.fetchQuery({ ...own, staleTime: 0 }).catch(ignoreReported),
+    getAchievements(courseId).catch(showApiError),
+    getOwnGoals(courseId).catch(showApiError),
   ]);
+  if (fetched) {
+    queryClient.setQueryData(listKey, fetched);
+  }
   if (!goals) {
     return;
   }
 
-  const achievements = fetched ?? queryClient.getQueryData<AchievementItem[]>(list.queryKey) ?? [];
+  const achievements = fetched ?? queryClient.getQueryData<AchievementItem[]>(listKey) ?? [];
   const inferencer = new AchievementInferencer(achievements, goals);
   const updatedGoals = new Set<string>();
   loggedEvents.forEach(events =>
@@ -42,12 +49,14 @@ export async function countEvents(courseId: number | undefined, loggedEvents: Ev
   );
 
   for (const uuid of updatedGoals) {
-    const sent = await updateOwnGoalProgress(inferencer.getGoalProgress(uuid)).catch(showApiError);
+    const sent = await updateOwnGoalProgress(inferencer.getGoalProgress(uuid), courseId).catch(
+      showApiError,
+    );
     if (!sent) {
       return;
     }
   }
   if (updatedGoals.size > 0) {
-    await refetchChanged(queryClient, own.queryKey);
+    await refetchChanged(queryClient, goalsKey);
   }
 }

@@ -26,6 +26,7 @@ function AchievementControl() {
 
   function publishChanges() {
     publish({
+      courseId,
       goals: inferencer.getAllGoals(),
       achievements: inferencer.getAllAchievements(),
       deletedGoalUuids,
