@@ -19,9 +19,14 @@ export async function renameVersion(
 ) {
   const { queryKey } = versionQueries.list(courseId, questionId);
   await queryClient.cancelQueries({ queryKey });
-  queryClient.setQueryData<CodeVersionMetadata[]>(queryKey, versions =>
-    versions?.map(version => (version.id === versionId ? { ...version, name } : version)),
-  );
+  const shown = queryClient.getQueryData<CodeVersionMetadata[]>(queryKey);
+  const show = (shownName: string | undefined) =>
+    queryClient.setQueryData<CodeVersionMetadata[]>(queryKey, versions =>
+      versions?.map(version =>
+        version.id === versionId ? { ...version, name: shownName } : version,
+      ),
+    );
+  show(name);
   try {
     await updateVersionName(questionId, versionId, name, courseId);
   } catch (error) {
@@ -30,6 +35,7 @@ export async function renameVersion(
       await showChangeError(error);
     }
     showWarningMessage('Failed to rename version');
+    show(shown?.find(({ id }) => id === versionId)?.name);
     await refetchChanged(queryClient, queryKey);
   }
 }
