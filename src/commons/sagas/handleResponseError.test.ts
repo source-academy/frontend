@@ -17,7 +17,7 @@ describe('a failed request is reported', () => {
       new Response(long, { status: 500 }),
       'Something went wrong (got 500 response)',
     ],
-  ])('%s', (_, response, message) =>
-    expectSaga(handleResponseError, response).call(showWarningMessage, message).run(),
-  );
+  ])('%s', async (_, response, message) => {
+    await expectSaga(handleResponseError, response).call(showWarningMessage, message).run();
+  });
 });
