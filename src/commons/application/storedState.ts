@@ -1,6 +1,5 @@
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 
-import type { AchievementItem } from '../../features/achievement/AchievementTypes';
 import type { LanguageDirectoryState } from '../../features/directory/LanguageDirectoryTypes';
 import type { PlaygroundState } from '../../features/playground/PlaygroundTypes';
 import type { FeatureFlagsState } from '../featureFlags';
@@ -20,7 +19,6 @@ type NullableValue<T> = {
 
 export type SavedState = {
   session: Partial<SessionState>;
-  achievements: AchievementItem[];
   featureFlags: FeatureFlagsState['modifiedFlags'];
   playgroundIsFolderModeEnabled: boolean;
   playgroundActiveEditorTabIndex: NullableValue<number>;
@@ -79,7 +77,6 @@ export const saveState = (state: OverallState) => {
         assessmentConfigurations: state.session.assessmentConfigurations,
         githubAccessToken: state.session.githubAccessToken,
       },
-      achievements: state.achievement.achievements,
       featureFlags: state.featureFlags.modifiedFlags,
       playgroundIsFolderModeEnabled: state.workspaces.playground.isFolderModeEnabled,
       playgroundActiveEditorTabIndex: {

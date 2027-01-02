@@ -13,8 +13,8 @@ import SessionActions from '../../../commons/application/actions/SessionActions'
 import { numberRegExp } from '../../../features/academy/AcademyTypes';
 
 function Academy() {
-  // On a small screen the navigation, which shows them, is not there until it is opened
-  useNotificationsQuery();
+  // Fetched here for whoever enters a course, also on a small screen, where nothing shows them yet
+  useNotificationsQuery({ staleTime: 0 });
   const { agreedToResearch } = useSession();
 
   return (

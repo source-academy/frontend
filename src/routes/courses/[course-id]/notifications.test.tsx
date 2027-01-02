@@ -39,6 +39,7 @@ const quests = () => screen.getByRole('region', { name: 'Quests' });
 const grading = () => screen.getByRole('region', { name: 'Grading' });
 
 async function openCourse() {
+  const before = sent().filter(request => request === LIST).length;
   const element = (
     <>
       {['Quests', 'Grading'].map(type => (
@@ -62,9 +63,12 @@ async function openCourse() {
     ],
     { initialEntries: ['/courses/1'] },
   );
-  render(<RouterProvider router={router} />, { wrapper: backendWrapper() });
-  await vi.waitFor(() => expect(sent()).toContain(LIST));
+  const view = render(<RouterProvider router={router} />, { wrapper: backendWrapper() });
+  await vi.waitFor(() =>
+    expect(sent().filter(request => request === LIST).length).toBeGreaterThan(before),
+  );
   await settle();
+  return view;
 }
 
 beforeEach(resetBackend);
@@ -143,4 +147,14 @@ test('someone else who logs in does not see the notifications of the last user',
 
   await dispatch(actions.fetchUserAndCourse());
   await vi.waitFor(() => expect(quests()).toHaveTextContent(/^$/));
+});
+
+test('someone who comes back to a course sees what is new', async () => {
+  answer(LIST, { json: [] }, { json: [notification(1, 2)] });
+  const { unmount } = await openCourse();
+  expect(quests()).toHaveTextContent(/^$/);
+  unmount();
+  await openCourse();
+
+  await vi.waitFor(() => expect(quests()).toHaveTextContent('1'));
 });

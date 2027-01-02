@@ -2,16 +2,21 @@ import { IconNames } from '@blueprintjs/icons';
 import { useEffect, useMemo, useState } from 'react';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
-import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useResponsive } from 'src/commons/hooks/useResponsive';
 import { useSession } from 'src/commons/hooks/useSession';
 import classes from 'src/styles/AchievementDashboard.module.scss';
 
-import AchievementActions from '../AchievementActions';
 import { AchievementContext } from '../AchievementConstants';
-import type { AchievementUser, GoalProgress } from '../AchievementTypes';
+import type { AchievementUser } from '../AchievementTypes';
 import { FilterStatus } from '../AchievementTypes';
+import { useUpdateGoalProgress } from '../hooks/useAchievementMutations';
+import {
+  useAchievementsQuery,
+  useAchievementUsersQuery,
+  useGoalsQuery,
+  useStudentAssessmentsQuery,
+} from '../hooks/useAchievementQueries';
 import AchievementInferencer from '../utils/AchievementInferencer';
 import insertFakeAchievements from '../utils/InsertFakeAchievements';
 import AchievementFilter from './AchievementFilter';
@@ -35,17 +40,15 @@ function AchievementDashboard() {
 
   const { canManageAchievements } = usePermissions();
 
-  const achievementAssessmentOverviews = useAppSelector(
-    state => state.achievement.assessmentOverviews,
-  );
-  const users = useAppSelector(state => state.achievement.users);
-  const achievements = useAppSelector(state => state.achievement.achievements);
-  const goals = useAppSelector(state => state.achievement.goals);
-  const userAssessmentOverviews = selectedUser
-    ? achievementAssessmentOverviews
-    : assessmentOverviews;
+  const courseRegId = selectedUser?.courseRegId;
+  const { data: studentAssessments } = useStudentAssessmentsQuery(courseRegId);
+  const { data: users = [] } = useAchievementUsersQuery();
+  const { data: achievements } = useAchievementsQuery();
+  const { data: goals } = useGoalsQuery(courseRegId);
+  const updateGoalProgress = useUpdateGoalProgress();
+  const userAssessmentOverviews = selectedUser ? studentAssessments : assessmentOverviews;
   const inferencer = useMemo(() => {
-    const value = new AchievementInferencer(achievements, goals);
+    const value = new AchievementInferencer(achievements ?? [], goals ?? []);
     if (userAssessmentOverviews && assessmentConfigs) {
       insertFakeAchievements(userAssessmentOverviews, assessmentConfigs, value);
     }
@@ -53,54 +56,11 @@ function AchievementDashboard() {
   }, [achievements, goals, userAssessmentOverviews, assessmentConfigs]);
 
   const dispatch = useAppDispatch();
-  const {
-    handleFetchAssessmentOverviews,
-    handleGetAchievements,
-    handleGetGoals,
-    handleGetOwnGoals,
-    handleGetUserAssessmentOverviews,
-    handleGetUsers,
-    handleUpdateGoalProgress,
-  } = useMemo(() => {
-    return {
-      handleFetchAssessmentOverviews: () => dispatch(SessionActions.fetchAssessmentOverviews()),
-      handleGetAchievements: () => dispatch(AchievementActions.getAchievements()),
-      handleGetGoals: (studentCourseRegId: number) =>
-        dispatch(AchievementActions.getGoals(studentCourseRegId)),
-      handleGetOwnGoals: () => dispatch(AchievementActions.getOwnGoals()),
-      handleGetUserAssessmentOverviews: (studentCourseRegId: number) =>
-        dispatch(AchievementActions.getUserAssessmentOverviews(studentCourseRegId)),
-      handleGetUsers: () => dispatch(AchievementActions.getUsers()),
-      handleUpdateGoalProgress: (studentCourseRegId: number, progress: GoalProgress) =>
-        dispatch(AchievementActions.updateGoalProgress(studentCourseRegId, progress)),
-    };
-  }, [dispatch]);
-
-  /**
-   * Fetch the latest achievements and goals from backend when the page is rendered
-   */
   useEffect(() => {
-    if (selectedUser) {
-      handleGetGoals(selectedUser.courseRegId);
-    } else {
-      handleGetOwnGoals();
+    if (!selectedUser) {
+      dispatch(SessionActions.fetchAssessmentOverviews());
     }
-
-    if (selectedUser) {
-      handleGetUserAssessmentOverviews(selectedUser.courseRegId);
-    } else {
-      handleFetchAssessmentOverviews();
-    }
-
-    handleGetAchievements();
-  }, [
-    handleFetchAssessmentOverviews,
-    handleGetAchievements,
-    handleGetGoals,
-    handleGetOwnGoals,
-    handleGetUserAssessmentOverviews,
-    selectedUser,
-  ]);
+  }, [dispatch, selectedUser]);
 
   const filterState = useState<FilterStatus>(FilterStatus.ALL);
   const [filterStatus] = filterState;
@@ -135,8 +95,7 @@ function AchievementDashboard() {
             hiddenState={hiddenState}
             studio={group || 'Staff'}
             users={users}
-            getUsers={handleGetUsers}
-            updateGoalProgress={handleUpdateGoalProgress}
+            updateGoalProgress={updateGoalProgress}
           />
         )}
         <div

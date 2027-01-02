@@ -107,14 +107,37 @@ class AchievementDraftStore {
   removeAchievement = (uuid: string) => this.update({ type: 'removeAchievement', uuid });
   removeGoalDefinition = (uuid: string) => this.update({ type: 'removeGoal', uuid });
 
-  markPublished = () => {
-    this.operations = [];
+  /**
+   * To be called when the draft is sent. What it changed stays applied to whatever is fetched in the
+   * meantime, until the answer is known: `done` once the published data has been fetched, or `failed`,
+   * after which the draft can be published again.
+   */
+  beginPublication = () => {
+    const { deletedAchievementUuids, deletedGoalUuids } = this.snapshot;
+    const published = this.operations.length;
     this.setSnapshot({
       ...this.snapshot,
       isDirty: false,
       deletedAchievementUuids: [],
       deletedGoalUuids: [],
     });
+    return {
+      done: () => {
+        this.operations = this.operations.slice(published);
+      },
+      failed: () => {
+        const union = (...uuids: (readonly string[])[]) => [...new Set(uuids.flat())];
+        this.setSnapshot({
+          ...this.snapshot,
+          isDirty: true,
+          deletedAchievementUuids: union(
+            deletedAchievementUuids,
+            this.snapshot.deletedAchievementUuids,
+          ),
+          deletedGoalUuids: union(deletedGoalUuids, this.snapshot.deletedGoalUuids),
+        });
+      },
+    };
   };
 
   private update(operation: DraftOperation): void {

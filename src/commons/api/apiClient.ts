@@ -50,9 +50,11 @@ export const apiClient = {
   delete: (path: string, body?: object) => request('DELETE', path, body).then(() => true),
 };
 
-/** The path of a request about the course that the user has selected. */
-export function coursePath(path: string) {
-  const { courseId } = store.getState().session;
+/**
+ * The path of a request about a course: the one that the user has selected, unless it is named, as
+ * it must be when the user can select another before the request is sent.
+ */
+export function coursePath(path: string, courseId = store.getState().session.courseId) {
   if (!courseId) {
     showWarningMessage('No course selected!', BRIEF_NOTIFICATION_TIMEOUT_MS);
     throw new Error('No course selected');

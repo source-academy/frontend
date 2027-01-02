@@ -4,158 +4,109 @@ import {
   resetBackend,
   sent,
   sentRequests,
+  settle,
   store,
   warnings,
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
-import {
-  type ChangeCase,
-  type FetchCase,
-  testChanges,
-  testFetches,
-} from 'src/commons/sagas/__fixtures__/requestCases';
 import { actions } from 'src/commons/utils/ActionsHelper';
+import { queryClient } from 'src/queryClient';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { EventType, GoalType } from './AchievementTypes';
+import {
+  bulkUpdateAchievements,
+  bulkUpdateGoals,
+  getAchievements,
+  getGoals,
+  getOwnGoals,
+  removeAchievement,
+  removeGoal,
+} from './api';
+import { achievementQueries } from './queries';
 
 vi.mock('src/commons/utils/Constants', async importOriginal => {
   const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
   return withBackend(await importOriginal());
 });
 
-const state = () => store.getState();
-
 beforeEach(resetBackend);
 
-const progress = { uuid: 'g', count: 1, targetCount: 1, completed: true };
+const achievementJson = {
+  uuid: 'a',
+  title: 'First',
+  xp: 10,
+  isVariableXp: false,
+  release: '2027-01-02T00:00:00Z',
+  deadline: null,
+  isTask: true,
+  position: 1,
+  prerequisiteUuids: [],
+  goalUuids: ['g'],
+  cardBackground: null,
+  view: { coverImage: null, completionText: null, description: null },
+};
+const goalJson = (meta: object) => ({
+  uuid: 'g',
+  text: 'G',
+  achievementUuids: ['a'],
+  meta,
+  type: 'Manual',
+  count: 2,
+  targetCount: 2,
+});
 
-const fetched: FetchCase[] = [
-  {
-    name: 'the users of the achievement pages',
-    action: actions.getUsers(),
-    request: 'GET courses/1/admin/users',
-    json: [{ name: 'Ann', courseRegId: 2, group: 'A', username: 'e1', role: 'student' }],
-    stored: () => state().achievement.users,
-    expected: [{ name: 'Ann', courseRegId: 2, group: 'A', username: 'e1' }],
-  },
-  {
-    name: 'the assessments of a student',
-    action: actions.getUserAssessmentOverviews(2),
-    request: 'GET courses/1/admin/users/2/assessments',
-    json: [{ id: 1, gradedCount: 1, questionCount: 2 }],
-    stored: () => state().achievement.assessmentOverviews,
-    expected: [{ id: 1 }],
-  },
-];
+test('achievements have their dates read, and no text where the backend has null', async () => {
+  answer('GET courses/1/achievements', { json: [achievementJson] });
 
-const silent: ChangeCase[] = [
-  {
-    name: 'saving goal progress',
-    action: actions.updateOwnGoalProgress(progress),
-    request: 'POST courses/1/self/goals/g/progress',
-    body: { progress },
-  },
-  {
-    name: 'saving achievements',
-    action: actions.bulkUpdateAchievements([]),
-    request: 'PUT courses/1/admin/achievements',
-    body: { achievements: [] },
-  },
-  {
-    name: 'saving goals',
-    action: actions.bulkUpdateGoals([
-      { uuid: 'g', text: 'G', meta: { type: 'Manual', targetCount: 2 } } as any,
-    ]),
-    request: 'PUT courses/1/admin/goals',
-    body: {
-      goals: [
-        {
-          uuid: 'g',
-          text: 'G',
-          type: 'Manual',
-          targetCount: 2,
-          meta: { type: 'Manual', targetCount: 2 },
-        },
-      ],
-    },
-  },
-  {
-    name: 'removing an achievement',
-    action: actions.removeAchievement('a'),
-    request: 'DELETE courses/1/admin/achievements/a',
-    body: { uuid: 'a' },
-  },
-  {
-    name: 'removing a goal',
-    action: actions.removeGoal('g'),
-    request: 'DELETE courses/1/admin/goals/g',
-    body: { uuid: 'g' },
-  },
-];
-
-testFetches(fetched);
-testChanges([], silent);
-
-test('achievements are stored with their dates read', async () => {
-  answer('GET courses/1/achievements', {
-    json: [{ uuid: 'a', release: '2027-01-02T00:00:00Z', deadline: null, view: {} }],
-  });
-  await dispatch(actions.getAchievements());
-  expect(state().achievement.achievements).toMatchObject([
+  expect(await getAchievements()).toMatchObject([
     {
       uuid: 'a',
-      title: '',
       release: new Date('2027-01-02T00:00:00Z'),
       deadline: undefined,
+      cardBackground: '',
       view: { coverImage: '', completionText: '', description: '' },
     },
   ]);
 });
 
 test.each([
-  ['the user', actions.getOwnGoals(), 'GET courses/1/self/goals', 'own'],
-  ['a student', actions.getGoals(2), 'GET courses/1/admin/users/2/goals', 'theirs'],
-])(
-  'the goals of %s are stored with their completion worked out',
-  async (_, action, request, uuid) => {
-    answer(request, { json: [{ uuid, meta: { type: 'Manual' }, count: 2, targetCount: 2 }] });
-    await dispatch(action);
-    expect(sent()).toEqual([request]);
-    expect(state().achievement.goals).toMatchObject([{ uuid, text: '', completed: true }]);
-  },
-);
+  ['the user', getOwnGoals, 'GET courses/1/self/goals'],
+  ['a student', () => getGoals(2), 'GET courses/1/admin/users/2/goals'],
+])('the goals of %s have their completion worked out', async (_, get, request) => {
+  answer(request, { json: [goalJson({ type: GoalType.MANUAL, targetCount: 2 })] });
 
-test('setting the progress of a student fetches their goals again', async () => {
-  await dispatch(actions.updateGoalProgress(2, progress));
-  expect(sent()).toEqual([
-    'POST courses/1/admin/users/2/goals/g/progress',
-    'GET courses/1/admin/users/2/goals',
+  expect(await get()).toMatchObject([
+    { uuid: 'g', completed: true, meta: { type: GoalType.MANUAL, targetCount: 2 } },
   ]);
+  expect(sent()).toEqual([request]);
+});
+
+test('the dates of an event goal are read', async () => {
+  const dates = ['release', 'deadline', 'observeFrom', 'observeTo'];
+  const all = (value: unknown) => Object.fromEntries(dates.map(date => [date, value]));
+  const meta = { type: GoalType.EVENT, eventNames: [EventType.RUN_CODE], targetCount: 1 };
+  answer('GET courses/1/self/goals', {
+    json: [goalJson({ ...meta, ...all('2027-01-02T00:00:00Z') })],
+  });
+
+  expect((await getOwnGoals())[0].meta).toEqual({
+    ...meta,
+    ...all(new Date('2027-01-02T00:00:00Z')),
+  });
 });
 
 test.each([
-  ['the achievements', actions.getAchievements(), 'GET courses/1/achievements'],
-  ['the goals of the user', actions.getOwnGoals(), 'GET courses/1/self/goals'],
-  ['the goals of a student', actions.getGoals(2), 'GET courses/1/admin/users/2/goals'],
-])('%s stay as they were when the backend fails', async (_, action, request) => {
-  const before = state().achievement;
-  answer(request, { status: 500 });
-  await dispatch(action);
-  expect(sent()).toEqual([request]);
-  expect(state().achievement).toEqual(before);
-  expect(warnings()).toHaveLength(1);
-});
-
-test('refused progress of a student is reported, and their goals are not fetched', async () => {
-  answer('POST courses/1/admin/users/2/goals/g/progress', { status: 400 });
-  await dispatch(actions.updateGoalProgress(2, progress));
-  expect(sent()).toEqual(['POST courses/1/admin/users/2/goals/g/progress']);
-  expect(warnings()).toHaveLength(1);
+  ['an achievement', () => removeAchievement('a'), 'DELETE courses/1/admin/achievements/a', 'a'],
+  ['a goal', () => removeGoal('g'), 'DELETE courses/1/admin/goals/g', 'g'],
+])('removing %s names it', async (_, remove, request, uuid) => {
+  await remove();
+  expect(sentRequests()).toMatchObject([{ request, body: { uuid } }]);
 });
 
 const eventGoal = (uuid: string) => ({
   uuid,
   text: uuid,
+  achievementUuids: [],
   meta: { type: GoalType.EVENT, eventNames: [EventType.RUN_CODE], targetCount: 2 },
   count: 0,
   targetCount: 2,
@@ -165,7 +116,7 @@ const fetches = ['GET courses/1/achievements', 'GET courses/1/self/goals'];
 const counted = (uuid: string) => ({
   request: `POST courses/1/self/goals/${uuid}/progress`,
   token: 'access',
-  body: { progress: { ...eventGoal(uuid), achievementUuids: [], count: 1, completed: false } },
+  body: { progress: { ...eventGoal(uuid), count: 1, completed: false } },
 });
 
 describe('events', () => {
@@ -193,6 +144,34 @@ describe('events', () => {
     expect(sent()).toEqual(fetches);
   });
 
+  test('that come while others are counted add to what those have saved', async () => {
+    answer(
+      'GET courses/1/self/goals',
+      { json: [eventGoal('g')] },
+      { json: [{ ...eventGoal('g'), count: 1 }] },
+    );
+    store.dispatch(actions.handleEvent([[EventType.RUN_CODE]]));
+    await dispatch(actions.handleEvent([[EventType.RUN_CODE]]));
+    const progress = sentRequests().filter(({ request }) => request.startsWith('POST'));
+    expect(progress.map(({ body }) => body.progress.count)).toEqual([1, 2]);
+  });
+
+  test('count for the course where they happened', async () => {
+    store.dispatch(ran);
+    store.dispatch(actions.setCourseRegistration({ courseId: 2 }));
+    await settle();
+    expect(sentRequests().slice(2)).toEqual([counted('g'), counted('h')]);
+  });
+
+  test('leave behind the goals that were fetched, even if none waits for them', async () => {
+    await dispatch(actions.handleEvent([[EventType.ERROR]]));
+    expect(sent()).toEqual(fetches);
+    expect(queryClient.getQueryData(achievementQueries.goals(1).queryKey)).toMatchObject([
+      { uuid: 'g' },
+      { uuid: 'h' },
+    ]);
+  });
+
   test('stop being sent when the backend refuses one', async () => {
     answer('POST courses/1/self/goals/g/progress', { status: 400 });
     await dispatch(ran);
@@ -201,32 +180,21 @@ describe('events', () => {
   });
 });
 
-test('an assessment goal is saved with a target of one', async () => {
-  const meta = { type: GoalType.ASSESSMENT, assessmentNumber: 'M1', requiredCompletionFrac: 0.5 };
-  await dispatch(actions.bulkUpdateGoals([{ uuid: 'g', text: 'G', meta } as any]));
-  expect(sentRequests()[0].body.goals).toEqual([
-    { uuid: 'g', text: 'G', type: GoalType.ASSESSMENT, targetCount: 1, meta },
-  ]);
+test.each([
+  [{ type: GoalType.MANUAL, targetCount: 2 }, 2],
+  [{ type: GoalType.ASSESSMENT, assessmentNumber: 1, requiredCompletionFrac: 0.5 }, 1],
+] as const)('a goal is saved with its target count: %o', async (meta, targetCount) => {
+  await bulkUpdateGoals([{ uuid: 'g', text: 'G', achievementUuids: [], meta }]);
+  expect(sentRequests()[0]).toMatchObject({
+    request: 'PUT courses/1/admin/goals',
+    body: { goals: [{ uuid: 'g', text: 'G', type: meta.type, targetCount, meta }] },
+  });
 });
 
 test('an achievement is saved with its dates, or null where it has none', async () => {
-  await dispatch(
-    actions.bulkUpdateAchievements([{ uuid: 'a', release: new Date('2027-01-02') } as any]),
-  );
-  expect(sentRequests()[0].body.achievements).toEqual([
-    { uuid: 'a', release: '2027-01-02T00:00:00.000Z', deadline: null },
-  ]);
-});
-
-test('the dates of an event goal are read', async () => {
-  const dates = ['release', 'deadline', 'observeFrom', 'observeTo'];
-  const meta = Object.fromEntries(dates.map(date => [date, '2027-01-02T00:00:00Z']));
-  answer('GET courses/1/self/goals', {
-    json: [{ uuid: 'g', meta: { type: GoalType.EVENT, ...meta } }],
+  await bulkUpdateAchievements([{ uuid: 'a', release: new Date('2027-01-02') } as any]);
+  expect(sentRequests()[0]).toMatchObject({
+    request: 'PUT courses/1/admin/achievements',
+    body: { achievements: [{ uuid: 'a', release: '2027-01-02T00:00:00.000Z', deadline: null }] },
   });
-  await dispatch(actions.getOwnGoals());
-  const read = state().achievement.goals[0].meta;
-  expect(read).toMatchObject(
-    Object.fromEntries(dates.map(date => [date, new Date('2027-01-02T00:00:00Z')])),
-  );
 });

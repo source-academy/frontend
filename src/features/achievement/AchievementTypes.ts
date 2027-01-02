@@ -1,4 +1,4 @@
-import type { AssessmentOverview } from 'src/commons/assessment/AssessmentTypes';
+import type { CourseUser } from 'src/commons/courseUsers/schemas';
 
 import type { BooleanExpression } from './ExpressionTypes';
 
@@ -140,16 +140,4 @@ export type AchievementView = {
   completionText: string;
 };
 
-export type AchievementUser = {
-  name?: string;
-  username: string;
-  courseRegId: number;
-  group: string;
-};
-
-export type AchievementState = {
-  achievements: AchievementItem[];
-  goals: AchievementGoal[];
-  users: AchievementUser[];
-  assessmentOverviews: AssessmentOverview[];
-};
+export type AchievementUser = Pick<CourseUser, 'name' | 'username' | 'courseRegId' | 'group'>;
