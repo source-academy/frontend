@@ -112,10 +112,12 @@ export function* restoreVersionSaga(
   if (questionId === undefined) {
     return;
   }
-  // The newest version is the one that saving has just made
+  const listQuery = versionQueries.list(courseId, questionId);
+  // A fetch from before the save does not have the version that saving has just made, the newest
+  yield call(() => queryClient.cancelQueries({ queryKey: listQuery.queryKey }));
   const versions: CodeVersionMetadata[] = yield call(() =>
     queryClient
-      .fetchQuery({ ...versionQueries.list(courseId, questionId), staleTime: 0 })
+      .fetchQuery({ ...listQuery, staleTime: 0 })
       // The query client has reported it
       .catch(() => []),
   );
