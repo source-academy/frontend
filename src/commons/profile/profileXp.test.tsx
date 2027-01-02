@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { haveOverviews } from 'src/commons/assessment/__fixtures__/overviewBackend';
 import { mockAssessmentOverviews } from 'src/commons/mocks/AssessmentMocks';
 import { answer, resetBackend, store, warnings } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { renderWithBackend } from 'src/commons/sagas/__fixtures__/renderWithBackend';
@@ -16,8 +17,7 @@ const OWN = 'GET courses/1/user/total_xp';
 
 const openProfile = () => {
   store.dispatch(actions.setUser({ userId: 1, name: 'Ann', courses: [{ courseId: 1 }] } as any));
-  store.dispatch(actions.updateAssessmentOverviews(mockAssessmentOverviews));
-  answer('GET courses/1/assessments', { json: mockAssessmentOverviews });
+  haveOverviews(...mockAssessmentOverviews);
   renderWithBackend(<Profile isOpen onClose={() => {}} />);
 };
 
