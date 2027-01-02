@@ -1,4 +1,5 @@
 import { configureStore, type Middleware } from '@reduxjs/toolkit';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -76,7 +77,9 @@ const switchCourses = async (from: CourseSetup, to: CourseSetup) => {
 
   render(
     <Provider store={store}>
-      <RouterProvider router={router} />
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
     </Provider>,
   );
   await waitFor(() => expect(router.state.location.pathname).not.toBe('/courses/2'));
@@ -114,7 +117,9 @@ describe('a course without a game or assessment types', () => {
     );
     render(
       <Provider store={mockInitialStore({ session: { role, assessmentConfigurations: [] } })}>
-        <RouterProvider router={router} />
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
       </Provider>,
     );
     await waitFor(() => expect(router.state.location.pathname).toBe(destination));
