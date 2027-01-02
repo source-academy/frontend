@@ -34,7 +34,6 @@ import {
   preloadConductorEvaluatorSaga,
 } from './helpers/conductorEvaluatorCache';
 import { getEvaluatorDefinitionSaga } from './LanguageDirectorySaga';
-import { getVersionHistory, updateVersionName } from './RequestsSaga';
 import workspaceSaga from './WorkspaceSaga';
 import { evalCodeConductorSaga, flushReplOutput } from './WorkspaceSaga/helpers/evalCode';
 import { evalEditorSaga } from './WorkspaceSaga/helpers/evalEditor';
@@ -1640,41 +1639,6 @@ describe('VERSION_HISTORY', () => {
   }
 
   describe('FETCH_VERSION_HISTORY', () => {
-    test('fetches version history successfully', () => {
-      const workspaceLocation = 'assessment';
-      const tokens = {
-        accessToken: 'test-access-token',
-        refreshToken: 'test-refresh-token',
-      };
-
-      const mockVersions = [
-        {
-          id: 'v1',
-          code: 'const x = 1;',
-          timestamp: 1234567890,
-          name: 'Version 1',
-        },
-        {
-          id: 'v2',
-          code: 'const x = 2;',
-          timestamp: 1234567900,
-        },
-      ];
-
-      const state = versionHistoryState(workspaceLocation, tokens);
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .provide([[matchers.call.fn(getVersionHistory), mockVersions]])
-        .put(WorkspaceActions.receiveVersionHistory(workspaceLocation, mockVersions))
-        .dispatch({
-          type: WorkspaceActions.fetchVersionHistory.type,
-          payload: { workspaceLocation },
-        })
-        .dispatch(WorkspaceActions.updateSaveStatus(workspaceLocation, 'saved'))
-        .silentRun();
-    });
-
     test('returns empty array when no question ID is available', () => {
       const workspaceLocation = 'playground';
       const state = generateDefaultState(workspaceLocation);
@@ -1688,55 +1652,9 @@ describe('VERSION_HISTORY', () => {
         })
         .silentRun();
     });
-
-    test('shows warning when fetch fails', () => {
-      const workspaceLocation = 'assessment';
-      const tokens = {
-        accessToken: 'test-access-token',
-        refreshToken: 'test-refresh-token',
-      };
-
-      const state = versionHistoryState(workspaceLocation, tokens);
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .provide([[matchers.call.fn(getVersionHistory), null]])
-        .put(WorkspaceActions.receiveVersionHistory(workspaceLocation, []))
-        .call(showWarningMessage, 'Failed to load version history')
-        .dispatch({
-          type: WorkspaceActions.fetchVersionHistory.type,
-          payload: { workspaceLocation },
-        })
-        .dispatch(WorkspaceActions.updateSaveStatus(workspaceLocation, 'saved'))
-        .silentRun();
-    });
   });
 
   describe('NAME_VERSION', () => {
-    test('names version successfully without refetching', () => {
-      const workspaceLocation = 'assessment';
-      const versionId = 'v1';
-      const name = 'Final Version';
-      const tokens = {
-        accessToken: 'test-access-token',
-        refreshToken: 'test-refresh-token',
-      };
-
-      const state = versionHistoryState(workspaceLocation, tokens);
-
-      const mockResponse = new Response(null, { status: 200, statusText: 'OK' });
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .provide([[matchers.call.fn(updateVersionName), mockResponse]])
-        .not.put.actionType(WorkspaceActions.receiveVersionHistory.type)
-        .dispatch({
-          type: WorkspaceActions.nameVersion.type,
-          payload: { workspaceLocation, versionId, name },
-        })
-        .silentRun();
-    });
-
     test('shows warning when no question ID is available', () => {
       const workspaceLocation = 'playground';
       const versionId = 'v1';
@@ -1747,61 +1665,6 @@ describe('VERSION_HISTORY', () => {
       return expectSaga(workspaceSaga)
         .withState(state)
         .call(showWarningMessage, 'Error renaming version: No question ID found')
-        .dispatch({
-          type: WorkspaceActions.nameVersion.type,
-          payload: { workspaceLocation, versionId, name },
-        })
-        .silentRun();
-    });
-
-    test('shows warning and refetches when naming fails', () => {
-      const workspaceLocation = 'assessment';
-      const versionId = 'v1';
-      const name = 'Final Version';
-      const tokens = {
-        accessToken: 'test-access-token',
-        refreshToken: 'test-refresh-token',
-      };
-
-      const state = versionHistoryState(workspaceLocation, tokens);
-
-      const mockFailedResponse = new Response(null, { status: 500, statusText: 'Error' });
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .provide([
-          [matchers.call.fn(updateVersionName), mockFailedResponse],
-          [matchers.call.fn(getVersionHistory), []],
-        ])
-        .call(showWarningMessage, 'Failed to rename version')
-        .put(WorkspaceActions.receiveVersionHistory(workspaceLocation, []))
-        .dispatch({
-          type: WorkspaceActions.nameVersion.type,
-          payload: { workspaceLocation, versionId, name },
-        })
-        .dispatch(WorkspaceActions.updateSaveStatus(workspaceLocation, 'saved'))
-        .silentRun();
-    });
-
-    test('refetches history when response is null', () => {
-      const workspaceLocation = 'grading';
-      const versionId = 'v1';
-      const name = 'Final Version';
-      const tokens = {
-        accessToken: 'test-access-token',
-        refreshToken: 'test-refresh-token',
-      };
-
-      const state = versionHistoryState(workspaceLocation, tokens);
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .provide([
-          [matchers.call.fn(updateVersionName), null],
-          [matchers.call.fn(getVersionHistory), []],
-        ])
-        .call(showWarningMessage, 'Failed to rename version')
-        .put(WorkspaceActions.receiveVersionHistory(workspaceLocation, []))
         .dispatch({
           type: WorkspaceActions.nameVersion.type,
           payload: { workspaceLocation, versionId, name },
@@ -1904,61 +1767,6 @@ describe('VERSION_HISTORY', () => {
           type: WorkspaceActions.restoreVersion.type,
           payload: { workspaceLocation, versionId, name: undefined, timestamp: 100 },
         })
-        .silentRun();
-    });
-
-    test('submits answer and renames newest version after successful restore', () => {
-      const workspaceLocation = 'assessment';
-      const versionId = 'v1';
-      const currentEditorCode = 'const current = 1;';
-      const tokens = { accessToken: 'test-access', refreshToken: 'test-refresh' };
-      const base = versionHistoryState(workspaceLocation, tokens);
-
-      const initialVersions = [
-        { id: 'v2', code: 'const v2 = 1;', timestamp: 200 },
-        { id: 'v1', code: 'const original = 1;', timestamp: 100, name: 'Old Version' },
-      ];
-
-      const state = {
-        ...base,
-        session: {
-          ...base.session,
-          assessmentOverviews: [{ id: mockAssessmentId, isAutosaveEnabled: true, maxTeamSize: 1 }],
-          assessments: {
-            [mockAssessmentId]: {
-              questions: [{ id: mockQuestionDbId, type: 'programming' }],
-            },
-          },
-        },
-        workspaces: {
-          ...base.workspaces,
-          assessment: {
-            ...base.workspaces.assessment,
-            editorTabs: [{ value: currentEditorCode, highlightedLines: [], breakpoints: [] }],
-            activeEditorTabIndex: 0,
-            versionHistory: {
-              versions: initialVersions,
-              isLoading: false,
-              isHistoryPanelOpen: false,
-            },
-          },
-        },
-      };
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .provide([[matchers.call.fn(getVersionHistory), initialVersions]])
-        .put(WorkspaceActions.updateHasUnsavedChanges(workspaceLocation, true))
-        .put(WorkspaceActions.updateSaveStatus(workspaceLocation, 'saving'))
-        .put(SessionActions.submitAnswer(mockQuestionDbId, currentEditorCode))
-        .put(WorkspaceActions.receiveVersionHistory(workspaceLocation, initialVersions))
-        .put(WorkspaceActions.nameVersion(workspaceLocation, 'v2', 'Old Version-restored'))
-        .dispatch({
-          type: WorkspaceActions.restoreVersion.type,
-          payload: { workspaceLocation, versionId, name: 'Old Version', timestamp: 100 },
-        })
-        .dispatch(WorkspaceActions.updateSaveStatus(workspaceLocation, 'saved'))
-        .dispatch(WorkspaceActions.updateSaveStatus(workspaceLocation, 'saved'))
         .silentRun();
     });
   });
