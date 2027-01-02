@@ -46,14 +46,6 @@ const cases: FetchCase[] = [
     stored: () => state().session.assessmentConfigurations,
     expected: [{ type: 'Quests', assessmentConfigId: 2 }],
   },
-  {
-    name: 'the course registrations',
-    action: actions.fetchAdminPanelCourseRegistrations(),
-    request: 'GET courses/1/admin/users',
-    json: [{ courseRegId: 2, username: 'e1' }],
-    stored: () => state().session.userCourseRegistrations,
-    expected: [{ courseRegId: 2, username: 'e1' }],
-  },
 ];
 
 testFetches(cases);

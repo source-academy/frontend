@@ -11,7 +11,7 @@ test.each([
 ])('a user with role %s can be deleted: %s', (role, isDeletable) => {
   render(
     <UserActionsCell
-      data={{ courseRegId: 1, courseId: 1, role, username: 'e0001', name: 'Bob' }}
+      data={{ courseRegId: 1, role, username: 'e0001', name: 'Bob', group: null }}
       rowIndex={0}
       handleDeleteUserFromCourse={vi.fn()}
     />,

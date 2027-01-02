@@ -3,7 +3,7 @@ import { type ColDef, type GridApi, type GridReadyEvent } from 'ag-grid-communit
 import { AgGridReact } from 'ag-grid-react';
 import { useRef } from 'react';
 import { Role } from 'src/commons/application/ApplicationTypes';
-import type { AdminPanelCourseRegistration } from 'src/commons/application/types/SessionTypes';
+import type { CourseUser } from 'src/commons/courseUsers/schemas';
 import { themeSource } from 'src/commons/ui/agGrid/theme';
 import classes from 'src/styles/UserConfigPanel.module.scss';
 
@@ -12,7 +12,7 @@ import UserActionsCell from './UserActionsCell';
 
 type Props = {
   courseRegId?: number;
-  userCourseRegistrations?: AdminPanelCourseRegistration[];
+  users?: CourseUser[];
   handleUpdateUserRole: (courseRegId: number, role: Role) => void;
   handleDeleteUserFromCourse: (courseRegId: number) => void;
 };
@@ -34,11 +34,9 @@ const defaultColumnDefs: ColDef = {
 function UserConfigPanel(props: Props) {
   const gridApi = useRef<GridApi>(null);
 
-  const userCourseRegistrations = props.userCourseRegistrations?.map(e =>
-    !e.name ? { ...e, name: '(user has yet to log in)' } : e,
-  );
+  const users = props.users?.map(e => (!e.name ? { ...e, name: '(user has yet to log in)' } : e));
 
-  const columnDefs: ColDef<AdminPanelCourseRegistration>[] = [
+  const columnDefs: ColDef<CourseUser>[] = [
     { headerName: 'Name', field: 'name', sort: 'asc' },
     { headerName: 'Username', field: 'username' },
     { headerName: 'Group', field: 'group' },
@@ -88,7 +86,7 @@ function UserConfigPanel(props: Props) {
         columnDefs={columnDefs}
         defaultColDef={defaultColumnDefs}
         onGridReady={onGridReady}
-        rowData={userCourseRegistrations}
+        rowData={users}
         rowHeight={36}
         suppressCellFocus
         suppressMovableColumns

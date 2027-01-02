@@ -4,7 +4,6 @@ import { toResponse } from 'src/commons/api/toResponse';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { type OverallState, Role } from 'src/commons/application/ApplicationTypes';
 import type {
-  AdminPanelCourseRegistration,
   CourseConfiguration,
   UpdateCourseConfiguration,
 } from 'src/commons/application/types/SessionTypes';
@@ -24,19 +23,14 @@ import WorkspaceActions from 'src/commons/workspace/WorkspaceActions';
 import AcademyActions from 'src/features/academy/AcademyActions';
 
 import {
-  addUsers,
   createCourse,
   deleteAssessmentConfig,
   getAssessmentConfigs,
   getCourseConfig,
-  getUserCourseRegistrations,
-  removeUser,
   updateAssessmentConfigs,
   updateCourseConfig,
   updateResearchAgreement,
-  updateUserRole,
 } from './api';
-import type { UsernameRoleGroup } from './subcomponents/AddUserPanel';
 
 const AdminPanelSaga = combineSagaHandlers({
   [SessionActions.fetchCourseConfig.type]: function* () {
@@ -113,14 +107,6 @@ const AdminPanelSaga = combineSagaHandlers({
       return yield handleResponseError(resp);
     }
   },
-  [SessionActions.fetchAdminPanelCourseRegistrations.type]: function* (action) {
-    const courseRegistrations: AdminPanelCourseRegistration[] | null = yield call(() =>
-      getUserCourseRegistrations().catch(showApiError),
-    );
-    if (courseRegistrations) {
-      yield put(actions.setAdminPanelCourseRegistrations(courseRegistrations));
-    }
-  },
   [AcademyActions.createCourse.type]: function* (action) {
     const courseConfig: UpdateCourseConfiguration = action.payload;
 
@@ -174,17 +160,6 @@ const AdminPanelSaga = combineSagaHandlers({
     yield call(showSuccessMessage, 'Successfully created your new course!');
     yield routerNavigate(coursePaths(courseRegistration.courseId).course);
   },
-  [AcademyActions.addNewUsersToCourse.type]: function* (action) {
-    const { users, provider }: { users: UsernameRoleGroup[]; provider: string } = action.payload;
-
-    const resp: Response | null = yield call(() => toResponse(addUsers(users, provider)));
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.fetchAdminPanelCourseRegistrations());
-    yield call(showSuccessMessage, 'Users added!');
-  },
   [SessionActions.updateCourseResearchAgreement.type]: function* (action) {
     const { agreedToResearch } = action.payload;
 
@@ -197,28 +172,6 @@ const AdminPanelSaga = combineSagaHandlers({
 
     yield put(actions.setCourseRegistration({ agreedToResearch }));
     yield call(showSuccessMessage, 'Research preference saved!');
-  },
-  [SessionActions.updateUserRole.type]: function* (action) {
-    const { courseRegId, role }: { courseRegId: number; role: Role } = action.payload;
-
-    const resp: Response | null = yield call(() => toResponse(updateUserRole(courseRegId, role)));
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.fetchAdminPanelCourseRegistrations());
-    yield call(showSuccessMessage, 'Role updated!');
-  },
-  [SessionActions.deleteUserCourseRegistration.type]: function* (action) {
-    const { courseRegId }: { courseRegId: number } = action.payload;
-
-    const resp: Response | null = yield call(() => toResponse(removeUser(courseRegId)));
-    if (!resp || !resp.ok) {
-      return yield handleResponseError(resp);
-    }
-
-    yield put(actions.fetchAdminPanelCourseRegistrations());
-    yield call(showSuccessMessage, 'User deleted!');
   },
 });
 

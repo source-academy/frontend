@@ -1,6 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { courseUserQueries } from 'src/commons/courseUsers/queries';
-import { usePermissions } from 'src/commons/hooks/usePermissions';
 import { useSession } from 'src/commons/hooks/useSession';
 
 import { achievementQueries } from '../queries';
@@ -34,14 +32,5 @@ export function useStudentAssessmentsQuery(courseRegId: number | undefined) {
     ...achievementQueries.assessmentOverviews(courseId, courseRegId ?? 0),
     enabled: courseId !== undefined && courseRegId !== undefined,
     staleTime,
-  });
-}
-
-export function useAchievementUsersQuery() {
-  const { courseId } = useSession();
-  const { canManageAchievements } = usePermissions();
-  return useQuery({
-    ...courseUserQueries.list(courseId),
-    enabled: courseId !== undefined && canManageAchievements,
   });
 }

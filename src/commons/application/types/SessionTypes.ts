@@ -53,7 +53,6 @@ export type SessionState = {
   readonly assetsPrefix?: string;
 
   readonly assessmentConfigurations?: AssessmentConfiguration[];
-  readonly userCourseRegistrations?: AdminPanelCourseRegistration[];
 
   // For research data collection
   readonly agreedToResearch?: boolean | null;
@@ -123,15 +122,6 @@ export type CourseConfiguration = {
   pixelbotRoutingPrompt?: string;
   pixelbotAnswerPrompt?: string;
   feedbackUrl?: string;
-};
-
-export type AdminPanelCourseRegistration = {
-  courseRegId: number;
-  courseId: number;
-  name?: string;
-  username: string;
-  role: Role;
-  group?: string;
 };
 
 export type UpdateCourseConfiguration = Partial<CourseConfiguration & { llmApiKey: string }>;

@@ -9,13 +9,13 @@ import {
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
 import { useCallback, useState } from 'react';
-import type { AdminPanelCourseRegistration } from 'src/commons/application/types/SessionTypes';
+import type { CourseUser } from 'src/commons/courseUsers/schemas';
 import { canBeRemovedFromCourse } from 'src/commons/permissions/permissions';
 import ControlButton from 'src/commons/ui/ControlButton';
 import { showWarningMessage } from 'src/commons/utils/notifications/NotificationsHelper';
 
 type Props = {
-  data: AdminPanelCourseRegistration;
+  data: CourseUser;
   rowIndex: number; // unused prop
   handleDeleteUserFromCourse: (courseRegId: number) => void;
 };

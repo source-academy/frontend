@@ -1,7 +1,6 @@
 import { apiClient, coursePath } from 'src/commons/api/apiClient';
 import type { Role } from 'src/commons/application/ApplicationTypes';
 import type {
-  AdminPanelCourseRegistration,
   CourseConfiguration,
   UpdateCourseConfiguration,
 } from 'src/commons/application/types/SessionTypes';
@@ -75,9 +74,6 @@ export const updateAssessmentConfigs = async (
 
 export const deleteAssessmentConfig = async (assessmentConfigId: number) =>
   apiClient.delete(coursePath(`admin/config/assessment_config/${assessmentConfigId}`));
-
-export const getUserCourseRegistrations = async () =>
-  apiClient.get<AdminPanelCourseRegistration[]>(coursePath('admin/users'));
 
 export const addUsers = async (users: UsernameRoleGroup[], provider: string) =>
   apiClient.putForStatus(coursePath('admin/users'), { users, provider });

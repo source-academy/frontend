@@ -1,7 +1,7 @@
 import { HTMLSelect, Popover, Position } from '@blueprintjs/core';
 import { useCallback } from 'react';
 import { Role } from 'src/commons/application/ApplicationTypes';
-import type { AdminPanelCourseRegistration } from 'src/commons/application/types/SessionTypes';
+import type { CourseUser } from 'src/commons/courseUsers/schemas';
 
 const roleOptions = [
   { label: 'Student', value: Role.Student },
@@ -10,7 +10,7 @@ const roleOptions = [
 ];
 
 type Props = {
-  data: AdminPanelCourseRegistration;
+  data: CourseUser;
   rowIndex: number;
   courseRegId: number;
   handleUpdateUserRole: (courseRegId: number, role: Role) => void;
