@@ -1,6 +1,6 @@
 import type { OptionType } from 'src/features/teamFormation/TeamFormationForm';
 
-import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
+import type { TeamFormationOverview } from '../../features/teamFormation/schemas';
 import { Role } from '../application/ApplicationTypes';
 import { mockFetchRole, mockFetchStudents } from './UserMocks';
 

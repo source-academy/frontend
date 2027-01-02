@@ -24,17 +24,9 @@ import {
 } from './AssessmentMocks';
 import { mockFetchGrading, mockGradingQuery } from './GradingMocks';
 import {
-  mockBulkUploadTeam,
-  mockCreateTeam,
-  mockDeleteTeam,
-  mockFetchTeamFormationOverview,
-  mockUpdateTeam,
-} from './TeamFormationMocks';
-import {
   mockAdminPanelCourseRegistrations,
   mockCourseConfigurations,
   mockCourseRegistrations,
-  mockFetchStudents,
   mockNotifications,
   mockUser,
 } from './UserMocks';
@@ -147,96 +139,6 @@ export function* mockBackendSaga(): SagaIterator {
 
       yield call(showSuccessMessage, 'Submitted!', 2000);
       return yield put(actions.updateAssessmentOverviews(newOverviews));
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.fetchTeamFormationOverviews.type,
-    function* (action: ReturnType<typeof actions.fetchTeamFormationOverviews>): any {
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const filterToGroup = action.payload;
-      const teamFormationOverviews = yield call(() =>
-        mockFetchTeamFormationOverview(accessToken, filterToGroup),
-      );
-      if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
-      }
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.createTeam.type,
-    function* (action: ReturnType<typeof actions.createTeam>): any {
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const { assessment, teams } = action.payload;
-
-      const teamFormationOverviews = yield call(() =>
-        mockCreateTeam(accessToken, assessment.id, assessment.title, assessment.type, teams),
-      );
-      if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
-      }
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.bulkUploadTeam.type,
-    function* (action: ReturnType<typeof actions.bulkUploadTeam>): any {
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const { assessment, file } = action.payload;
-
-      const teamFormationOverviews = yield call(() =>
-        mockBulkUploadTeam(accessToken, assessment.id, assessment.title, assessment.type, file),
-      );
-      if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
-      }
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.updateTeam.type,
-    function* (action: ReturnType<typeof actions.updateTeam>): any {
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const { teamId, assessment, teams } = action.payload;
-
-      const teamFormationOverviews = yield call(() =>
-        mockUpdateTeam(
-          accessToken,
-          teamId,
-          assessment.id,
-          assessment.title,
-          assessment.type,
-          teams,
-        ),
-      );
-      if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
-      }
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.deleteTeam.type,
-    function* (action: ReturnType<typeof actions.deleteTeam>): any {
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const { teamId } = action.payload;
-
-      const teamFormationOverviews = yield call(() => mockDeleteTeam(accessToken, teamId));
-      if (teamFormationOverviews !== null) {
-        yield put(actions.updateTeamFormationOverviews(cloneDeep(teamFormationOverviews)));
-      }
-    },
-  );
-
-  yield takeEvery(
-    SessionActions.fetchStudents.type,
-    function* (action: ReturnType<typeof actions.fetchStudents>): any {
-      const accessToken = yield select((state: OverallState) => state.session.accessToken);
-      const students = yield call(() => mockFetchStudents(accessToken));
-      if (students !== null) {
-        yield put(actions.updateStudents(cloneDeep(students)));
-      }
     },
   );
 

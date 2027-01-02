@@ -245,8 +245,6 @@ export const defaultSession: SessionState = {
   agreedToResearch: undefined,
   sessionId: Date.now(),
   githubOctokitObject: { octokit: undefined },
-  students: undefined,
-  teamFormationOverviews: undefined,
   gradings: {},
   notifications: [],
 };
