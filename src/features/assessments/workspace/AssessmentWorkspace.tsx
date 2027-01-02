@@ -308,7 +308,6 @@ function AssessmentWorkspace(props: AssessmentWorkspaceProps) {
     // previous question, so they don't linger until the next run.
     dispatch(resetSideContent(workspaceLocation));
     handleUpdateHasUnsavedChanges(false);
-    dispatch(WorkspaceActions.saveVersion(workspaceLocation));
 
     const chapter = question.library.chapter;
     const questionType = question.type;
