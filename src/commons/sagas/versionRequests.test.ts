@@ -113,4 +113,12 @@ describe('the versions of an answer', () => {
     expect(warnings()).toContain('Failed to load version code');
     expect(history().selectedVersionCode).toBe('');
   });
+
+  test('are warned of once when a new name is already taken', async () => {
+    await fetchHistory();
+    answer(`PUT ${VERSIONS}/4/name`, { status: 409 });
+    await dispatch(actions.nameVersion('assessment', '4', 'Best'));
+
+    expect(warnings()).toEqual(['Failed to rename version']);
+  });
 });
