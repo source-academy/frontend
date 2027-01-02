@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import ControlBarVersionHistoryButton from '../controlBar/ControlBarVersionHistoryButton';
-import VersionHistoryPanel from '../controlBar/VersionHistoryPanel';
+import VersionHistoryPanel from '../controlBar/versionHistoryPanel/VersionHistoryPanel';
 import { useAppDispatch } from '../hooks/useAppDispatch';
 import { useAppSelector } from '../hooks/useAppSelector';
 import { renameVersion } from './renameVersion';
