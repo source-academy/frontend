@@ -37,6 +37,12 @@ SyntaxHighlighter.registerLanguage('ocaml', ocaml);
 SyntaxHighlighter.registerLanguage('python', python);
 SyntaxHighlighter.registerLanguage('scheme', scheme);
 
+declare global {
+  interface Window {
+    __REDUX_STORE__: typeof store;
+  }
+}
+
 initializeSentryLogging();
 initializeAgGridModules();
 startApplicationSagas();
@@ -44,7 +50,7 @@ startApplicationSagas();
 const rootContainer = document.getElementById('root') as HTMLElement;
 const root = createRoot(rootContainer);
 // Exposed on `window` for code outside this bundle and for debugging; nothing in this repository reads it.
-(window as any).__REDUX_STORE__ = store;
+window.__REDUX_STORE__ = store;
 console.log(
   `%cSource Academy ${Constants.sourceAcademyEnvironment}-${Constants.sourceAcademyVersion}; ` +
     `Please visit ${Links.githubIssues} to report bugs or issues.`,

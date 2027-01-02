@@ -98,13 +98,6 @@ function withGraderQuestion(
   };
 }
 
-beforeEach(() => {
-  // Mock the inspector
-  (window as any).Inspector = vi.fn();
-  (window as any).Inspector.highlightClean = vi.fn();
-  (window as any).Inspector.highlightLine = vi.fn();
-});
-
 function withSelectedLanguage(
   state: OverallState,
   language: Partial<OverallState['languageDirectory']['languageMap'][string]> & { id: string },
