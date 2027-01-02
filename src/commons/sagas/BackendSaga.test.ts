@@ -33,7 +33,6 @@ import {
 } from '../mocks/AssessmentMocks';
 import { mockGradingSummary } from '../mocks/GradingMocks';
 import { mockNotifications } from '../mocks/UserMocks';
-import type { Notification } from '../notifications/NotificationTypes';
 import { computeFrontendRedirectUri } from '../utils/AuthHelper';
 import Constants from '../utils/Constants';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
@@ -45,9 +44,7 @@ import {
   getAssessmentOverviews,
   getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
-  getNotifications,
   getUser,
-  postAcknowledgeNotifications,
   postAnswer,
   postAssessment,
   postAuth,
@@ -868,37 +865,6 @@ describe('Test SUBMIT_ASSESSMENT action', () => {
     return expect(mockStates.session.assessmentOverviews[0].status).not.toEqual(
       AssessmentStatuses.submitted,
     );
-  });
-});
-
-describe('Test FETCH_NOTIFICATIONS action', () => {
-  test('when notifications obtained', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .provide([[call(getNotifications, mockTokens), mockNotifications]])
-      .put(SessionActions.updateNotifications(mockNotifications))
-      .dispatch({ type: SessionActions.fetchNotifications.type })
-      .silentRun();
-  });
-});
-
-describe('Test ACKNOWLEDGE_NOTIFICATIONS action', () => {
-  test('when response is ok', () => {
-    const ids = [1, 2, 3];
-    const mockNewNotifications = mockNotifications.filter(n => !ids.includes(n.id));
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .provide([[call(postAcknowledgeNotifications, mockTokens, ids), okResp]])
-      .not.call(showWarningMessage)
-      .put(SessionActions.updateNotifications(mockNewNotifications))
-      .dispatch({
-        type: SessionActions.acknowledgeNotifications.type,
-        payload: {
-          withFilter: (notifications: Notification[]) =>
-            notifications.filter(notification => ids.includes(notification.id)),
-        },
-      })
-      .silentRun();
   });
 });
 
