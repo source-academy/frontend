@@ -17,7 +17,7 @@ import { Fragment, useState } from 'react';
 import { objectKeys } from 'src/commons/utils/TypeHelper';
 import AssessmentTypeBadge from 'src/features/grading/badges/AssessmentTypeBadge';
 import GradingText from 'src/features/grading/GradingText';
-import type { TeamFormationOverview } from 'src/features/teamFormation/TeamFormationTypes';
+import type { TeamFormationOverview } from 'src/features/teamFormation/schemas';
 
 import Flex from '../../commons/ui/Flex';
 import TeamFormationActions from './TeamFormationActions';

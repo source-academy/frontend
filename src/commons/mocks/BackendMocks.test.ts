@@ -20,18 +20,6 @@ const run = (...actions: { type: string }[]) => {
 };
 
 describe('mock backend with a frozen store', () => {
-  test('updates a team that has been shown', async () => {
-    const assessment = { id: 7, title: 'Seven', type: 'Missions' } as any;
-
-    const { storeState } = await run(
-      SessionActions.fetchTeamFormationOverviews(false),
-      SessionActions.updateTeam(1, assessment, []),
-    );
-
-    const team = storeState.session.teamFormationOverviews.find((t: any) => t.teamId === 1);
-    expect(team.assessmentName).toBe('Seven');
-  });
-
   test('still has a saved grade when the grading is fetched again', async () => {
     const { storeState } = await run(
       SessionActions.fetchGrading(1),

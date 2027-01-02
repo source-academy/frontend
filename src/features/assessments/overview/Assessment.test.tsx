@@ -1,4 +1,5 @@
 import type { Store } from '@reduxjs/toolkit';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -49,7 +50,9 @@ const createTestComponent = (mockStore: Store<OverallState>) => {
   );
   return (
     <Provider store={mockStore}>
-      <RouterProvider router={router} />
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
     </Provider>
   );
 };
