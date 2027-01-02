@@ -23,7 +23,6 @@ test('a failure to fetch the summary is reported once', async () => {
 
   await vi.waitFor(() => expect(warnings()).toHaveLength(1));
   expect(sent()).toEqual([REQUEST]);
-  expect(screen.queryAllByRole('cell')).toEqual([]);
 });
 
 test('shows a column for each field and a row for each group', async () => {

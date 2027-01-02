@@ -81,6 +81,7 @@ beforeEach(() => {
     } as any),
   );
   answer(CONTESTS, { json: contests });
+  answer(firstPage, { json: { users: [], total_count: 0 } });
 });
 
 describe('the overall leaderboard', () => {
@@ -142,6 +143,7 @@ describe('the leaderboard of a contest', () => {
     await cells('Entrant 4');
     const [winners, mentions] = screen.getAllByRole('table');
     expect(within(winners).getByText('Entrant 1')).toBeInTheDocument();
+    expect(within(winners).getByText('9.00')).toBeInTheDocument();
     expect(within(winners).queryByText('Entrant 4')).toBeNull();
     expect(within(mentions).getByText('Entrant 4')).toBeInTheDocument();
     expect(sent()).not.toContain(votes(4));
