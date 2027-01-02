@@ -16,7 +16,8 @@ const BACKEND = 'http://backend';
 
 type Sent = { request: string; body?: any; token?: string };
 
-type Reply = { status?: number; json?: unknown; text?: string };
+/** With `after`, the reply waits for that. */
+type Reply = { status?: number; json?: unknown; text?: string; after?: Promise<unknown> };
 
 const requests: Sent[] = [];
 const replies = new Map<string, Reply[]>();
@@ -37,7 +38,7 @@ async function fakeFetch(url: string, init: RequestInit): Promise<Response> {
   const queue = replies.get(request) ?? [];
   const reply = (queue.length > 1 ? queue.shift() : queue[0]) ?? {};
   open++;
-  await Promise.resolve();
+  await reply.after;
   open--;
   const text = reply.text ?? JSON.stringify(reply.json ?? {});
   return new Response(text, { status: reply.status ?? 200 });

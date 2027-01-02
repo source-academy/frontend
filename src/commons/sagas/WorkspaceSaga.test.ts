@@ -1644,41 +1644,6 @@ describe('VERSION_HISTORY', () => {
     return { ...state, session: sessionOverrides };
   }
 
-  describe('FETCH_VERSION_HISTORY', () => {
-    test('returns empty array when no question ID is available', () => {
-      const workspaceLocation = 'playground';
-      const state = generateDefaultState(workspaceLocation);
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .put(WorkspaceActions.receiveVersionHistory(workspaceLocation, []))
-        .dispatch({
-          type: WorkspaceActions.fetchVersionHistory.type,
-          payload: { workspaceLocation },
-        })
-        .silentRun();
-    });
-  });
-
-  describe('NAME_VERSION', () => {
-    test('shows warning when no question ID is available', () => {
-      const workspaceLocation = 'playground';
-      const versionId = 'v1';
-      const name = 'Final Version';
-
-      const state = generateDefaultState(workspaceLocation);
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .call(showWarningMessage, 'Error renaming version: No question ID found')
-        .dispatch({
-          type: WorkspaceActions.nameVersion.type,
-          payload: { workspaceLocation, versionId, name },
-        })
-        .silentRun();
-    });
-  });
-
   describe('RESTORE_VERSION', () => {
     test('returns early for non-assessment workspace', () => {
       const workspaceLocation = 'playground';
@@ -1707,11 +1672,6 @@ describe('VERSION_HISTORY', () => {
           ...base.workspaces,
           assessment: {
             ...base.workspaces.assessment,
-            versionHistory: {
-              versions: [{ id: versionId, code: 'const x = 1;', timestamp: 100 }],
-              isLoading: false,
-              isHistoryPanelOpen: false,
-            },
           },
         },
       };
@@ -1752,11 +1712,6 @@ describe('VERSION_HISTORY', () => {
             ...base.workspaces.assessment,
             editorTabs: [{ value: code, highlightedLines: [], breakpoints: [] }],
             activeEditorTabIndex: 0,
-            versionHistory: {
-              versions: [{ id: versionId, code, timestamp: 100 }],
-              isLoading: false,
-              isHistoryPanelOpen: false,
-            },
           },
         },
       };

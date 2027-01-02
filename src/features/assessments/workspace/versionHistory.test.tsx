@@ -26,6 +26,9 @@ vi.mock('src/commons/controlBar/AceDiffViewer', () => ({
   default: ({ versionCode }: any) => <pre>{versionCode}</pre>,
 }));
 
+// The autosave waits for 3 seconds without a change
+const AUTOSAVE_TIMEOUT_MS = 5_000;
+
 const QUESTION = 'courses/1/assessments/question/31';
 const LIST = `GET ${QUESTION}/versions`;
 const RENAME = `PUT ${QUESTION}/versions/1/name`;
@@ -131,6 +134,26 @@ test('a changed answer is saved when the history is opened, and becomes a versio
   );
 });
 
+test('a version whose saving is under way when the history is opened is listed once it is there', async () => {
+  await openHistory();
+  fireEvent.click(screen.getByLabelText('Close'));
+  const saved = Promise.withResolvers<void>();
+  answer(SAVE, { after: saved.promise });
+  act(() => {
+    store.dispatch(WorkspaceActions.updateEditorValue('assessment', 0, 'changed;'));
+  });
+  await vi.waitFor(() => expect(sent()).toContain(SAVE), AUTOSAVE_TIMEOUT_MS);
+  const fetched = sent().filter(request => request === LIST).length;
+  fireEvent.click(screen.getByText('History'));
+  await vi.waitFor(() =>
+    expect(sent().filter(request => request === LIST)).toHaveLength(fetched + 1),
+  );
+  answer(LIST, { json: [version(3, 'newest'), newer, older] });
+  saved.resolve();
+
+  await vi.waitFor(() => expect(entry('newest')).toBeTruthy());
+}, 10_000);
+
 test('entries without an id or a date are left out', async () => {
   answer(LIST, { json: [newer, { id: null, inserted_at: null }, { ...older, inserted_at: null }] });
   await openHistory();
@@ -182,6 +205,16 @@ describe('a new name', () => {
     expect(entry('first try')).toBeFalsy();
     expect(warnings()).toContain('Failed to rename version');
   });
+
+  test('that is refused gives way to the old one, also if the versions cannot be fetched again', async () => {
+    answer(RENAME, { status: 400 });
+    await openHistory();
+    answer(LIST, { status: 500 });
+    await rename('older', 'first try');
+
+    expect(entry('older')).toBeTruthy();
+    expect(entry('first try')).toBeFalsy();
+  });
 });
 
 describe('a restored version', () => {
@@ -202,6 +235,26 @@ describe('a restored version', () => {
     const { editorTabs, hasUnsavedChanges } = store.getState().workspaces.assessment;
     expect(editorTabs[0].value).toBe('older code');
     expect(hasUnsavedChanges).toBe(false);
+  });
+
+  test('is not confused with the newest version from before it was saved', async () => {
+    await openHistory();
+    fireEvent.click(screen.getByLabelText('Close'));
+    const late = Promise.withResolvers<void>();
+    answer(
+      LIST,
+      { json: [newer, older], after: late.promise },
+      { json: [version(3, null), newer, older] },
+    );
+    fireEvent.click(screen.getByText('History'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore this version' }));
+    await vi.waitFor(() => expect(sent()).toContain(SAVE));
+    await act(async () => void setTimeout(late.resolve, 50));
+
+    await vi.waitFor(() => expect(sent().some(request => request.endsWith('/name'))).toBe(true));
+    expect(sent().filter(request => request.endsWith('/name'))).toEqual([
+      `PUT ${QUESTION}/versions/3/name`,
+    ]);
   });
 
   test('that equals the saved answer makes no version', async () => {

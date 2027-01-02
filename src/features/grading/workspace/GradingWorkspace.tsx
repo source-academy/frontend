@@ -77,7 +77,6 @@ const getDisplayName = (
 function GradingWorkspace(props: Props) {
   const navigate = useNavigate();
   const questionNavigation = useQuestionNavigation();
-  const versionHistory = useVersionHistory(workspaceLocation);
   const replProps = useReplProps(workspaceLocation);
   const { selectedTab, setSelectedTab } = useSideContent(
     workspaceLocation,
@@ -85,6 +84,10 @@ function GradingWorkspace(props: Props) {
   );
 
   const grading = useAppSelector(state => state.session.gradings[props.submissionId]);
+  const versionHistory = useVersionHistory(
+    workspaceLocation,
+    grading?.answers[props.questionId]?.question.id,
+  );
   // The test cases run under the language of the submission shown (see gradingLanguage.ts).
   useSelectGradingLanguage(grading);
   const courseId = useAppSelector(state => state.session.courseId);
