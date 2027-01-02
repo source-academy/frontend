@@ -5,7 +5,6 @@ import { expectSaga } from 'redux-saga-test-plan';
 import { mockTeamFormationOverviews } from 'src/commons/mocks/TeamFormationMocks';
 import { describe, expect, test, vi } from 'vitest';
 
-import DashboardActions from '../../features/dashboard/DashboardActions';
 import LanguageDirectoryActions from '../../features/directory/LanguageDirectoryActions';
 import SessionActions from '../application/actions/SessionActions';
 import {
@@ -31,7 +30,6 @@ import {
   mockAssessmentQuestions,
   mockAssessments,
 } from '../mocks/AssessmentMocks';
-import { mockGradingSummary } from '../mocks/GradingMocks';
 import { mockNotifications } from '../mocks/UserMocks';
 import { computeFrontendRedirectUri } from '../utils/AuthHelper';
 import Constants from '../utils/Constants';
@@ -42,7 +40,6 @@ import BackendSaga from './BackendSaga';
 import {
   getAssessment,
   getAssessmentOverviews,
-  getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
   getUser,
   postAnswer,
@@ -921,29 +918,6 @@ describe('Test UPDATE_LATEST_VIEWED_COURSE action', () => {
       .not.put.actionType(SessionActions.setCourseRegistration.type)
       .not.put.actionType(SessionActions.setCourseConfiguration.type)
       .dispatch({ type: SessionActions.updateLatestViewedCourse.type, payload: { courseId } })
-      .silentRun();
-  });
-});
-
-describe('Test FETCH_GROUP_GRADING_SUMMARY action', () => {
-  test('when grading summary is obtained', () => {
-    return expectSaga(BackendSaga)
-      .withState({ session: { ...mockTokens, role: Role.Staff } })
-      .provide([[call(getGradingSummary, mockTokens), mockGradingSummary]])
-      .put(DashboardActions.updateGroupGradingSummary(mockGradingSummary))
-      .hasFinalState({ session: { ...mockTokens, role: Role.Staff } })
-      .dispatch({ type: DashboardActions.fetchGroupGradingSummary.type })
-      .silentRun();
-  });
-
-  test('when response is null', () => {
-    return expectSaga(BackendSaga)
-      .withState({ session: { ...mockTokens, role: Role.Staff } })
-      .provide([[call(getGradingSummary, mockTokens), null]])
-      .call(getGradingSummary, mockTokens)
-      .not.put.actionType(DashboardActions.updateGroupGradingSummary.type)
-      .hasFinalState({ session: { ...mockTokens, role: Role.Staff } })
-      .dispatch({ type: DashboardActions.fetchGroupGradingSummary.type })
       .silentRun();
   });
 });
