@@ -11,8 +11,8 @@ import { IconNames } from '@blueprintjs/icons';
 import classNames from 'classnames';
 import { useCallback, useMemo, useState } from 'react';
 
-import type { CodeVersion, CodeVersionMetadata } from '../workspace/WorkspaceTypes';
-import AceDiffViewer from './AceDiffViewer';
+import type { CodeVersion, CodeVersionMetadata } from '../../workspace/WorkspaceTypes';
+import AceDiffViewer from '../AceDiffViewer';
 import styles from './VersionHistoryPanel.module.css';
 import VersionName from './VersionName';
 
