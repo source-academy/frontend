@@ -1,10 +1,8 @@
 import { call } from 'redux-saga/effects';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
-import type { OptionType } from 'src/features/teamFormation/TeamFormationForm';
 
 import type { UsernameRoleGroup } from '../../features/adminPanel/subcomponents/AddUserPanel';
 import type { GradingSummary } from '../../features/dashboard/DashboardTypes';
-import type { TeamFormationOverview } from '../../features/teamFormation/TeamFormationTypes';
 import { Role } from '../application/ApplicationTypes';
 import { store } from '../application/store';
 import type {
@@ -29,9 +27,6 @@ import { castLibrary } from '../utils/CastBackend';
 import Constants from '../utils/Constants';
 import { showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import { request } from '../utils/RequestHelper';
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const XLSX = require('xlsx');
 
 /**
  * GET /
@@ -382,201 +377,6 @@ export const postAssessment = async (id: number, tokens: Tokens): Promise<Respon
   });
 
   return resp;
-};
-
-/*
- * GET /courses/{courseId}/admin/teams
- */
-export const getTeamFormationOverviews = async (
-  tokens: Tokens,
-): Promise<TeamFormationOverview[] | null> => {
-  const resp = await request(`${courseId()}/admin/teams`, 'GET', {
-    ...tokens,
-  });
-  if (!resp) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const teamFormationOverviews = await resp.json();
-  return teamFormationOverviews
-    .map((overview: any) => {
-      const teamFormationOverview: TeamFormationOverview = {
-        teamId: overview.teamId,
-        assessmentId: overview.assessmentId,
-        assessmentName: overview.assessmentName,
-        assessmentType: overview.assessmentType,
-        studentIds: overview.studentIds,
-        studentNames: overview.studentNames,
-      };
-      return teamFormationOverview;
-    })
-    .sort(
-      (subX: TeamFormationOverview, subY: TeamFormationOverview) =>
-        subY.assessmentId - subX.assessmentId,
-    );
-};
-
-/*
- * GET /courses/{courseId}/team/{assessmentId}
- */
-export const getTeamFormationOverview = async (
-  assessmentId: number,
-  tokens: Tokens,
-): Promise<TeamFormationOverview | null> => {
-  const resp = await request(`${courseId()}/team/${assessmentId}`, 'GET', {
-    ...tokens,
-  });
-  if (!resp) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const team = await resp.json();
-  const teamFormationOverview: TeamFormationOverview = {
-    teamId: team.teamId,
-    assessmentId: team.assessmentId,
-    assessmentName: team.assessmentName,
-    assessmentType: team.assessmentType,
-    studentIds: team.studentIds,
-    studentNames: team.studentNames,
-  };
-  return teamFormationOverview;
-};
-
-/*
- * POST /courses/{courseId}/admin/teams
- */
-export const postTeams = async (
-  assessmentId: number,
-  teams: OptionType[][],
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const data = {
-    team: {
-      assessment_id: assessmentId,
-      student_ids: teams.map(team => team.map(option => option?.value)),
-    },
-  };
-
-  const resp = await request(`${courseId()}/admin/teams`, 'POST', {
-    body: data,
-    ...tokens,
-  });
-  return resp;
-};
-
-type CsvData = string[][];
-
-/*
- * POST /courses/{courseId}/admin/teams
- */
-export const postUploadTeams = async (
-  assessmentId: number,
-  teams: File,
-  students: User[] | undefined,
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const parsed_teams: OptionType[][] = [];
-
-  const teamsArrayBuffer = await readFileAsArrayBuffer(teams);
-  const workbook = XLSX.read(teamsArrayBuffer, { type: 'array' });
-  const sheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[sheetName];
-  const csvData: CsvData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-
-  for (let i = 0; i < csvData.length; i++) {
-    const studentNames = csvData[i];
-    const team: OptionType[] = [];
-    studentNames.forEach((username: string) => {
-      const student = students?.find((s: any) => s.username.trim() === username.trim());
-      if (student) {
-        team.push({
-          label: student.name,
-          value: student,
-        });
-      }
-    });
-    parsed_teams.push(team);
-  }
-
-  const data = {
-    team: {
-      assessment_id: assessmentId,
-      student_ids: parsed_teams.map(team => team.map(option => option?.value)),
-    },
-  };
-
-  const resp = await request(`${courseId()}/admin/teams`, 'POST', {
-    body: data,
-    ...tokens,
-  });
-  return resp;
-};
-
-const readFileAsArrayBuffer = async (file: File): Promise<ArrayBuffer> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = event => {
-      if (event.target) {
-        const result = event.target.result as ArrayBuffer;
-        resolve(result);
-      } else {
-        reject(new Error('Error reading file'));
-      }
-    };
-    reader.onerror = event => {
-      reject(new Error('Error reading file'));
-    };
-    reader.readAsArrayBuffer(file);
-  });
-};
-
-/*
- * PUT /courses/{courseId}/admin/teams/{teamId}
- */
-export const putTeams = async (
-  assessmentId: number,
-  teamId: number,
-  teams: OptionType[][],
-  tokens: Tokens,
-): Promise<Response | null> => {
-  const data = {
-    teamId: teamId,
-    assessmentId: assessmentId,
-    student_ids: teams.map(team => team.map(option => option?.value)),
-  };
-
-  const resp = await request(`${courseId()}/admin/teams/${teamId}`, 'PUT', {
-    body: data,
-    ...tokens,
-  });
-  return resp;
-};
-
-/*
- * DELETE /courses/{courseId}/admin/teams/{teamId}
- */
-export const deleteTeam = async (teamId: number, tokens: Tokens): Promise<Response | null> => {
-  const data = {
-    teamId: teamId,
-  };
-
-  const resp = await request(`${courseId()}/admin/teams/${teamId}`, 'DELETE', {
-    body: data,
-    ...tokens,
-  });
-  return resp;
-};
-
-/*
- * GET /courses/{courseId}/admin/users/teamformation
- */
-export const getStudents = async (tokens: Tokens): Promise<User[] | null> => {
-  const resp = await request(`${courseId()}/admin/users/teamformation`, 'GET', {
-    ...tokens,
-  });
-  if (!resp || !resp.ok) {
-    return null;
-  }
-
-  return await resp.json();
 };
 
 /**
