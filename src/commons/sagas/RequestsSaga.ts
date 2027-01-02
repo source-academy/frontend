@@ -1,5 +1,4 @@
 import { call } from 'redux-saga/effects';
-import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
 
 import { store } from '../application/store';
 import type {
@@ -118,44 +117,6 @@ export const putLatestViewedCourse = async (
 };
 
 /**
- * GET /courses/{courseId}/user/total_xp
- */
-export const getTotalXp = async (tokens: Tokens, courseRegId?: number): Promise<number | null> => {
-  let resp;
-  if (courseRegId !== undefined) {
-    // If courseRegId is provided, get the total XP of a specific student
-    resp = await request(`${courseId()}/admin/users/${courseRegId}/total_xp`, 'GET', {
-      ...tokens,
-    });
-  } else {
-    // Otherwise, get the total XP of the current user
-    resp = await request(`${courseId()}/user/total_xp`, 'GET', {
-      ...tokens,
-    });
-  }
-
-  if (!resp || !resp.ok) {
-    return null; // invalid accessToken _and_ refreshToken
-  }
-  const totalXp = await resp.json();
-  return totalXp;
-};
-
-/**
- * GET /courses/{courseId}/admin/grading/summary
- */
-export const getGradingSummary = async (tokens: Tokens): Promise<GradingSummary | null> => {
-  const resp = await request(`${courseId()}/admin/grading/summary`, 'GET', {
-    ...tokens,
-  });
-  if (!resp || !resp.ok) {
-    return null;
-  }
-
-  return await resp.json();
-};
-
-/**
  * Handles display of warning notifications for failed HTTP requests, i.e. those with no response
  * or a HTTP error status code (not 2xx).
  *
@@ -178,14 +139,3 @@ export function* handleResponseError(resp: Response | null): any {
 
   yield call(showWarningMessage, respText);
 }
-
-const courseId: () => string = () => {
-  const id = store.getState().session.courseId;
-  if (id) {
-    return `courses/${id}`;
-  } else {
-    // TODO(#4768): Rewrite this logic
-    showWarningMessage(`No course selected!`, BRIEF_NOTIFICATION_TIMEOUT_MS);
-    throw new Error(`No course selected`);
-  }
-};
