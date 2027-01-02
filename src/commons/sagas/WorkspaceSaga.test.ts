@@ -9,7 +9,6 @@ import * as matchers from 'redux-saga-test-plan/matchers';
 import type { StaticProvider } from 'redux-saga-test-plan/providers';
 import { throwError } from 'redux-saga-test-plan/providers';
 import { WORKSPACE_BASE_PATHS } from 'src/commons/fileSystem/workspacePaths';
-import { gradingQueries } from 'src/features/grading/queries';
 import { queryClient } from 'src/queryClient';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -68,15 +67,8 @@ function generateDefaultState(
   };
 }
 
-/** The submission that the grading workspace of a default state has fetched. */
-const haveGrading = (submissionId: number, question: object) =>
-  queryClient.setQueryData(
-    gradingQueries.submission(defaultState.session.courseId, submissionId).queryKey,
-    { answers: [{ question }] },
-  );
-
 /**
- * `state`, with a question open in its `assessment` or `grading` workspace whose test cases run
+ * `state`, with a question open in its `assessment` workspace whose test cases run
  * under the given language and evaluator (there is no default language for those that name none),
  * and a language directory that has them.
  */
@@ -88,7 +80,6 @@ function withGraderQuestion(
     ({ id, name: id, evaluators: [{ id: evaluator }] }) as ILanguageDefinition;
   const library = { chapter: 1, ...grader, external: { name: 'NONE', symbols: [] }, globals: [] };
   const question = { library, frontendGradingLibrary: library };
-  haveGrading(1, question);
   return {
     ...state,
     languageDirectory: {
@@ -106,7 +97,6 @@ function withGraderQuestion(
     workspaces: {
       ...state.workspaces,
       assessment: { ...state.workspaces.assessment, currentAssessment: 1, currentQuestion: 0 },
-      grading: { ...state.workspaces.grading, currentSubmission: 1, currentQuestion: 0 },
     } as unknown as OverallState['workspaces'],
   };
 }
@@ -983,7 +973,7 @@ function outputOf(...entries: object[]): StaticProvider {
 }
 
 describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
-  const workspaceLocation: WorkspaceLocation = 'grading';
+  const workspaceLocation: WorkspaceLocation = 'assessment';
   const programPrependValue = 'COUNTER = 0';
   const editorValue = 'def f():\n    return True';
   const programPostpendValue = 'RESULT = f()';
@@ -1069,13 +1059,16 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
       defaultFileExtension: 'ml',
     };
     const named = { chapter: 1, language: 'ocaml', evaluator: 'ocamlJsOfOCaml' };
-    haveGrading(9, { library: named });
     const base = generateDefaultState(workspaceLocation, {
-      currentSubmission: 9,
+      currentAssessment: 9,
       currentQuestion: 0,
     });
     const state = {
       ...base,
+      session: {
+        ...base.session,
+        assessments: { 9: { questions: [{ library: named }] } } as any,
+      },
       languageDirectory: {
         ...base.languageDirectory,
         languages: [ocaml] as any,
@@ -1496,7 +1489,7 @@ describe('EVAL_EDITOR_AND_TESTCASES', () => {
 
 describe('runTestCaseConductor for Python §4 Typed', () => {
   test('runs one test case under the typed evaluator and restores the selection, also after an error', () => {
-    const workspaceLocation: WorkspaceLocation = 'grading';
+    const workspaceLocation: WorkspaceLocation = 'assessment';
     const state: OverallState = withGraderQuestion(
       {
         ...generateDefaultState(workspaceLocation, {}),
