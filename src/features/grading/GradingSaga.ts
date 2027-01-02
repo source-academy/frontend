@@ -6,7 +6,7 @@ import { type OverallState, Role } from 'src/commons/application/ApplicationType
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import { permissionsFor } from 'src/commons/permissions/permissions';
 import { combineSagaHandlers } from 'src/commons/redux/utils';
-import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { handleResponseError } from 'src/commons/sagas/handleResponseError';
 import { routerNavigate } from 'src/commons/sagas/routerNavigate';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';

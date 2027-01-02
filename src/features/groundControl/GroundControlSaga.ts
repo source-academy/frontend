@@ -1,7 +1,7 @@
 import type { SagaIterator } from 'redux-saga';
 import { call, put } from 'redux-saga/effects';
 import { toResponse } from 'src/commons/api/toResponse';
-import { handleResponseError } from 'src/commons/sagas/RequestsSaga';
+import { handleResponseError } from 'src/commons/sagas/handleResponseError';
 import { safeTakeEvery as takeEvery } from 'src/commons/sagas/SafeEffects';
 import { actions } from 'src/commons/utils/ActionsHelper';
 import { BRIEF_NOTIFICATION_TIMEOUT_MS } from 'src/commons/utils/notifications/notificationConstants';
