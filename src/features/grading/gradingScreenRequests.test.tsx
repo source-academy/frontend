@@ -292,6 +292,12 @@ test('the grading of a submission is read from what the backend may leave out', 
           grade: { xp: 5, xpAdjustment: 1, comments: 'ok', grader: null },
           ai_comments: { response: 'a|||b' },
         },
+        {
+          id: 5,
+          student: { id: 2 },
+          question: { id: 6, type: 'voting', library, maxXp: 10, answer: [] },
+          grade: { xp: 0, xpAdjustment: 0, comments: null, grader: null },
+        },
       ],
     },
   });
@@ -300,4 +306,5 @@ test('the grading of a submission is read from what the backend may leave out', 
   expect(answers[0].question).toMatchObject({ id: 4, prepend: '', postpend: '', testcases: [] });
   expect(answers[0].grade).toEqual({ xp: 5, xpAdjustment: 1, comments: 'ok' });
   expect(answers[0].ai_comments).toEqual(['a', 'b']);
+  expect(answers[1].question.answer).toEqual([]);
 });

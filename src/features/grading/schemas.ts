@@ -26,7 +26,8 @@ const questionSchema = z
     id: z.number(),
     type: z.enum(QuestionTypes),
     content: text,
-    answer: z.union([z.string(), z.number()]).nullish(),
+    // A list for a question that is a vote
+    answer: z.union([z.string(), z.number(), z.array(z.unknown())]).nullish(),
     lastModifiedAt: z.string().nullish(),
     library: librarySchema,
     // Null for a question saved before the backend had it
