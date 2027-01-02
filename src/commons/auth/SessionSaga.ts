@@ -1,9 +1,7 @@
-import type { SagaIterator } from 'redux-saga';
-import { all, call, fork, put, select } from 'redux-saga/effects';
+import { call, put, select } from 'redux-saga/effects';
 
 import SessionActions from '../application/actions/SessionActions';
 import { type OverallState } from '../application/ApplicationTypes';
-import type { RouterState } from '../application/types/CommonsTypes';
 import type {
   CourseConfiguration,
   CourseRegistration,
@@ -12,33 +10,26 @@ import type {
 } from '../application/types/SessionTypes';
 import { type AssessmentConfiguration } from '../assessment/AssessmentTypes';
 import { combineSagaHandlers } from '../redux/utils';
-import { actions } from '../utils/ActionsHelper';
-import { computeFrontendRedirectUri, getClientId, getDefaultProvider } from '../utils/AuthHelper';
-import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import {
   getLatestCourseRegistrationAndConfiguration,
   getUser,
   handleResponseError,
   postAuth,
   putLatestViewedCourse,
-} from './RequestsSaga';
+} from '../sagas/RequestsSaga';
+import { routerNavigate } from '../sagas/routerNavigate';
+import { actions } from '../utils/ActionsHelper';
+import { computeFrontendRedirectUri, getClientId, getDefaultProvider } from '../utils/AuthHelper';
+import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
 
-export function selectTokens() {
+function selectTokens() {
   return select((state: OverallState) => ({
     accessToken: state.session.accessToken,
     refreshToken: state.session.refreshToken,
   }));
 }
 
-function selectRouter() {
-  return select((state: OverallState) => state.router);
-}
-export function* routerNavigate(path: string) {
-  const router: RouterState = yield selectRouter();
-  return router?.navigate(path);
-}
-
-const newBackendSagaOne = combineSagaHandlers({
+const SessionSaga = combineSagaHandlers({
   [SessionActions.fetchAuth.type]: function* (action): any {
     const { code, providerId: payloadProviderId } = action.payload;
     const isVscode: boolean = yield select((state: OverallState) => state.vscode.isVscode);
@@ -104,9 +95,6 @@ const newBackendSagaOne = combineSagaHandlers({
       yield put(actions.setAssessmentConfigurations(assessmentConfigurations));
     }
   },
-});
-
-const newBackendSagaTwo = combineSagaHandlers({
   [SessionActions.updateLatestViewedCourse.type]: function* (action) {
     const tokens: Tokens = yield selectTokens();
     const { courseId } = action.payload;
@@ -139,8 +127,4 @@ const newBackendSagaTwo = combineSagaHandlers({
   },
 });
 
-function* BackendSaga(): SagaIterator {
-  yield all([fork(newBackendSagaOne), fork(newBackendSagaTwo)]);
-}
-
-export default BackendSaga;
+export default SessionSaga;

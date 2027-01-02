@@ -14,7 +14,7 @@ import {
   type Question,
 } from '../assessment/AssessmentTypes';
 import type { Notification, NotificationFilterFunction } from '../notifications/NotificationTypes';
-import { routerNavigate } from '../sagas/BackendSaga';
+import { routerNavigate } from '../sagas/routerNavigate';
 import { actions } from '../utils/ActionsHelper';
 import { showSuccessMessage, showWarningMessage } from '../utils/notifications/NotificationsHelper';
 import WorkspaceActions from '../workspace/WorkspaceActions';
@@ -76,7 +76,7 @@ export function* mockBackendSaga(): SagaIterator {
     yield put(actions.setCourseConfiguration(courseConfiguration));
   });
 
-  // Mirrors BackendSaga's changeDefaultLanguage handler (Ground Control's "Default language"
+  // Mirrors AdminPanelSaga's changeDefaultLanguage handler (Ground Control's "Default language"
   // selector), minus the network round-trip - lets that control be exercised against the mock
   // backend instead of silently no-oping.
   yield takeEvery(
