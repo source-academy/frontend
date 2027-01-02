@@ -82,4 +82,35 @@ describe('the versions of an answer', () => {
     expect(history().versions[0].name).toBe('First');
     expect(warnings()).not.toEqual([]);
   });
+
+  test('name the version made by restoring an old one', async () => {
+    store.dispatch(
+      actions.updateAssessmentOverviews([
+        { id: 8, isAutosaveEnabled: true, maxTeamSize: 1 } as any,
+      ]),
+    );
+    store.dispatch(actions.addEditorTab('assessment', '/program.js', 'current;'));
+    store.dispatch(actions.updateActiveEditorTabIndex('assessment', 0));
+    answer(`GET ${VERSIONS}`, {
+      json: [{ id: 5, inserted_at: '2030-01-01T00:00:00Z' }],
+    });
+    await dispatch(actions.restoreVersion('assessment', '4', 'First', stored.timestamp, 'runes;'));
+
+    await vi.waitFor(() => expect(sent()).toContain(`PUT ${VERSIONS}/5/name`));
+    expect(sentRequests()).toContainEqual(
+      expect.objectContaining({
+        request: 'POST courses/1/assessments/question/31/answer',
+        body: { answer: 'runes;' },
+      }),
+    );
+    expect(sentRequests().at(-1)).toMatchObject({ body: { name: 'First-restored' } });
+  });
+
+  test('that come without code are reported', async () => {
+    answer(`GET ${VERSIONS}/4`, { json: { id: 4 } });
+    await dispatch(actions.selectVersion('assessment', stored));
+
+    expect(warnings()).toContain('Failed to load version code');
+    expect(history().selectedVersionCode).toBe('');
+  });
 });
