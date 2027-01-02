@@ -204,6 +204,26 @@ describe('a restored version', () => {
     expect(hasUnsavedChanges).toBe(false);
   });
 
+  test('is not confused with the newest version from before it was saved', async () => {
+    await openHistory();
+    fireEvent.click(screen.getByLabelText('Close'));
+    const late = Promise.withResolvers<void>();
+    answer(
+      LIST,
+      { json: [newer, older], after: late.promise },
+      { json: [version(3, null), newer, older] },
+    );
+    fireEvent.click(screen.getByText('History'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore this version' }));
+    await vi.waitFor(() => expect(sent()).toContain(SAVE));
+    await act(async () => void setTimeout(late.resolve, 50));
+
+    await vi.waitFor(() => expect(sent().some(request => request.endsWith('/name'))).toBe(true));
+    expect(sent().filter(request => request.endsWith('/name'))).toEqual([
+      `PUT ${QUESTION}/versions/3/name`,
+    ]);
+  });
+
   test('that equals the saved answer makes no version', async () => {
     answer(`${LIST}/2`, { json: { ...newer, content: { code: 'saved;' } } });
     await openHistory();
