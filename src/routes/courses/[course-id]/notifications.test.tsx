@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { filterNotificationsByType } from 'src/commons/notifications/NotificationBadgeHelper';
+import SessionNotificationBadge from 'src/commons/notifications/SessionNotificationBadge';
 import {
   answer,
   resetBackend,
@@ -10,11 +12,9 @@ import {
 } from 'src/commons/sagas/__fixtures__/fakeBackend';
 import { backendWrapper } from 'src/commons/sagas/__fixtures__/renderWithBackend';
 import AssessmentInteractButton from 'src/features/assessments/overview/AssessmentInteractButton';
-import { Component as CourseLayout } from 'src/routes/courses/[course-id]/_layout';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { filterNotificationsByType } from './NotificationBadgeHelper';
-import SessionNotificationBadge from './SessionNotificationBadge';
+import { Component as CourseLayout } from './_layout';
 
 vi.mock('src/commons/utils/Constants', async importOriginal => {
   const { withBackend } = await import('src/commons/sagas/__fixtures__/backendConstants');
