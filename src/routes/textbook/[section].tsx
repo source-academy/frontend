@@ -3,10 +3,10 @@ import 'katex/dist/katex.min.css';
 import { Button } from '@blueprintjs/core';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router';
+import { sicpQueries } from 'src/features/sicp/queries';
 import { getNext, getPrev } from 'src/features/sicp/TableOfContentsHelper';
 import { TEXTBOOK_INDEX } from 'src/features/textbook/hooks/useTextbookSectionQuery';
 import { type Textbook, textbookContentUrl } from 'src/features/textbook/textbooks';
-import { queries } from 'src/queryKeys';
 import classes from 'src/styles/Sicp.module.scss';
 
 import TextbookIndexPage from '../../features/sicp/textbookIndexPage/TextbookIndexPage';
@@ -15,9 +15,7 @@ function TextbookPage() {
   const { section } = useParams<{ section: string }>();
   const navigate = useNavigate();
   const { data, textbook } = useOutletContext<{ data: React.ReactNode; textbook: Textbook }>();
-  const { data: tocNavigation } = useQuery(
-    queries.sicp.tocNavigation(textbookContentUrl(textbook)),
-  );
+  const { data: tocNavigation } = useQuery(sicpQueries.tocNavigation(textbookContentUrl(textbook)));
 
   // `section` is always defined due to the route configuration
   const prev = getPrev(tocNavigation ?? {}, section ?? '');

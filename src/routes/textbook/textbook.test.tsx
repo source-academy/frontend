@@ -6,7 +6,7 @@ import { createMemoryRouter, matchRoutes, RouterProvider } from 'react-router';
 import SessionActions from 'src/commons/application/actions/SessionActions';
 import { createStore } from 'src/commons/application/store';
 import LanguageDirectoryActions from 'src/features/directory/LanguageDirectoryActions';
-import { queries } from 'src/queryKeys';
+import { sicpQueries } from 'src/features/sicp/queries';
 import { describe, expect, test } from 'vitest';
 
 import { getFullAcademyRouterConfig } from '../router-config';
@@ -25,7 +25,7 @@ const language = (id: string, route = '/newbook') =>
 
 function renderAt(path: string, directory = [language('new1'), language('new2')]) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(queries.sicp.frontPage(url).queryKey, {
+  queryClient.setQueryData(sicpQueries.frontPage(url).queryKey, {
     title: 'The Title',
     authors: [{ name: 'An Author', role: 'author' }],
     licenses: [{ text: ['Licensed under ', { text: 'a licence', href: 'https://example.org' }] }],
@@ -72,7 +72,7 @@ describe('the pages of a textbook of the directory', () => {
     await act(async () => {
       await queryClient
         .fetchQuery({
-          queryKey: queries.sicp.frontPage(url).queryKey,
+          queryKey: sicpQueries.frontPage(url).queryKey,
           queryFn: () => Promise.reject(new Error('Error code = 500')),
           staleTime: 0,
         })

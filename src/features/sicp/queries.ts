@@ -1,9 +1,10 @@
 import type { TreeNodeInfo } from '@blueprintjs/core';
 import { createQueryKeys } from '@lukemorales/query-key-factory';
 import { HTTP_STATUS } from 'src/commons/utils/httpStatus';
-import type { JsonType } from 'src/features/sicp/parser/ParseJson';
-import type { TocNavigation } from 'src/features/sicp/TableOfContentsHelper';
 import type { FrontPage } from 'src/features/textbook/frontPage';
+
+import type { JsonType } from './parser/ParseJson';
+import type { TocNavigation } from './TableOfContentsHelper';
 
 // A textbook publishes these next to each other, at the `url` that the language directory gives.
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -19,11 +20,11 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 }
 
 // Table of contents, prev/next index and title page are generated content, so they are fetched
-// instead of being snapshotted into this repo, where they would go stale (see #1316).
+// instead of being snapshotted into this repo, where they would go stale.
 const fetchUnlessTesting = <T>(url: string, empty: T): Promise<T> =>
   process.env.NODE_ENV === 'test' ? Promise.resolve(empty) : fetchJson<T>(url);
 
-export const sicp = createQueryKeys('sicp', {
+export const sicpQueries = createQueryKeys('sicp', {
   section: (baseUrl: string, section: string) => ({
     queryKey: [baseUrl, section],
     queryFn: ({ signal }) => fetchJson<JsonType[]>(baseUrl + section + '.json', signal),

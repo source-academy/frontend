@@ -26,7 +26,7 @@ type Props = {
   fetchSearchData: () => Promise<SearchData>;
   /** Pre-built TreeNodeInfo[] from the textbook's TOC JSON. */
   toc: TreeNodeInfo[];
-  /** True when the toc fetch (see queryKeys/sicp.ts) failed, as opposed to still loading. */
+  /** True when the toc fetch (see features/sicp/queries.ts) failed, as opposed to still loading. */
   tocError?: boolean;
 };
 

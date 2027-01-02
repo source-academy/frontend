@@ -1,7 +1,7 @@
 import { Card, Elevation, H2, H3, H5 } from '@blueprintjs/core';
 import { useQuery } from '@tanstack/react-query';
+import { contributorsQueries } from 'src/features/contributors/queries';
 
-import { queries } from '../../queryKeys';
 import type { Contributor } from './ContributorsTypes';
 
 function ContributorsList() {
@@ -9,14 +9,14 @@ function ContributorsList() {
     data: repos,
     isLoading: isReposLoading,
     error: reposError,
-  } = useQuery(queries.contributors.repos);
+  } = useQuery(contributorsQueries.repos);
 
   const {
     data: contributors,
     isLoading: isContributorsLoading,
     error: contributorsError,
   } = useQuery({
-    ...queries.contributors.contributors(repos ?? []),
+    ...contributorsQueries.contributors(repos ?? []),
     enabled: !!repos && repos.length > 0,
   });
 

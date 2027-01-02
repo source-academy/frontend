@@ -1,9 +1,9 @@
 import { createQueryKeys } from '@lukemorales/query-key-factory';
 
-import { fetchContributors, fetchRepos } from '../features/contributors/ContributorsGithubApi';
-import type { Contributor, Repo } from '../features/contributors/ContributorsTypes';
+import { fetchContributors, fetchRepos } from './ContributorsGithubApi';
+import type { Contributor, Repo } from './ContributorsTypes';
 
-export const contributors = createQueryKeys('contributors', {
+export const contributorsQueries = createQueryKeys('contributors', {
   repos: {
     queryKey: null,
     queryFn: async (): Promise<Repo[]> => {

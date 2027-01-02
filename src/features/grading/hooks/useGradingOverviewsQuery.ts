@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useSession } from 'src/commons/hooks/useSession';
 import { useTokens } from 'src/commons/hooks/useTokens';
 import { permissionsFor } from 'src/commons/permissions/permissions';
-import { queries } from 'src/queryKeys';
+import { gradingQueries } from 'src/features/grading/queries';
 
 import { fetchGradingOverviews } from '../gradingApi';
 import type { GradingOverviews, GradingOverviewsParams } from '../GradingTypes';
@@ -17,7 +17,7 @@ export function useGradingOverviewsQuery(params: GradingOverviewsParams, isShown
   const { canGrade } = permissionsFor(role);
   const tokens = useTokens({ throwWhenEmpty: false });
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: queries.grading.overviews(courseId!, userId!, params).queryKey,
+    queryKey: gradingQueries.overviews(courseId!, userId!, params).queryKey,
     queryFn: () => fetchGradingOverviews(tokens as Required<typeof tokens>, params),
     enabled: isShown && !!tokens.accessToken && courseId !== undefined && canGrade,
     // Other graders may have changed the submissions since they were last shown
