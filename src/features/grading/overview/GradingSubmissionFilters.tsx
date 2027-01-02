@@ -12,7 +12,11 @@ function GradingSubmissionFilters({ filters, onFilterRemove }: Props) {
   return (
     <Flex justifyContent="flex-start" style={{ maxWidth: 'max(800px, 70vw)', marginRight: '10px' }}>
       {filters.map(filter => (
-        <FilterBadge filter={filter} onRemove={onFilterRemove} key={filter.id} />
+        <FilterBadge
+          filter={filter}
+          onRemove={onFilterRemove}
+          key={`${filter.id}:${String(filter.value)}`}
+        />
       ))}
     </Flex>
   );
