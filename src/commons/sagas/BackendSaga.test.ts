@@ -3,8 +3,6 @@ import { createMemoryRouter } from 'react-router';
 import { call } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
 import { mockTeamFormationOverviews } from 'src/commons/mocks/TeamFormationMocks';
-import AcademyActions from 'src/features/academy/AcademyActions';
-import type { UsernameRoleGroup } from 'src/features/adminPanel/subcomponents/AddUserPanel';
 import { describe, expect, test, vi } from 'vitest';
 
 import DashboardActions from '../../features/dashboard/DashboardActions';
@@ -17,10 +15,8 @@ import {
   type Story,
 } from '../application/ApplicationTypes';
 import type {
-  AdminPanelCourseRegistration,
   CourseConfiguration,
   CourseRegistration,
-  UpdateCourseConfiguration,
   User,
 } from '../application/types/SessionTypes';
 import {
@@ -46,26 +42,16 @@ import type { WorkspaceLocation } from '../workspace/WorkspaceTypes';
 import BackendSaga from './BackendSaga';
 import {
   getAssessment,
-  getAssessmentConfigs,
   getAssessmentOverviews,
-  getCourseConfig,
   getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
   getNotifications,
   getUser,
-  getUserCourseRegistrations,
   postAcknowledgeNotifications,
   postAnswer,
   postAssessment,
   postAuth,
-  postCreateCourse,
-  putAssessmentConfigs,
-  putCourseConfig,
-  putCourseResearchAgreement,
   putLatestViewedCourse,
-  putNewUsers,
-  putUserRole,
-  removeUserCourseRegistration,
 } from './RequestsSaga';
 
 // ----------------------------------------
