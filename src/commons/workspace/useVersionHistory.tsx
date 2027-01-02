@@ -44,11 +44,11 @@ export function useVersionHistory(
   const open = () => {
     setChosenId(undefined);
     setIsOpen(true);
-    if (isAssessment) {
-      // The code in the editor becomes a version, too, and then the versions are fetched again
-      dispatch(WorkspaceActions.saveVersion(location));
-    } else if (questionId !== undefined) {
+    if (questionId !== undefined) {
       refetch();
+    }
+    if (isAssessment) {
+      dispatch(WorkspaceActions.saveVersion(location));
     }
   };
 

@@ -49,8 +49,10 @@ function* getCurrentQuestionId(): SagaIterator<number | undefined> {
 export function* saveVersionSaga(
   action: ReturnType<typeof WorkspaceActions.saveVersion>,
 ): SagaIterator {
-  yield call(performAutoSave, action.payload.workspaceLocation);
-  yield call(refetchChanged, queryClient, versionQueries.list._def);
+  const newVersionCreated: boolean = yield call(performAutoSave, action.payload.workspaceLocation);
+  if (newVersionCreated) {
+    yield call(refetchChanged, queryClient, versionQueries.list._def);
+  }
 }
 
 /**
