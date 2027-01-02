@@ -11,13 +11,12 @@ import {
   Pre,
 } from '@blueprintjs/core';
 import { IconNames } from '@blueprintjs/icons';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { ReactMdeProps } from 'react-mde';
 import ReactMde from 'react-mde';
+import { useNavigate } from 'react-router';
 import { showApiError } from 'src/commons/api/showApiError';
-import SessionActions from 'src/commons/application/actions/SessionActions';
-import type { AutogradingResult, LLMPrompt } from 'src/commons/assessment/AssessmentTypes';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
+import type { LLMPrompt } from 'src/commons/assessment/AssessmentTypes';
 import NavigationPrompt from 'src/commons/navigation/NavigationPrompt';
 import ControlButton from 'src/commons/ui/ControlButton';
 import Markdown from 'src/commons/ui/Markdown';
@@ -32,14 +31,9 @@ import { convertParamToInt } from 'src/commons/utils/ParamParseHelper';
 import classes from 'src/styles/GradingEditor.module.scss';
 
 import { generateComments, saveFinalComment } from '../api';
+import { useReautogradeAnswer } from '../hooks/useGradingMutations';
+import { useSaveGrade } from '../hooks/useSaveGrade';
 import GradingCommentSelector from './GradingCommentSelector';
-
-type GradingSaveFunction = (
-  submissionId: number,
-  questionId: number,
-  xpAdjustment: number | undefined,
-  comments?: string,
-) => void;
 
 type Props = {
   prompts: LLMPrompt[];
@@ -47,6 +41,8 @@ type Props = {
   solution: number | string | null;
   questionId: number;
   submissionId: number;
+  /** Where saving and continuing leads to */
+  nextPath: string;
   initialXp: number;
   xpAdjustment: number;
   maxXp: number;
@@ -54,8 +50,6 @@ type Props = {
   studentUsernames: string[];
   is_llm: boolean;
   comments: string;
-  autoGradingStatus: string;
-  autoGradingResults: AutogradingResult[];
   studentAnswer: string | null;
   graderName?: string;
   gradedAt?: string;
@@ -65,21 +59,9 @@ type Props = {
 const gradingEditorButtonClass = classes['grading-editor-button'];
 
 function GradingEditor(props: Props) {
-  const dispatch = useAppDispatch();
-  const { handleGradingSave, handleGradingSaveAndContinue, handleReautogradeAnswer } = useMemo(
-    () =>
-      ({
-        handleGradingSave: (...args) => dispatch(SessionActions.submitGrading(...args)),
-        handleGradingSaveAndContinue: (...args) =>
-          dispatch(SessionActions.submitGradingAndContinue(...args)),
-        handleReautogradeAnswer: (...args) => dispatch(SessionActions.reautogradeAnswer(...args)),
-      }) satisfies {
-        handleGradingSave: GradingSaveFunction;
-        handleGradingSaveAndContinue: GradingSaveFunction;
-        handleReautogradeAnswer: (submissionId: number, questionId: number) => void;
-      },
-    [dispatch],
-  );
+  const navigate = useNavigate();
+  const saveGrade = useSaveGrade(props.submissionId);
+  const reautogradeAnswer = useReautogradeAnswer(props.submissionId);
 
   /**
    * A potentially null string which defines the
@@ -98,17 +80,7 @@ function GradingEditor(props: Props) {
    * The selected tab for the react-mde editor (either 'write' or 'preview')
    */
   const [selectedTab, setSelectedTab] = useState<ReactMdeProps['selectedTab']>('write');
-  /**
-   * Determines whether the 'You have unsaved changes'
-   * prompt should appear on page navigation, to prevent the
-   * 'Save and Continue' button from activating the prompt
-   * in cases where navigation occurs before Redux has
-   * updated the props of the Editor component
-   *
-   * This may pose a problem if the user clicks 'Save and Continue'
-   * and the saving process fails. The prompt would no longer
-   * appear although there exist unsaved changes
-   */
+  // While saving and continuing, which leaves the page before its changes count as saved
   const [currentlySaving, setCurrentlySaving] = useState(false);
 
   const getCommentSuggestions = async () => {
@@ -161,43 +133,27 @@ function GradingEditor(props: Props) {
     return <Icon icon={blueprintIcon.iconName} htmlTitle={blueprintIcon.title} />;
   }
 
-  /**
-   * Makes sure that the XP values are permissible before
-   * returning the relevant saving function (for the 'Save Draft'
-   * and 'Submit and Continue' buttons)
-   */
-  const validateXpBeforeSave =
-    (handleSaving: GradingSaveFunction): (() => void) =>
-    async () => {
-      const newXpAdjustmentInput = convertParamToInt(xpAdjustmentInput || undefined) || undefined;
-      const xp = props.initialXp + (newXpAdjustmentInput || 0);
-      await postSaveFinalComment(editorValue);
-      if (xp < 0 || xp > props.maxXp) {
-        showWarningMessage(
-          `XP ${xp.toString()} is out of bounds. Maximum xp is ${props.maxXp.toString()}.`,
-        );
-        return;
-      } else {
-        handleSaving(props.submissionId, props.questionId, newXpAdjustmentInput, editorValue);
-      }
-    };
+  /** Keeps the comment, and saves the grade if its XP is permissible. */
+  const save = async (options?: Parameters<typeof saveGrade>[1]) => {
+    const xpAdjustment = convertParamToInt(xpAdjustmentInput || undefined) || undefined;
+    const xp = props.initialXp + (xpAdjustment || 0);
+    await postSaveFinalComment(editorValue);
+    if (xp < 0 || xp > props.maxXp) {
+      showWarningMessage(
+        `XP ${xp.toString()} is out of bounds. Maximum xp is ${props.maxXp.toString()}.`,
+      );
+      options?.onError?.();
+      return;
+    }
+    saveGrade({ questionId: props.questionId, xpAdjustment, comments: editorValue }, options);
+  };
 
-  /**
-   * Sets the state currentlySaving to true to disable
-   * the 'You have unsaved changes' prompt
-   */
-  const onClickSaveAndContinue: GradingSaveFunction = (
-    submissionId: number,
-    questionId: number,
-    xpAdjustment: number | undefined,
-    comments?: string,
-  ) => {
-    const callback = (): void => {
-      handleGradingSaveAndContinue(submissionId, questionId, xpAdjustment, comments!);
-    };
+  const saveAndContinue = () => {
     setCurrentlySaving(true);
-    // TODO(#4770): Check (not sure how) if this results in a regression.
-    callback();
+    return save({
+      onSuccess: () => navigate(props.nextPath),
+      onError: () => setCurrentlySaving(false),
+    });
   };
 
   const onClickReautogradeAnswer = async () => {
@@ -212,7 +168,7 @@ function GradingEditor(props: Props) {
       positiveIntent: 'danger',
     });
     if (confirm) {
-      handleReautogradeAnswer(props.submissionId, props.questionId);
+      reautogradeAnswer(props.questionId);
     }
   };
 
@@ -448,7 +404,7 @@ function GradingEditor(props: Props) {
             <ControlButton
               label="Save Changes"
               icon={IconNames.FLOPPY_DISK}
-              onClick={validateXpBeforeSave(handleGradingSave)}
+              onClick={() => save()}
               options={saveButtonOpts}
             />
           </div>
@@ -466,7 +422,7 @@ function GradingEditor(props: Props) {
         <ControlButton
           label="Save and Continue"
           icon={IconNames.UPDATED}
-          onClick={validateXpBeforeSave(onClickSaveAndContinue)}
+          onClick={saveAndContinue}
           options={saveAndContinueButtonOpts}
         />
       </div>

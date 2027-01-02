@@ -68,7 +68,7 @@ function generateDefaultState(
 }
 
 /**
- * `state`, with a question open in its `assessment` or `grading` workspace whose test cases run
+ * `state`, with a question open in its `assessment` workspace whose test cases run
  * under the given language and evaluator (there is no default language for those that name none),
  * and a language directory that has them.
  */
@@ -93,12 +93,10 @@ function withGraderQuestion(
     session: {
       ...state.session,
       assessments: { 1: { questions: [question] } },
-      gradings: { 1: { answers: [{ question }] } },
     } as unknown as OverallState['session'],
     workspaces: {
       ...state.workspaces,
       assessment: { ...state.workspaces.assessment, currentAssessment: 1, currentQuestion: 0 },
-      grading: { ...state.workspaces.grading, currentSubmission: 1, currentQuestion: 0 },
     } as unknown as OverallState['workspaces'],
   };
 }
@@ -975,7 +973,7 @@ function outputOf(...entries: object[]): StaticProvider {
 }
 
 describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
-  const workspaceLocation: WorkspaceLocation = 'grading';
+  const workspaceLocation: WorkspaceLocation = 'assessment';
   const programPrependValue = 'COUNTER = 0';
   const editorValue = 'def f():\n    return True';
   const programPostpendValue = 'RESULT = f()';
@@ -1062,14 +1060,14 @@ describe('EVAL_TESTCASE under Conductor (runTestCaseConductor)', () => {
     };
     const named = { chapter: 1, language: 'ocaml', evaluator: 'ocamlJsOfOCaml' };
     const base = generateDefaultState(workspaceLocation, {
-      currentSubmission: 9,
+      currentAssessment: 9,
       currentQuestion: 0,
     });
     const state = {
       ...base,
       session: {
         ...base.session,
-        gradings: { 9: { answers: [{ question: { library: named } }] } } as any,
+        assessments: { 9: { questions: [{ library: named }] } } as any,
       },
       languageDirectory: {
         ...base.languageDirectory,
@@ -1491,7 +1489,7 @@ describe('EVAL_EDITOR_AND_TESTCASES', () => {
 
 describe('runTestCaseConductor for Python §4 Typed', () => {
   test('runs one test case under the typed evaluator and restores the selection, also after an error', () => {
-    const workspaceLocation: WorkspaceLocation = 'grading';
+    const workspaceLocation: WorkspaceLocation = 'assessment';
     const state: OverallState = withGraderQuestion(
       {
         ...generateDefaultState(workspaceLocation, {}),
@@ -1633,51 +1631,8 @@ describe('VERSION_HISTORY', () => {
       };
     }
 
-    if (workspaceLocation === 'grading') {
-      sessionOverrides.gradings = {
-        [mockSubmissionId]: {
-          answers: [{ question: { id: mockQuestionDbId } }],
-        },
-      };
-    }
-
     return { ...state, session: sessionOverrides };
   }
-
-  describe('FETCH_VERSION_HISTORY', () => {
-    test('returns empty array when no question ID is available', () => {
-      const workspaceLocation = 'playground';
-      const state = generateDefaultState(workspaceLocation);
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .put(WorkspaceActions.receiveVersionHistory(workspaceLocation, []))
-        .dispatch({
-          type: WorkspaceActions.fetchVersionHistory.type,
-          payload: { workspaceLocation },
-        })
-        .silentRun();
-    });
-  });
-
-  describe('NAME_VERSION', () => {
-    test('shows warning when no question ID is available', () => {
-      const workspaceLocation = 'playground';
-      const versionId = 'v1';
-      const name = 'Final Version';
-
-      const state = generateDefaultState(workspaceLocation);
-
-      return expectSaga(workspaceSaga)
-        .withState(state)
-        .call(showWarningMessage, 'Error renaming version: No question ID found')
-        .dispatch({
-          type: WorkspaceActions.nameVersion.type,
-          payload: { workspaceLocation, versionId, name },
-        })
-        .silentRun();
-    });
-  });
 
   describe('RESTORE_VERSION', () => {
     test('returns early for non-assessment workspace', () => {
@@ -1707,11 +1662,6 @@ describe('VERSION_HISTORY', () => {
           ...base.workspaces,
           assessment: {
             ...base.workspaces.assessment,
-            versionHistory: {
-              versions: [{ id: versionId, code: 'const x = 1;', timestamp: 100 }],
-              isLoading: false,
-              isHistoryPanelOpen: false,
-            },
           },
         },
       };
@@ -1752,11 +1702,6 @@ describe('VERSION_HISTORY', () => {
             ...base.workspaces.assessment,
             editorTabs: [{ value: code, highlightedLines: [], breakpoints: [] }],
             activeEditorTabIndex: 0,
-            versionHistory: {
-              versions: [{ id: versionId, code, timestamp: 100 }],
-              isLoading: false,
-              isHistoryPanelOpen: false,
-            },
           },
         },
       };

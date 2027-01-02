@@ -16,7 +16,8 @@ const BACKEND = 'http://backend';
 
 type Sent = { request: string; body?: any; token?: string };
 
-type Reply = { status?: number; json?: unknown; text?: string };
+/** With `after`, the reply waits for that. */
+type Reply = { status?: number; json?: unknown; text?: string; after?: Promise<unknown> };
 
 const requests: Sent[] = [];
 const replies = new Map<string, Reply[]>();
@@ -37,7 +38,9 @@ async function fakeFetch(url: string, init: RequestInit): Promise<Response> {
   const queue = replies.get(request) ?? [];
   const reply = (queue.length > 1 ? queue.shift() : queue[0]) ?? {};
   open++;
-  await Promise.resolve();
+  // Later, as over a network, so that React renders what the request has changed before the answer
+  await new Promise(resolve => setTimeout(resolve, 0));
+  await reply.after;
   open--;
   const text = reply.text ?? JSON.stringify(reply.json ?? {});
   return new Response(text, { status: reply.status ?? 200 });

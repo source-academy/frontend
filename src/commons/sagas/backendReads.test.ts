@@ -84,30 +84,6 @@ test('staff fetch the assessment of a student', async () => {
   expect(state().session.assessments[11]).toMatchObject({ id: 11 });
 });
 
-test('a submission is fetched for grading', async () => {
-  const library = { chapter: 1, external: { name: 'NONE' }, globals: {} };
-  answer('GET courses/1/admin/grading/12', {
-    json: {
-      enable_llm_grading: false,
-      assessment: { id: 1 },
-      answers: [
-        {
-          id: 3,
-          student: { id: 2 },
-          question: { id: 4, type: 'programming', library, maxXp: 10 },
-          grade: { xp: 5, xpAdjustment: 1, comments: 'ok', grader: null },
-          ai_comments: { response: 'a|||b' },
-        },
-      ],
-    },
-  });
-  await dispatch(actions.fetchGrading(12));
-  const [graded] = state().session.gradings[12].answers;
-  expect(graded.question).toMatchObject({ id: 4, prepend: '', postpend: '', testcases: [] });
-  expect(graded.grade).toEqual({ xp: 5, xpAdjustment: 1, comments: 'ok' });
-  expect(graded.ai_comments).toEqual(['a', 'b']);
-});
-
 test('nothing is asked about a course when none is selected', async () => {
   store.dispatch(actions.logOut());
   await dispatch(actions.fetchCourseConfig());
