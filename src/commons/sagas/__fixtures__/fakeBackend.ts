@@ -3,6 +3,7 @@
  * goes to the backend and what comes of the answer, however the requests are organised. The test
  * file has to set `useBackend` and `backendUrl` in a mock of `Constants`.
  */
+import { queryClient } from 'src/queryClient';
 import { vi } from 'vitest';
 
 import { startApplicationSagas } from '../../../bootstrap/sagas';
@@ -84,6 +85,7 @@ export function resetBackend() {
   store.dispatch(actions.logOut());
   store.dispatch(actions.setTokens({ accessToken: 'access', refreshToken: 'refresh' }));
   store.dispatch(actions.setCourseRegistration({ courseId: 1, courseRegId: 5, role: Role.Staff }));
+  queryClient.clear();
   requests.length = 0;
   replies.clear();
   vi.clearAllMocks();

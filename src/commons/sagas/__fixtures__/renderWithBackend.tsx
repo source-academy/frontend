@@ -10,7 +10,6 @@ type Props = React.PropsWithChildren;
 
 /** What a screen needs around it to work against `fakeBackend`. */
 export function backendWrapper() {
-  queryClient.clear();
   function BackendWrapper({ children }: Props) {
     return (
       <Provider store={store}>
