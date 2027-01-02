@@ -4,6 +4,8 @@ import { useAppSelector } from 'src/commons/hooks/useAppSelector';
 import { coursePaths } from 'src/commons/navigation/coursePaths';
 import classes from 'src/styles/Leaderboard.module.scss';
 
+import { useContestsQuery } from './hooks/useContestsQuery';
+
 function LeaderboardDropdown() {
   const enableOverallLeaderboard = useAppSelector(store => store.session.enableOverallLeaderboard);
   const enableContestLeaderboard = useAppSelector(store => store.session.enableContestLeaderboard);
@@ -19,7 +21,7 @@ function LeaderboardDropdown() {
   };
 
   const currentPath = location.pathname;
-  const contests = useAppSelector(state => state.leaderboard.contests);
+  const { data: contests = [] } = useContestsQuery();
   const publishedContests = enableContestLeaderboard
     ? contests.filter(contest => contest.published)
     : [];

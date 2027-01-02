@@ -1,8 +1,6 @@
-import { mockStudents } from 'src/commons/mocks/UserMocks';
 import { expect, test, vi } from 'vitest';
 
 import type { GradingQuery } from '../../../features/grading/GradingTypes';
-import type { TeamFormationOverview } from '../../../features/teamFormation/TeamFormationTypes';
 import {
   type Assessment,
   type AssessmentConfiguration,
@@ -11,7 +9,6 @@ import {
 } from '../../assessment/AssessmentTypes';
 import type { Notification } from '../../notifications/NotificationTypes';
 import { type GameState, Role, type Story } from '../ApplicationTypes';
-import type { User } from '../types/SessionTypes';
 import SessionActions from './SessionActions';
 
 test('acknowledgeNotifications generates correct action object', () => {
@@ -73,31 +70,6 @@ test('fetchGrading generates correct action object', () => {
   expect(action).toEqual({
     type: SessionActions.fetchGrading.type,
     payload: submissionId,
-  });
-});
-
-test('fetchTeamFormationOverviews generates correct default action object', () => {
-  const action = SessionActions.fetchTeamFormationOverviews();
-  expect(action).toEqual({
-    type: SessionActions.fetchTeamFormationOverviews.type,
-    payload: true,
-  });
-});
-
-test('fetchTeamFormationOverviews generates correct action object', () => {
-  const filterToGroup = false;
-  const action = SessionActions.fetchTeamFormationOverviews(filterToGroup);
-  expect(action).toEqual({
-    type: SessionActions.fetchTeamFormationOverviews.type,
-    payload: filterToGroup,
-  });
-});
-
-test('fetchStudents generates correct action object', () => {
-  const action = SessionActions.fetchStudents();
-  expect(action).toEqual({
-    type: SessionActions.fetchStudents.type,
-    payload: {},
   });
 });
 
@@ -445,52 +417,6 @@ test('updateAssessment generates correct action object', () => {
   expect(action).toEqual({
     type: SessionActions.updateAssessment.type,
     payload: assessment,
-  });
-});
-
-test('updateStudents generates correct action object', () => {
-  const students: User[] = mockStudents;
-
-  const action = SessionActions.updateStudents(students);
-  expect(action).toEqual({
-    type: SessionActions.updateStudents.type,
-    payload: students,
-  });
-});
-
-test('updateTeamFormationOverview generates correct action object', () => {
-  const overview: TeamFormationOverview = {
-    teamId: 0,
-    assessmentId: 1,
-    assessmentName: 'Mission 1',
-    assessmentType: 'Missions',
-    studentIds: [0],
-    studentNames: ['Mark Henry'],
-  };
-
-  const action = SessionActions.updateTeamFormationOverview(overview);
-  expect(action).toEqual({
-    type: SessionActions.updateTeamFormationOverview.type,
-    payload: overview,
-  });
-});
-
-test('updateTeamFormationOverviews generates correct action object', () => {
-  const overviews: TeamFormationOverview[] = [
-    {
-      teamId: 0,
-      assessmentId: 0,
-      assessmentName: 'Mission 2',
-      assessmentType: 'Missions',
-      studentIds: [0],
-      studentNames: ['Mark Henry'],
-    },
-  ];
-
-  const action = SessionActions.updateTeamFormationOverviews(overviews);
-  expect(action).toEqual({
-    type: SessionActions.updateTeamFormationOverviews.type,
-    payload: overviews,
   });
 });
 

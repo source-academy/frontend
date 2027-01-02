@@ -1,5 +1,4 @@
 import type { ActionMatchingPattern } from '@redux-saga/types';
-import * as Sentry from '@sentry/react';
 import {
   type ActionPattern,
   type ForkEffect,
@@ -10,20 +9,8 @@ import {
 } from 'redux-saga/effects';
 
 import type { OverallState } from '../application/ApplicationTypes';
+import { reportUnexpectedError } from '../utils/reportUnexpectedError';
 import type { WorkspaceLocation, WorkspaceManagerState } from '../workspace/WorkspaceTypes';
-
-function handleUncaughtError(error: any) {
-  if (process.env.NODE_ENV === 'development') {
-    // react-error-overlay is a "special" package that's automatically included
-    // in development mode by CRA
-
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    import('react-error-overlay').then(reo => reo.reportRuntimeError(error));
-  }
-  Sentry.captureException(error);
-  console.error(error);
-}
 
 function isIterator(obj: any) {
   return obj && typeof obj.next === 'function' && typeof obj.throw === 'function';
@@ -34,7 +21,7 @@ export function wrapSaga<T extends (...args: any[]) => Generator>(saga: T) {
     try {
       return yield* saga(...args);
     } catch (error) {
-      handleUncaughtError(error);
+      reportUnexpectedError(error);
     }
   };
 }
@@ -55,7 +42,7 @@ export function safeTakeEvery<P extends ActionPattern, Fn extends (...args: any[
         yield* result;
       }
     } catch (error) {
-      handleUncaughtError(error);
+      reportUnexpectedError(error);
     }
   }
   return takeEvery<P, typeof wrappedWorker>(pattern, wrappedWorker, ...args);

@@ -21,15 +21,6 @@ const state = () => store.getState();
 
 beforeEach(resetBackend);
 
-const team = {
-  teamId: 1,
-  assessmentId: 2,
-  assessmentName: 'Mission',
-  assessmentType: 'Missions',
-  studentIds: [1],
-  studentNames: ['Ann'],
-};
-
 const cases: FetchCase[] = [
   {
     name: 'the assessment overviews, without their counts',
@@ -78,30 +69,6 @@ const cases: FetchCase[] = [
     json: { totalXp: 130 },
     stored: () => state().session.xp,
     expected: 130,
-  },
-  {
-    name: 'the teams, latest assessment first',
-    action: actions.fetchTeamFormationOverviews(),
-    request: 'GET courses/1/admin/teams',
-    json: [team, { ...team, teamId: 2, assessmentId: 3, extra: true }],
-    stored: () => state().session.teamFormationOverviews,
-    expected: [{ ...team, teamId: 2, assessmentId: 3 }, team],
-  },
-  {
-    name: 'the team of the user for an assessment',
-    action: actions.fetchTeamFormationOverview(2),
-    request: 'GET courses/1/team/2',
-    json: { ...team, extra: true },
-    stored: () => state().session.teamFormationOverview,
-    expected: team,
-  },
-  {
-    name: 'the students who can form teams',
-    action: actions.fetchStudents(),
-    request: 'GET courses/1/admin/users/teamformation',
-    json: [{ userId: 1, name: 'Ann' }],
-    stored: () => state().session.students,
-    expected: [{ userId: 1, name: 'Ann' }],
   },
 ];
 

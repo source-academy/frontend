@@ -1,19 +1,22 @@
+import { useQueryClient } from '@tanstack/react-query';
 import type { ColDef, IDatasource } from 'ag-grid-community';
 import { themeAlpine } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import default_avatar from 'src/assets/default-avatar.jpg';
-import { useAppDispatch } from 'src/commons/hooks/useAppDispatch';
 import { useAppSelector } from 'src/commons/hooks/useAppSelector';
-import LeaderboardActions from 'src/features/leaderboard/LeaderboardActions';
+import { useSession } from 'src/commons/hooks/useSession';
 import LeaderboardDropdown from 'src/features/leaderboard/LeaderboardDropdown';
 import LeaderboardExportButton from 'src/features/leaderboard/LeaderboardExportButton';
 import LeaderboardPodium from 'src/features/leaderboard/LeaderboardPodium';
 import type { LeaderboardRow } from 'src/features/leaderboard/LeaderboardTypes';
 import { convertToRandomNumber } from 'src/features/leaderboard/LeaderboardUtils';
+import { leaderboardQueries } from 'src/features/leaderboard/queries';
 import classes from 'src/styles/Leaderboard.module.scss';
 
 import leaderboardBackground from '../../../../assets/leaderboard_background.jpg';
+
+const PAGE_SIZE = 25;
 
 const columnDefs: ColDef<LeaderboardRow>[] = [
   {
@@ -47,12 +50,6 @@ const columnDefs: ColDef<LeaderboardRow>[] = [
 ];
 
 function OverallLeaderboard() {
-  const dispatch = useAppDispatch();
-
-  useEffect(() => {
-    dispatch(LeaderboardActions.getContests());
-  }, [dispatch]);
-
   // Temporary loading of leaderboard background
   useEffect(() => {
     const originalBackground = document.body.style.background;
@@ -63,56 +60,36 @@ function OverallLeaderboard() {
     };
   }, []);
 
-  const paginatedLeaderboard: { rows: LeaderboardRow[]; userCount: number } = useAppSelector(
-    store => store.leaderboard.paginatedUserXp,
-  );
-  const pageSize = 25;
+  const { courseId } = useSession();
+  const queryClient = useQueryClient();
   const visibleEntries = useAppSelector(
-    store => store.session?.topLeaderboardDisplay ?? Number.MAX_SAFE_INTEGER,
+    store => store.session.topLeaderboardDisplay ?? Number.MAX_SAFE_INTEGER,
   );
   const [top3Leaderboard, setTop3Leaderboard] = useState<LeaderboardRow[]>([]);
 
-  useEffect(() => {
-    dispatch(LeaderboardActions.getOverallLeaderboardXP(1, pageSize));
-  }, [dispatch]);
-
-  const latestParamsRef = useRef<any>(null);
-  const [dataSource] = useState<IDatasource>(() => ({
-    getRows: async (params: any) => {
-      const startRow = params.startRow;
-      const endRow = params.endRow;
-
-      const pageSize = endRow - startRow;
-      const page = startRow / pageSize + 1;
-
-      dispatch(LeaderboardActions.getOverallLeaderboardXP(page, pageSize));
-
-      // Params stored to prevent re-rendering
-      latestParamsRef.current = params;
-    },
-  }));
-
-  const rows = useMemo(
-    () =>
-      paginatedLeaderboard.rows.map(row => ({
-        ...row,
-        avatar: `/assets/Sample_Profile_${convertToRandomNumber(row.username)}.jpg`,
-      })),
-    [paginatedLeaderboard.rows],
+  const dataSource = useMemo<IDatasource>(
+    () => ({
+      getRows: async ({ startRow, endRow, successCallback, failCallback }) => {
+        const size = endRow - startRow;
+        const query = leaderboardQueries.overall(courseId, startRow / size + 1, size);
+        try {
+          const { rows, userCount } = await queryClient.fetchQuery({ ...query, staleTime: 0 });
+          const shown = rows.map(row => ({
+            ...row,
+            avatar: `/assets/Sample_Profile_${convertToRandomNumber(row.username)}.jpg`,
+          }));
+          if (startRow === 0) {
+            setTop3Leaderboard(shown.slice(0, 3));
+          }
+          successCallback(shown, Math.min(userCount, visibleEntries));
+        } catch {
+          // The query client has told the user
+          failCallback();
+        }
+      },
+    }),
+    [courseId, queryClient, visibleEntries],
   );
-
-  useEffect(() => {
-    if (latestParamsRef.current && rows.length > 0) {
-      const { successCallback } = latestParamsRef.current;
-
-      if (latestParamsRef.current.startRow === 0) {
-        setTop3Leaderboard(rows.slice(0, 3));
-      }
-
-      successCallback(rows, Math.min(paginatedLeaderboard.userCount, visibleEntries));
-      latestParamsRef.current = null;
-    }
-  }, [paginatedLeaderboard, rows, visibleEntries]);
 
   return (
     <div className={classes['leaderboard-container']}>
@@ -137,10 +114,10 @@ function OverallLeaderboard() {
           paginationPageSizeSelector={false}
           columnDefs={columnDefs}
           rowModelType="infinite"
-          paginationPageSize={pageSize}
+          paginationPageSize={PAGE_SIZE}
           domLayout="autoHeight"
           rowHeight={60}
-          cacheBlockSize={pageSize}
+          cacheBlockSize={PAGE_SIZE}
           maxBlocksInCache={5}
           datasource={dataSource}
         />
