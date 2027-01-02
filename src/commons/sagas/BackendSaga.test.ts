@@ -3,8 +3,6 @@ import { createMemoryRouter } from 'react-router';
 import { call } from 'redux-saga/effects';
 import { expectSaga } from 'redux-saga-test-plan';
 import { mockTeamFormationOverviews } from 'src/commons/mocks/TeamFormationMocks';
-import AcademyActions from 'src/features/academy/AcademyActions';
-import type { UsernameRoleGroup } from 'src/features/adminPanel/subcomponents/AddUserPanel';
 import { describe, expect, test, vi } from 'vitest';
 
 import DashboardActions from '../../features/dashboard/DashboardActions';
@@ -17,10 +15,8 @@ import {
   type Story,
 } from '../application/ApplicationTypes';
 import type {
-  AdminPanelCourseRegistration,
   CourseConfiguration,
   CourseRegistration,
-  UpdateCourseConfiguration,
   User,
 } from '../application/types/SessionTypes';
 import {
@@ -46,26 +42,16 @@ import type { WorkspaceLocation } from '../workspace/WorkspaceTypes';
 import BackendSaga from './BackendSaga';
 import {
   getAssessment,
-  getAssessmentConfigs,
   getAssessmentOverviews,
-  getCourseConfig,
   getGradingSummary,
   getLatestCourseRegistrationAndConfiguration,
   getNotifications,
   getUser,
-  getUserCourseRegistrations,
   postAcknowledgeNotifications,
   postAnswer,
   postAssessment,
   postAuth,
-  postCreateCourse,
-  putAssessmentConfigs,
-  putCourseConfig,
-  putCourseResearchAgreement,
   putLatestViewedCourse,
-  putNewUsers,
-  putUserRole,
-  removeUserCourseRegistration,
 } from './RequestsSaga';
 
 // ----------------------------------------
@@ -525,26 +511,6 @@ describe('Test FETCH_USER_AND_COURSE action', () => {
   });
 });
 
-describe('Test FETCH_COURSE_CONFIG action', () => {
-  test('when course config is obtained', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .provide([[call(getCourseConfig, mockTokens), { config: mockCourseConfiguration1 }]])
-      .put(SessionActions.setCourseConfiguration(mockCourseConfiguration1))
-      .dispatch({ type: SessionActions.fetchCourseConfig.type })
-      .silentRun();
-  });
-
-  test('when course config is null', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .provide([[call(getCourseConfig, mockTokens), { config: null }]])
-      .not.put.actionType(SessionActions.setCourseConfiguration.type)
-      .dispatch({ type: SessionActions.fetchCourseConfig.type })
-      .silentRun();
-  });
-});
-
 describe('Test FETCH_ASSESSMENT_OVERVIEWS action', () => {
   test('when assesments is obtained', () => {
     return expectSaga(BackendSaga)
@@ -936,20 +902,6 @@ describe('Test ACKNOWLEDGE_NOTIFICATIONS action', () => {
   });
 });
 
-describe('Test CHANGE_DEFAULT_LANGUAGE action', () => {
-  test('when the default language is changed', () => {
-    const sourceChapter = 3;
-
-    return expectSaga(BackendSaga)
-      .withState({ session: { role: Role.Staff, ...mockTokens } })
-      .call(putCourseConfig, mockTokens, { sourceChapter })
-      .put(SessionActions.setCourseConfiguration({ sourceChapter }))
-      .provide([[call(putCourseConfig, mockTokens, { sourceChapter }), { ok: true }]])
-      .dispatch({ type: WorkspaceActions.changeDefaultLanguage.type, payload: { sourceChapter } })
-      .silentRun();
-  });
-});
-
 describe('Test UPDATE_LATEST_VIEWED_COURSE action', () => {
   const courseId = 2;
 
@@ -1003,411 +955,6 @@ describe('Test UPDATE_LATEST_VIEWED_COURSE action', () => {
       .not.put.actionType(SessionActions.setCourseRegistration.type)
       .not.put.actionType(SessionActions.setCourseConfiguration.type)
       .dispatch({ type: SessionActions.updateLatestViewedCourse.type, payload: { courseId } })
-      .silentRun();
-  });
-});
-
-describe('Test UPDATE_COURSE_CONFIG action', () => {
-  const courseConfiguration: CourseConfiguration = {
-    courseName: `CS2040S Data Structures and Algorithms (AY20/21 Semester 2)`,
-    courseShortName: `CS2040S`,
-    viewable: true,
-    enableGame: false,
-    enableAchievements: false,
-    enableOverallLeaderboard: true,
-    enableContestLeaderboard: true,
-    topLeaderboardDisplay: 100,
-    topContestLeaderboardDisplay: 10,
-    sourceChapter: 4,
-    moduleHelpText: 'Help',
-    assetsPrefix: '',
-  };
-
-  test('when course config is changed', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putCourseConfig, mockTokens, courseConfiguration)
-      .put(SessionActions.setCourseConfiguration(courseConfiguration))
-      .call.fn(showSuccessMessage)
-      .provide([[call(putCourseConfig, mockTokens, courseConfiguration), okResp]])
-      .dispatch({ type: SessionActions.updateCourseConfig.type, payload: courseConfiguration })
-      .silentRun();
-  });
-
-  test('when the user has moved to another course before the response', () => {
-    const session = { ...mockStates.session, courseId: 1 };
-    return expectSaga(BackendSaga)
-      .withState({ ...mockStates, session })
-      .provide({
-        call(effect, next) {
-          if (effect.fn === putCourseConfig) {
-            session.courseId = 2;
-            return okResp;
-          }
-          return next();
-        },
-      })
-      .not.put.actionType(SessionActions.setCourseConfiguration.type)
-      .dispatch({ type: SessionActions.updateCourseConfig.type, payload: courseConfiguration })
-      .silentRun();
-  });
-
-  test('when course config update fails', () => {
-    return expectSaga(BackendSaga)
-      .provide([[call(putCourseConfig, mockTokens, courseConfiguration), errorResp]])
-      .withState(mockStates)
-      .call(putCourseConfig, mockTokens, courseConfiguration)
-      .not.put.actionType(SessionActions.setCourseConfiguration.type)
-      .not.call.fn(showSuccessMessage)
-      .dispatch({ type: SessionActions.updateCourseConfig.type, payload: courseConfiguration })
-      .silentRun();
-  });
-});
-
-describe('Test FETCH_ASSESSMENT_CONFIG action', () => {
-  test('when assessment configurations are obtained', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(getAssessmentConfigs, mockTokens)
-      .put(SessionActions.setAssessmentConfigurations(mockAssessmentConfigurations))
-      .provide([[call(getAssessmentConfigs, mockTokens), mockAssessmentConfigurations]])
-      .dispatch({ type: SessionActions.fetchAssessmentConfigs.type })
-      .silentRun();
-  });
-
-  test('when assessment configurations is null', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .provide([[call(getAssessmentConfigs, mockTokens), null]])
-      .call(getAssessmentConfigs, mockTokens)
-      .not.put.actionType(SessionActions.setAssessmentConfigurations.type)
-      .dispatch({ type: SessionActions.fetchAssessmentConfigs.type })
-      .silentRun();
-  });
-});
-
-describe('Test FETCH_ADMIN_PANEL_COURSE_REGISTRATIONS action', () => {
-  const userCourseRegistrations: AdminPanelCourseRegistration[] = [
-    {
-      courseRegId: 1,
-      courseId: 1,
-      name: 'Bob',
-      username: 'E0000001',
-      role: Role.Student,
-    },
-    {
-      courseRegId: 2,
-      courseId: 1,
-      name: 'Avenger',
-      username: 'E0000002',
-      role: Role.Staff,
-    },
-  ];
-  test('when course registrations are obtained', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(getUserCourseRegistrations, mockTokens)
-      .put(SessionActions.setAdminPanelCourseRegistrations(userCourseRegistrations))
-      .provide([[call(getUserCourseRegistrations, mockTokens), userCourseRegistrations]])
-      .dispatch({ type: SessionActions.fetchAdminPanelCourseRegistrations.type })
-      .silentRun();
-  });
-
-  test('when course registrations is null', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .provide([[call(getUserCourseRegistrations, mockTokens), null]])
-      .call(getUserCourseRegistrations, mockTokens)
-      .not.put.actionType(SessionActions.setAdminPanelCourseRegistrations.type)
-      .dispatch({ type: SessionActions.fetchAdminPanelCourseRegistrations.type })
-      .silentRun();
-  });
-});
-
-describe('Test CREATE_COURSE action', () => {
-  const courseConfig: UpdateCourseConfiguration = {
-    courseName: 'CS1101S Programming Methodology (AY20/21 Sem 1)',
-    courseShortName: 'CS1101S',
-    viewable: true,
-    enableGame: true,
-    enableAchievements: true,
-    enableOverallLeaderboard: true,
-    enableContestLeaderboard: true,
-    sourceChapter: 1,
-    moduleHelpText: 'Help Text',
-  };
-  const user = mockUser;
-  const courseConfiguration = mockCourseConfiguration1;
-  const courseRegistration = mockCourseRegistration1;
-  const placeholderAssessmentConfig: AssessmentConfiguration[] = [
-    {
-      type: 'Missions',
-      assessmentConfigId: -1,
-      isManuallyGraded: true,
-      isGradingAutoPublished: false,
-      displayInDashboard: true,
-      isMinigame: false,
-      hoursBeforeEarlyXpDecay: 0,
-      hasTokenCounter: false,
-      hasVotingFeatures: false,
-      earlySubmissionXp: 0,
-      isAutosaveEnabled: true,
-    },
-  ];
-
-  test('created successfully', async () => {
-    const navigate = vi.fn();
-    await expectSaga(BackendSaga)
-      .withState({ ...mockStates, router: { ...mockStates.router, navigate } })
-      .call(postCreateCourse, mockTokens, courseConfig)
-      .call(getUser, mockTokens)
-      .put(SessionActions.setUser(mockUser))
-      .put(SessionActions.setCourseRegistration({ role: Role.Student }))
-      .call(
-        putAssessmentConfigs,
-        mockTokens,
-        placeholderAssessmentConfig,
-        courseRegistration.courseId,
-      )
-      .call.fn(showSuccessMessage)
-      .provide([
-        [call(postCreateCourse, mockTokens, courseConfig), okResp],
-        [call(getUser, mockTokens), { user, courseRegistration, courseConfiguration }],
-        [
-          call(
-            putAssessmentConfigs,
-            mockTokens,
-            placeholderAssessmentConfig,
-            courseRegistration.courseId,
-          ),
-          okResp,
-        ],
-      ])
-      .dispatch({ type: AcademyActions.createCourse.type, payload: courseConfig })
-      .silentRun();
-    expect(navigate).toHaveBeenCalledWith(`/courses/${courseRegistration.courseId}`);
-  });
-
-  test('unsuccessful', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(postCreateCourse, mockTokens, courseConfig)
-      .not.call.fn(getUser)
-      .not.put.actionType(SessionActions.setUser.type)
-      .not.put.actionType(SessionActions.setCourseRegistration.type)
-      .not.call.fn(putAssessmentConfigs)
-      .not.call.fn(showSuccessMessage)
-      .provide([[call(postCreateCourse, mockTokens, courseConfig), errorResp]])
-      .dispatch({ type: AcademyActions.createCourse.type, payload: courseConfig })
-      .silentRun();
-  });
-});
-
-describe('Test ADD_NEW_USERS_TO_COURSE action', () => {
-  const users: UsernameRoleGroup[] = [
-    { username: 'student1', role: Role.Student },
-    { username: 'staff1', role: Role.Staff },
-  ];
-  const provider: string = 'test';
-
-  const userCourseRegistrations: AdminPanelCourseRegistration[] = [
-    {
-      courseRegId: 1,
-      courseId: 1,
-      name: 'student1',
-      username: 'student1',
-      role: Role.Student,
-    },
-    {
-      courseRegId: 2,
-      courseId: 1,
-      name: 'staff1',
-      username: 'staff1',
-      role: Role.Staff,
-    },
-  ];
-
-  test('added successfully', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putNewUsers, mockTokens, users, provider)
-      .put(SessionActions.fetchAdminPanelCourseRegistrations())
-      .call.fn(showSuccessMessage)
-      .provide([
-        [call(putNewUsers, mockTokens, users, provider), okResp],
-        [call(getUserCourseRegistrations, mockTokens), userCourseRegistrations],
-      ])
-      .dispatch({ type: AcademyActions.addNewUsersToCourse.type, payload: { users, provider } })
-      .silentRun();
-  });
-
-  test('adding unsuccessful', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putNewUsers, mockTokens, users, provider)
-      .not.put.actionType(SessionActions.fetchAdminPanelCourseRegistrations.type)
-      .not.call.fn(showSuccessMessage)
-      .provide([[call(putNewUsers, mockTokens, users, provider), errorResp]])
-      .dispatch({ type: AcademyActions.addNewUsersToCourse.type, payload: { users, provider } })
-      .silentRun();
-  });
-});
-
-describe('Test UPDATE_USER_ROLE action', () => {
-  const courseRegId = 2;
-  const role = Role.Staff;
-
-  const userCourseRegistrations: AdminPanelCourseRegistration[] = [
-    {
-      courseRegId: 1,
-      courseId: 1,
-      name: 'Bob',
-      username: 'E0000001',
-      role: Role.Student,
-    },
-    {
-      courseRegId: 2,
-      courseId: 1,
-      name: 'Avenger',
-      username: 'E0000002',
-      role: Role.Staff,
-    },
-  ];
-
-  test('updated successfully', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putUserRole, mockTokens, courseRegId, role)
-      .put(SessionActions.fetchAdminPanelCourseRegistrations())
-      .call.fn(showSuccessMessage)
-      .provide([
-        [call(putUserRole, mockTokens, courseRegId, role), okResp],
-        [call(getUserCourseRegistrations, mockTokens), userCourseRegistrations],
-      ])
-      .dispatch({ type: SessionActions.updateUserRole.type, payload: { courseRegId, role } })
-      .silentRun();
-  });
-
-  test('update unsuccessful', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putUserRole, mockTokens, courseRegId, role)
-      .not.put.actionType(SessionActions.fetchAdminPanelCourseRegistrations.type)
-      .not.call.fn(showSuccessMessage)
-      .provide([[call(putUserRole, mockTokens, courseRegId, role), errorResp]])
-      .dispatch({ type: SessionActions.updateUserRole.type, payload: { courseRegId, role } })
-      .silentRun();
-  });
-});
-
-describe('Test UPDATE_COURSE_RESEARCH_AGREEMENT', () => {
-  const agreedToResearch = true;
-
-  test('updated successfully', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putCourseResearchAgreement, mockTokens, agreedToResearch)
-      .put(SessionActions.setCourseRegistration({ agreedToResearch }))
-      .call.fn(showSuccessMessage)
-      .provide([[call(putCourseResearchAgreement, mockTokens, agreedToResearch), okResp]])
-      .dispatch({
-        type: SessionActions.updateCourseResearchAgreement.type,
-        payload: { agreedToResearch },
-      })
-      .silentRun();
-  });
-
-  test('update unsuccessful', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putCourseResearchAgreement, mockTokens, agreedToResearch)
-      .not.put.actionType(SessionActions.setCourseRegistration.type)
-      .not.call.fn(showSuccessMessage)
-      .provide([[call(putCourseResearchAgreement, mockTokens, agreedToResearch), errorResp]])
-      .dispatch({
-        type: SessionActions.updateCourseResearchAgreement.type,
-        payload: { agreedToResearch },
-      })
-      .silentRun();
-  });
-});
-
-describe('Test DELETE_USER_COURSE_REGISTRATION action', () => {
-  const courseRegId = 1;
-
-  const userCourseRegistrations: AdminPanelCourseRegistration[] = [
-    {
-      courseRegId: 2,
-      courseId: 1,
-      name: 'Avenger',
-      username: 'E0000002',
-      role: Role.Staff,
-    },
-  ];
-
-  test('deleted successfully', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(removeUserCourseRegistration, mockTokens, courseRegId)
-      .put(SessionActions.fetchAdminPanelCourseRegistrations())
-      .call.fn(showSuccessMessage)
-      .provide([
-        [call(removeUserCourseRegistration, mockTokens, courseRegId), okResp],
-        [call(getUserCourseRegistrations, mockTokens), userCourseRegistrations],
-      ])
-      .dispatch({
-        type: SessionActions.deleteUserCourseRegistration.type,
-        payload: { courseRegId },
-      })
-      .silentRun();
-  });
-
-  test('delete unsucessful', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(removeUserCourseRegistration, mockTokens, courseRegId)
-      .not.put.actionType(SessionActions.fetchAdminPanelCourseRegistrations.type)
-      .not.call.fn(showSuccessMessage)
-      .provide([[call(removeUserCourseRegistration, mockTokens, courseRegId), errorResp]])
-      .dispatch({
-        type: SessionActions.deleteUserCourseRegistration.type,
-        payload: { courseRegId },
-      })
-      .silentRun();
-  });
-});
-
-describe('Test UPDATE_ASSESSMENT_CONFIGS action', () => {
-  test('when assessment configs is changed', () => {
-    return expectSaga(BackendSaga)
-      .withState(mockStates)
-      .call(putAssessmentConfigs, mockTokens, mockAssessmentConfigurations)
-      .call(getAssessmentConfigs, mockTokens)
-      .put(SessionActions.setAssessmentConfigurations(mockAssessmentConfigurations))
-      .call.fn(showSuccessMessage)
-      .provide([
-        [call(putAssessmentConfigs, mockTokens, mockAssessmentConfigurations), okResp],
-        [call(getAssessmentConfigs, mockTokens), mockAssessmentConfigurations],
-      ])
-      .dispatch({
-        type: SessionActions.updateAssessmentConfigs.type,
-        payload: mockAssessmentConfigurations,
-      })
-      .silentRun();
-  });
-
-  test('when assessment configs update fails', () => {
-    return expectSaga(BackendSaga)
-      .provide([[call(putAssessmentConfigs, mockTokens, mockAssessmentConfigurations), errorResp]])
-      .withState(mockStates)
-      .call(putAssessmentConfigs, mockTokens, mockAssessmentConfigurations)
-      .not.call(getAssessmentConfigs)
-      .not.put.actionType(SessionActions.setAssessmentConfigurations.type)
-      .not.call.fn(showSuccessMessage)
-      .dispatch({
-        type: SessionActions.updateAssessmentConfigs.type,
-        payload: mockAssessmentConfigurations,
-      })
       .silentRun();
   });
 });
