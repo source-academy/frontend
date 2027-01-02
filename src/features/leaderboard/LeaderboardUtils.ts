@@ -31,7 +31,7 @@ export const contestLeaderboardLoader: LoaderFunction = async ({ params }) => {
     return redirect(paths.notFound);
   }
   const contests = await queryClient
-    .ensureQueryData(leaderboardQueries.contests(courseId))
+    .fetchQuery({ ...leaderboardQueries.contests(courseId), staleTime: 0 })
     .catch(() => []);
   const fallback = contests.find(c => c.published);
   if (!fallback) {
