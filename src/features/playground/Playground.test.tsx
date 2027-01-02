@@ -26,10 +26,6 @@ import Playground from './Playground';
 // The counting of legacy-link use goes to Sentry; here it is only checked that it happens.
 vi.mock('src/commons/utils/legacyUsage', () => ({ recordLegacyUsage: vi.fn() }));
 
-// Mock inspector
-(window as any).Inspector = vi.fn();
-(window as any).Inspector.highlightClean = vi.fn();
-
 // Mock BlueprintJS Slider due to a bug in initial state causing invalid CSS
 // to be generated: `style="left: calc(-0px + (% * nan));"`
 vi.mock('@blueprintjs/core', async importOriginal => ({
