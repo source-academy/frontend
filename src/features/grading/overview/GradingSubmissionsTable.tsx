@@ -172,7 +172,7 @@ function GradingSubmissionTable({
   };
 
   const handleFilterRemove = ({ id, value }: ColumnFilter) => {
-    const newFilters = columnFilters.filter(filter => filter.id !== id && filter.value !== value);
+    const newFilters = columnFilters.filter(filter => filter.id !== id || filter.value !== value);
     setColumnFilters(newFilters);
   };
 
