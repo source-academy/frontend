@@ -109,7 +109,7 @@ test('the newest version is shown first, and another one when it is chosen', asy
   expect(screen.getByText('older code')).toBeInTheDocument();
 });
 
-test('an answer that is saved already is shown as saved, and is not sent again', async () => {
+test('opening the history does not send an answer that is saved already', async () => {
   await openHistory();
 
   expect(screen.getByText('Saved')).toBeInTheDocument();
