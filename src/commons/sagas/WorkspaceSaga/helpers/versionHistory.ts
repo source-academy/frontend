@@ -2,14 +2,18 @@ import type { SagaIterator } from 'redux-saga';
 import { call, debounce, delay, put, race, select, take, takeEvery } from 'redux-saga/effects';
 
 import { canSaveAssessment } from '../../../../features/assessments/AssessmentUtils';
+import { reportApiError } from '../../../api/showApiError';
 import SessionActions from '../../../application/actions/SessionActions';
 import type { OverallState } from '../../../application/ApplicationTypes';
-import type { Tokens } from '../../../application/types/SessionTypes';
 import { QuestionTypes } from '../../../assessment/AssessmentTypes';
 import { showWarningMessage } from '../../../utils/notifications/NotificationsHelper';
+import { getVersionCode, getVersionHistory, updateVersionName } from '../../../workspace/api';
 import WorkspaceActions from '../../../workspace/WorkspaceActions';
-import type { WorkspaceLocation } from '../../../workspace/WorkspaceTypes';
-import { getVersionCode, getVersionHistory, updateVersionName } from '../../RequestsSaga';
+import type {
+  CodeVersion,
+  CodeVersionMetadata,
+  WorkspaceLocation,
+} from '../../../workspace/WorkspaceTypes';
 
 const WORKSPACE_REQUEST_TIMEOUT_MS = 30_000;
 const AUTOSAVE_DEBOUNCE_MS = 3_000;
@@ -90,19 +94,17 @@ export function* fetchVersionHistorySaga(
     return;
   }
 
-  // get authentication tokens from state
-  const tokens: Tokens = yield select((state: OverallState) => ({
-    accessToken: state.session.accessToken,
-    refreshToken: state.session.refreshToken,
-  }));
-
   // Save current code before fetching
   if (!skipAutoSave) {
     yield call(performAutoSave, workspaceLocation);
   }
 
   // call API
-  const versions: any[] | null = yield call(getVersionHistory, questionId, tokens);
+  const versions: CodeVersionMetadata[] | null = yield call(() =>
+    getVersionHistory(questionId).catch(error =>
+      reportApiError(error, 'Could not fetch version history.'),
+    ),
+  );
 
   if (versions) {
     // action to store versions in state
@@ -134,12 +136,11 @@ export function* selectVersionSaga(
     return;
   }
 
-  const tokens: Tokens = yield select((state: OverallState) => ({
-    accessToken: state.session.accessToken,
-    refreshToken: state.session.refreshToken,
-  }));
-
-  const versionWithCode: any | null = yield call(getVersionCode, questionId, version.id, tokens);
+  const versionWithCode: CodeVersion | null = yield call(() =>
+    getVersionCode(questionId, version.id).catch(error =>
+      reportApiError(error, 'Could not fetch version code.'),
+    ),
+  );
 
   if (versionWithCode) {
     yield put(
@@ -165,16 +166,14 @@ export function* nameVersionSaga(action: ReturnType<typeof WorkspaceActions.name
     return;
   }
 
-  // Get authentication tokens
-  const tokens: Tokens = yield select((state: OverallState) => ({
-    accessToken: state.session.accessToken,
-    refreshToken: state.session.refreshToken,
-  }));
-
   // Call the API to update the name
-  const resp: Response | null = yield call(updateVersionName, questionId, versionId, name, tokens);
+  const renamed: boolean | null = yield call(() =>
+    updateVersionName(questionId, versionId, name).catch(error =>
+      reportApiError(error, 'Could not update version name.'),
+    ),
+  );
 
-  if (!resp || !resp.ok) {
+  if (!renamed) {
     yield call(showWarningMessage, 'Failed to rename version');
     // Refetch to revert the optimistic update
     yield put(WorkspaceActions.fetchVersionHistory(workspaceLocation, true));
