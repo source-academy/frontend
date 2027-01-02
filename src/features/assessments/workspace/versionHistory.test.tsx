@@ -182,6 +182,16 @@ describe('a new name', () => {
     expect(entry('first try')).toBeFalsy();
     expect(warnings()).toContain('Failed to rename version');
   });
+
+  test('that is refused gives way to the old one, also if the versions cannot be fetched again', async () => {
+    answer(RENAME, { status: 400 });
+    await openHistory();
+    answer(LIST, { status: 500 });
+    await rename('older', 'first try');
+
+    expect(entry('older')).toBeTruthy();
+    expect(entry('first try')).toBeFalsy();
+  });
 });
 
 describe('a restored version', () => {
